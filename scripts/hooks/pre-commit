@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
-# Block changes to pinned tests unless ALLOW_PIN_CHANGE=1, then run all tests.
+# Block changes to pinned tests unless ALLOW_PIN_CHANGE=1, then run all tests on the staged content.
 # Enable once per clone: git config core.hooksPath scripts/hooks
 set -euo pipefail
-if git diff --cached --name-only | grep -q '^tests/pinned/' && [[ "${ALLOW_PIN_CHANGE:-}" != 1 ]]; then
+
+# --no-renames: a file moved out of tests/pinned/ shows as a delete there, not only as a new path.
+if git diff --cached --no-renames --name-only | grep -q '^tests/pinned/' && [[ "${ALLOW_PIN_CHANGE:-}" != 1 ]]; then
 	echo "pre-commit: tests/pinned/ changed. Only the user may approve this (ALLOW_PIN_CHANGE=1)." >&2
 	exit 1
 fi
-scripts/test.sh
+
+# Test what is committed, not the working tree: unstaged fixes must not hide a broken commit.
+snapshot="$(mktemp -d)"
+trap 'rm -rf "$snapshot"' EXIT
+git checkout-index --all --prefix="$snapshot/"
+(cd "$snapshot" && scripts/test.sh)
