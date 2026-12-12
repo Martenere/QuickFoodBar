@@ -4,12 +4,24 @@ local addonName, ns = ...
 BINDING_HEADER_CONSUMABLEWHEEL = addonName
 BINDING_NAME_CONSUMABLEWHEEL_OPEN = "Show consumables (hold)"
 
+-- Every entry point runs through Guard: an error shows one line in chat (and goes to the error
+-- handler, so BugSack gets it) instead of silently doing nothing.
+local function Report(err)
+	print("|cffff5555" .. addonName .. " error:|r " .. tostring(err))
+	geterrorhandler()(err)
+end
+local function Guarded(fn)
+	return ns.Guard.Wrap(fn, Report)
+end
+
 -- A click on a row uses the item, then the list closes.
-ns.App.Init(ns.ListView.New(function() ns.App.Close() end))
+ns.App.Init(ns.ListView.New(Guarded(function() ns.App.Close() end)))
+
+local onBinding = Guarded(function(keystate) ns.App.OnBinding(keystate) end)
 
 -- Called from Bindings.xml.
 function ConsumableWheel_OnBinding(keystate)
-	ns.App.OnBinding(keystate)
+	onBinding(keystate)
 end
 
 local handlers = {
@@ -26,6 +38,7 @@ local handlers = {
 
 local events = CreateFrame("Frame")
 for event in pairs(handlers) do events:RegisterEvent(event) end
+for event, handler in pairs(handlers) do handlers[event] = Guarded(handler) end
 events:SetScript("OnEvent", function(_, event) handlers[event]() end)
 
 -- /cw dump: print class and subclass of every consumable in the bags.
