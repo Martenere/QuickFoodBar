@@ -87,6 +87,18 @@ function Region:SetFrameLevel(level) self.level = level end
 function Region:GetFrameLevel() return self.level or 1 end
 function Region:SetDesaturated(d) self.desaturated = d end
 function Region:SetAtlas(atlas) self.atlas = atlas end
+function Region:SetMovable(m) self.movable = m end
+function Region:SetClampedToScreen(c) self.clamped = c end
+function Region:RegisterForDrag(...) self.drag = { ... } end
+function Region:StartMoving() self.moving = true end
+function Region:StopMovingOrSizing() self.moving = false end
+-- Centre: from a CENTER point on UIParent when set, else the test sets region.center.
+function Region:GetCenter()
+	if self.center then return self.center[1], self.center[2] end
+	if self == UIParent then return self.width / 2, self.height / 2 end
+	local p = self.points[1]
+	if p and p.point == "CENTER" then return UIParent.width / 2 + p.x, UIParent.height / 2 + p.y end
+end
 function Region:SetVertexColor(...) self.vertexColor = { ... } end
 function Region:EnableMouseWheel(enabled) self.mouseWheel = enabled end
 

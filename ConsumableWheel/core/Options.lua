@@ -7,16 +7,26 @@ ns.Options = Options
 Options.DEFAULTS = {
 	fullEffectText = false, -- false: short summary under the item name; true: the whole effect text
 	keyMode = "hold", -- "hold": the list shows while the key is held; "press": a press opens or closes it
-	openAt = "mouse", -- "mouse": first row under the cursor; "center": first row in the middle of the screen
+	openAt = "mouse", -- "mouse": first row under the cursor; "fixed": first row at openX, openY
+	openX = 0, openY = 0, -- fixed position: offset of the first row's middle from the screen centre (UI units)
 	selectMode = "free", -- "free": the lit row is the row under the mouse; "slide": see ListView
 	slideStep = 32, -- slide mode: mouse travel (UI units) to move the lit row by one
 }
 
--- db: the saved table (nil on first run). Returns it with defaults filled in.
+-- Allowed values of the choice options.
+Options.CHOICES = {
+	keyMode = { hold = true, press = true },
+	openAt = { mouse = true, fixed = true },
+	selectMode = { free = true, slide = true },
+}
+
+-- db: the saved table (nil on first run). Returns it with defaults filled in; a choice option with a
+-- value it no longer allows goes back to its default.
 function Options.Init(db)
 	db = db or {}
 	for key, value in pairs(Options.DEFAULTS) do
-		if db[key] == nil then db[key] = value end
+		local choices = Options.CHOICES[key]
+		if db[key] == nil or (choices and not choices[db[key]]) then db[key] = value end
 	end
 	Options.db = db
 	return db

@@ -56,12 +56,18 @@ describe("ListView", function()
 		assert.truthy(view.rows[1].top > 0)
 	end)
 
-	it("opens in the middle of the screen with Open at: Screen center", function()
-		ns.Options.db.openAt = "center"
+	it("opens at the fixed position: the middle of the screen plus openX, openY", function()
+		ns.Options.db.openAt = "fixed"
 		view:Show()
 		local p = view.frame.points[1]
 		assert.equals(1920 / 2, p.x + view.frame:GetWidth() / 2)
 		assert.equals(1080 / 2, p.y - view.rows[1].top - view.rows[1]:GetHeight() / 2)
+		view:HideNow()
+		ns.Options.db.openX, ns.Options.db.openY = -300, 100
+		view:Show()
+		p = view.frame.points[1]
+		assert.equals(1920 / 2 - 300, p.x + view.frame:GetWidth() / 2)
+		assert.equals(1080 / 2 + 100, p.y - view.rows[1].top - view.rows[1]:GetHeight() / 2)
 	end)
 
 	describe("tabs", function()

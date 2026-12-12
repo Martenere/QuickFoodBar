@@ -6,8 +6,9 @@
 -- Open and render only out of combat (rows are secure buttons, see ListRow).
 --
 -- Read at each open:
--- Open at (Options "openAt"): "mouse" puts the first row's icon under the cursor; "center" puts the
--- first row in the middle of the screen.
+-- Where to open (Options "openAt"): "mouse" puts the first row's icon under the cursor; "fixed"
+-- centres the list on Options openX, openY (offset from the screen centre; set in Edit Mode, see
+-- EditModeAnchor), with the first row's middle there.
 -- Key behaviour (Options "keyMode"; App opens and closes the list):
 --   hold   The list shows while the key is held.
 --   press  The list stays open. A right-click anywhere, Escape or the key again closes it without
@@ -289,8 +290,8 @@ function View:Show()
 	local width, height = self.frame:GetWidth(), self.frame:GetHeight()
 	local screenW, screenH = UIParent:GetWidth(), UIParent:GetHeight()
 	local x, y, inset
-	if ns.Options.Get("openAt") == "center" then
-		x, y, inset = screenW / 2, screenH / 2, width / 2
+	if ns.Options.Get("openAt") == "fixed" then
+		x, y, inset = screenW / 2 + ns.Options.Get("openX"), screenH / 2 + ns.Options.Get("openY"), width / 2
 	else
 		local scale = UIParent:GetEffectiveScale()
 		x, y = GetCursorPosition()

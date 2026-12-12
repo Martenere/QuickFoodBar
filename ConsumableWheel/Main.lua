@@ -32,6 +32,7 @@ local handlers = {
 	PLAYER_LOGIN = function()
 		ConsumableWheelDB = ns.Options.Init(ConsumableWheelDB)
 		ns.SettingsPanel.Register(ConsumableWheelDB)
+		ns.EditModeAnchor.Register()
 	end,
 	BAG_UPDATE_DELAYED = function() ns.App.OnBagsChanged() end,
 	GET_ITEM_INFO_RECEIVED = function() ns.App.OnItemDataLoaded() end,
