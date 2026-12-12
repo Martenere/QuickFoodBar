@@ -21,7 +21,7 @@ local function InstallSettings()
 		return { kind = "button", label = label, text = text, onClick = onClick }
 	end
 	CreateKeybindingEntryInitializer = function() error("taints Blizzard's settings") end
-	BINDING_NAME_CONSUMABLEWHEEL_OPEN = "Show wheel (hold)"
+	BINDING_NAME_CONSUMABLEWHEEL_OPEN = "Show consumables (hold)"
 	return panel
 end
 
@@ -57,7 +57,7 @@ describe("SettingsPanel.Register", function()
 	it("adds a button that opens Keybindings, never Blizzard's key row", function()
 		local panel = InstallSettings()
 		SettingsPanel.Register(db)
-		assert.equals("Show wheel (hold)", panel.rows[2].label)
+		assert.equals("Show consumables (hold)", panel.rows[2].label)
 		panel.rows[2].onClick()
 		assert.equals(42, panel.opened)
 		Uninstall()

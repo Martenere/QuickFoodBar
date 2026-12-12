@@ -2,9 +2,9 @@
 local addonName, ns = ...
 
 BINDING_HEADER_CONSUMABLEWHEEL = addonName
-BINDING_NAME_CONSUMABLEWHEEL_OPEN = "Show wheel (hold)"
+BINDING_NAME_CONSUMABLEWHEEL_OPEN = "Show consumables (hold)"
 
-ns.App.Init(ns.WheelView.New())
+ns.App.Init(ns.ListView.New())
 
 -- Called from Bindings.xml.
 function ConsumableWheel_OnBinding(keystate)
