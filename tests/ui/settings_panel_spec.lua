@@ -16,12 +16,21 @@ local function InstallSettings()
 		CreateSliderOptions = function(min, max, step)
 			return { min = min, max = max, step = step, SetLabelFormatter = function(o, _, fn) o.format = fn end }
 		end,
-		CreateSlider = function(_, setting, options) table.insert(panel.rows, { kind = "slider", setting = setting, options = options }) end,
+		CreateSlider = function(_, setting, options)
+			local row = { kind = "slider", setting = setting, options = options }
+			function row:SetParentInitializer(parent, enabled) self.parent, self.enabled = parent, enabled end
+			table.insert(panel.rows, row)
+			return row
+		end,
 		RegisterAddOnSetting = function(_, variable, key, tbl, varType, label, default)
 			return { variable = variable, key = key, tbl = tbl, varType = varType, label = label, default = default }
 		end,
 		CreateCheckbox = function(_, setting) table.insert(panel.rows, { kind = "checkbox", setting = setting }) end,
-		CreateDropdown = function(_, setting, options) table.insert(panel.rows, { kind = "dropdown", setting = setting, options = options }) end,
+		CreateDropdown = function(_, setting, options)
+			local row = { kind = "dropdown", setting = setting, options = options }
+			table.insert(panel.rows, row)
+			return row
+		end,
 		CreateControlTextContainer = function()
 			local data = {}
 			return { Add = function(_, value, label) table.insert(data, { value = value, label = label }) end, GetData = function() return data end }
@@ -97,6 +106,18 @@ describe("SettingsPanel.Register", function()
 		assert.equals(10, row.options.min)
 		assert.equals(80, row.options.max)
 		assert.equals("40 px", row.options.format(40))
+		Uninstall()
+	end)
+
+	it("enables Slide distance only while Selection is Slide select", function()
+		local panel = InstallSettings()
+		local saved = { fullEffectText = false, selectMode = "free", slideStep = 32 }
+		SettingsPanel.Register(saved)
+		local slider = panel.rows[4]
+		assert.is_true(slider.parent == panel.rows[3])
+		assert.is_false(slider.enabled())
+		saved.selectMode = "slide"
+		assert.is_true(slider.enabled())
 		Uninstall()
 	end)
 

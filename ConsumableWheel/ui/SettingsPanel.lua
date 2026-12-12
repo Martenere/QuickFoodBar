@@ -32,6 +32,7 @@ function SettingsPanel.Register(db)
 
 	local label = _G["BINDING_NAME_" .. SettingsPanel.BINDING]
 	layout:AddInitializer(CreateSettingsButtonInitializer(label, "Set keybind", OpenKeybindings, nil, false))
+	local modeRow
 	if Settings.CreateDropdown then
 		local mode = Settings.RegisterAddOnSetting(category, "ConsumableWheel_SelectMode", "selectMode", db,
 			Settings.VarType.String, "Selection", ns.Options.DEFAULTS.selectMode)
@@ -40,7 +41,7 @@ function SettingsPanel.Register(db)
 			for _, m in ipairs(SettingsPanel.SELECT_MODES) do container:Add(m.value, m.label, m.tooltip) end
 			return container:GetData()
 		end
-		Settings.CreateDropdown(category, mode, Options,
+		modeRow = Settings.CreateDropdown(category, mode, Options,
 			"Free cursor: point at a row and click it. Slide select: the list follows the mouse up and down; click anywhere to use the lit row.")
 	end
 
@@ -50,8 +51,12 @@ function SettingsPanel.Register(db)
 		local options = Settings.CreateSliderOptions(SettingsPanel.SLIDE_STEP_MIN, SettingsPanel.SLIDE_STEP_MAX,
 			SettingsPanel.SLIDE_STEP_STEP)
 		options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value) return value .. " px" end)
-		Settings.CreateSlider(category, step, options,
+		local stepRow = Settings.CreateSlider(category, step, options,
 			"Slide select: how far the mouse moves to light the next row. Higher is calmer.")
+		-- Indented under Selection, and greyed out unless Slide select is chosen.
+		if modeRow and stepRow then
+			stepRow:SetParentInitializer(modeRow, function() return db.selectMode == "slide" end)
+		end
 	end
 
 	Settings.RegisterAddOnCategory(category)
