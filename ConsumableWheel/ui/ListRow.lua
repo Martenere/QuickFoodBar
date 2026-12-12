@@ -46,7 +46,7 @@ local function NameColor(quality)
 end
 
 -- name: global frame name (key bindings click rows by name).
--- handlers: { OnUse(row), OnEnter(row), OnLeave(row), OnMouseWheel(row, delta) }
+-- handlers: { OnUse(row), OnEnter(row), OnLeave(row) }
 function ListRow.New(parent, name, handlers)
 	local row = CreateFrame("Button", name, parent, "SecureActionButtonTemplate")
 	row:RegisterForClicks("LeftButtonUp")
@@ -55,7 +55,6 @@ function ListRow.New(parent, name, handlers)
 	row:SetScript("PostClick", function(self) handlers.OnUse(self) end)
 	row:SetScript("OnEnter", function(self) handlers.OnEnter(self) end)
 	row:SetScript("OnLeave", function(self) handlers.OnLeave(self) end)
-	row:SetScript("OnMouseWheel", function(self, delta) handlers.OnMouseWheel(self, delta) end)
 	local pad, icon = ListRow.PAD, ListRow.ICON
 
 	row.Bg = row:CreateTexture(nil, "BACKGROUND")

@@ -49,7 +49,6 @@ function ListView.New(onUse, onSettings)
 		OnLeave = function(row)
 			if not view.closing and view.selected == row then view:Select(nil) end
 		end,
-		OnMouseWheel = function(_, delta) view:CycleTab(delta) end,
 	}
 
 	view.tabs = {}
@@ -67,11 +66,16 @@ function ListView.New(onUse, onSettings)
 	pick:RegisterForClicks("LeftButtonUp")
 	pick:SetAttribute("useOnKeyDown", false)
 	pick:SetAttribute("type1", "item")
-	pick:EnableMouseWheel(true)
 	pick:SetScript("PostClick", function() onUse() end)
-	pick:SetScript("OnMouseWheel", function(_, delta) view:CycleTab(delta) end)
 	pick:Hide()
 	view.pick = pick
+
+	-- The mouse wheel changes tab anywhere on screen while the list is open: override bindings click
+	-- these two hidden buttons (no frame of ours takes the wheel, so it always reaches the bindings).
+	view.wheelUp = CreateFrame("Button", "ConsumableWheelTabLeft", frame)
+	view.wheelUp:SetScript("OnClick", function() view:CycleTab(1) end)
+	view.wheelDown = CreateFrame("Button", "ConsumableWheelTabRight", frame)
+	view.wheelDown:SetScript("OnClick", function() view:CycleTab(-1) end)
 
 	-- Gear: click only, no hover look, above the pick button so it works in both modes.
 	local gear = CreateFrame("Button", nil, frame)
@@ -119,7 +123,6 @@ function View:AddRow(entry, left, top, key)
 	local row = self.rows[self.used]
 	if not row then
 		row = ns.ListRow.New(self.frame, "ConsumableWheelRow" .. self.used, self.handlers)
-		row:EnableMouseWheel(true)
 		self.rows[self.used] = row
 	end
 	row:SetEntry(entry, key)
@@ -229,10 +232,12 @@ function View:CycleTab(delta)
 	end
 end
 
--- Keys 1-9 click the rows while the list is open.
+-- While the list is open: keys 1-9 click the rows, and the mouse wheel changes tab.
 function View:BindKeys()
 	ClearOverrideBindings(self.frame)
 	if not self:IsShown() then return end
+	SetOverrideBindingClick(self.frame, true, "MOUSEWHEELUP", self.wheelUp:GetName(), "LeftButton")
+	SetOverrideBindingClick(self.frame, true, "MOUSEWHEELDOWN", self.wheelDown:GetName(), "LeftButton")
 	for i = 1, math.min(self.used, MAX_KEYS) do
 		SetOverrideBindingClick(self.frame, true, tostring(i), self.rows[i]:GetName(), "LeftButton")
 	end
