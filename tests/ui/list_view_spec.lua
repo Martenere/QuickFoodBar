@@ -217,8 +217,11 @@ describe("ListView", function()
 			C_Texture = nil
 		end)
 
-		it("has no hover script", function()
-			assert.is_nil(view.gear:GetScript("OnEnter"))
+		it("lights gold on hover, and goes back on leave", function()
+			FakeUI.Run(view.gear, "OnEnter")
+			assert.same({ 1, 0.82, 0 }, view.gear.Icon.vertexColor)
+			FakeUI.Run(view.gear, "OnLeave")
+			assert.same({ 0.8, 0.8, 0.8 }, view.gear.Icon.vertexColor)
 		end)
 
 		it("takes clicks in slide mode, above the pick button", function()

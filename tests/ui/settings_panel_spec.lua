@@ -36,8 +36,11 @@ local function InstallSettings()
 			return { Add = function(_, value, label) table.insert(data, { value = value, label = label }) end, GetData = function() return data end }
 		end,
 	}
-	CreateSettingsButtonInitializer = function(label, text, onClick)
-		return { kind = "button", label = label, text = text, onClick = onClick }
+	CreateSettingsButtonInitializer = function(label, text, onClick, tooltip)
+		return { kind = "button", label = label, text = text, onClick = onClick, tooltip = tooltip }
+	end
+	CreateSettingsListSectionHeaderInitializer = function(name, tooltip)
+		return { kind = "header", name = name, tooltip = tooltip }
 	end
 	CreateKeybindingEntryInitializer = function() error("taints Blizzard's settings") end
 	BINDING_NAME_CONSUMABLEWHEEL_OPEN = "Show consumables (hold)"
@@ -45,8 +48,16 @@ local function InstallSettings()
 	return panel
 end
 
+-- The first row of `kind`, in panel order.
+local function Row(panel, kind)
+	for _, row in ipairs(panel.rows) do
+		if row.kind == kind then return row end
+	end
+end
+
 local function Uninstall()
 	Settings, CreateSettingsButtonInitializer, CreateKeybindingEntryInitializer = nil, nil, nil
+	CreateSettingsListSectionHeaderInitializer = nil
 	BINDING_NAME_CONSUMABLEWHEEL_OPEN, MinimalSliderWithSteppersMixin = nil, nil
 end
 
@@ -65,8 +76,7 @@ describe("SettingsPanel.Register", function()
 	it("adds a full effect text checkbox bound to the saved options", function()
 		local panel = InstallSettings()
 		SettingsPanel.Register(db)
-		local setting = panel.rows[1].setting
-		assert.equals("checkbox", panel.rows[1].kind)
+		local setting = Row(panel, "checkbox").setting
 		assert.equals("fullEffectText", setting.key)
 		assert.equals(db, setting.tbl)
 		assert.equals("Boolean", setting.varType)
@@ -77,8 +87,8 @@ describe("SettingsPanel.Register", function()
 	it("adds a button that opens Keybindings, never Blizzard's key row", function()
 		local panel = InstallSettings()
 		SettingsPanel.Register(db)
-		assert.equals("Show consumables (hold)", panel.rows[2].label)
-		panel.rows[2].onClick()
+		assert.equals("Show consumables (hold)", Row(panel, "button").label)
+		Row(panel, "button").onClick()
 		assert.equals(42, panel.opened)
 		Uninstall()
 	end)
@@ -86,7 +96,7 @@ describe("SettingsPanel.Register", function()
 	it("adds a Selection dropdown: Free cursor or Slide select, Free cursor by default", function()
 		local panel = InstallSettings()
 		SettingsPanel.Register(db)
-		local row = panel.rows[3]
+		local row = Row(panel, "dropdown")
 		assert.equals("dropdown", row.kind)
 		assert.equals("selectMode", row.setting.key)
 		assert.equals("String", row.setting.varType)
@@ -98,7 +108,7 @@ describe("SettingsPanel.Register", function()
 	it("adds a Slide distance slider, 32 px by default", function()
 		local panel = InstallSettings()
 		SettingsPanel.Register(db)
-		local row = panel.rows[4]
+		local row = Row(panel, "slider")
 		assert.equals("slider", row.kind)
 		assert.equals("slideStep", row.setting.key)
 		assert.equals("Number", row.setting.varType)
@@ -113,11 +123,22 @@ describe("SettingsPanel.Register", function()
 		local panel = InstallSettings()
 		local saved = { fullEffectText = false, selectMode = "free", slideStep = 32 }
 		SettingsPanel.Register(saved)
-		local slider = panel.rows[4]
-		assert.is_true(slider.parent == panel.rows[3])
+		local slider = Row(panel, "slider")
+		assert.is_true(slider.parent == Row(panel, "dropdown"))
 		assert.is_false(slider.enabled())
 		saved.selectMode = "slide"
 		assert.is_true(slider.enabled())
+		Uninstall()
+	end)
+
+	it("starts with a How to use header whose tooltip explains the list, wheel and keys", function()
+		local panel = InstallSettings()
+		SettingsPanel.Register(db)
+		local header = panel.rows[1]
+		assert.equals("header", header.kind)
+		assert.equals("How to use", header.name)
+		assert.truthy(header.tooltip:find("mouse wheel", 1, true))
+		assert.truthy(header.tooltip:find("1-9", 1, true))
 		Uninstall()
 	end)
 

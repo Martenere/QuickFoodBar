@@ -2,7 +2,7 @@
 -- pick, and the rest follow below. All / Food / Drink tabs sit above the rows and filter on hover
 -- (or click); the mouse wheel over the rows changes tab. Every open starts on All. Keys 1-9 use a
 -- row while the list is open; each row shows its key on a cap to its left. A gear at the end of the
--- tab line opens the settings (click only). Fades and unfolds in and out. Open and render only out of
+-- tab line opens the settings (lights gold on hover). Fades and unfolds in and out. Open and render only out of
 -- combat (rows are secure buttons, see ListRow).
 --
 -- Two selection modes (Options "selectMode"), read at each open:
@@ -28,6 +28,8 @@ local MAX_KEYS = 9
 local GEAR_SIZE = 16
 -- Blizzard's interface gear (as on its own settings buttons); the first atlas this client has wins.
 local GEAR_ATLASES = { "QuestLog-icon-setting", "GM-icon-settings" }
+local GEAR_IDLE = { 0.8, 0.8, 0.8 }
+local GEAR_HOVER = NORMAL_FONT_COLOR or { r = 1, g = 0.82, b = 0 }
 local GEAR_FALLBACK = "Interface\\Icons\\INV_Misc_Gear_01" -- item art; only if no atlas exists
 
 local View = {}
@@ -77,14 +79,17 @@ function ListView.New(onUse, onSettings)
 	view.wheelDown = CreateFrame("Button", "ConsumableWheelTabRight", frame)
 	view.wheelDown:SetScript("OnClick", function() view:CycleTab(-1) end)
 
-	-- Gear: click only, no hover look, above the pick button so it works in both modes.
+	-- Gear: above the pick button, so it takes clicks in both modes.
 	local gear = CreateFrame("Button", nil, frame)
 	gear:SetSize(GEAR_SIZE, GEAR_SIZE)
 	gear:SetFrameLevel(pick:GetFrameLevel() + 5)
 	gear.Icon = gear:CreateTexture(nil, "ARTWORK")
 	gear.Icon:SetAllPoints()
 	ListView.SetGearArt(gear.Icon)
-	-- Pressed: sink 1 px, like Blizzard buttons. No hover look.
+	-- Hover: gold, to show it is clickable. Pressed: sink 1 px, like Blizzard buttons.
+	gear.Icon:SetVertexColor(GEAR_IDLE[1], GEAR_IDLE[2], GEAR_IDLE[3])
+	gear:SetScript("OnEnter", function(self) self.Icon:SetVertexColor(GEAR_HOVER.r, GEAR_HOVER.g, GEAR_HOVER.b) end)
+	gear:SetScript("OnLeave", function(self) self.Icon:SetVertexColor(GEAR_IDLE[1], GEAR_IDLE[2], GEAR_IDLE[3]) end)
 	gear:SetScript("OnMouseDown", function(self) self.Icon:SetPoint("TOPLEFT", 1, -1) self.Icon:SetPoint("BOTTOMRIGHT", 1, -1) end)
 	gear:SetScript("OnMouseUp", function(self) self.Icon:ClearAllPoints() self.Icon:SetAllPoints() end)
 	gear:SetScript("OnClick", function() onSettings() end)
