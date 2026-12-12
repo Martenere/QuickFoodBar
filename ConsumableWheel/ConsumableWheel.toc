@@ -3,6 +3,11 @@
 ## Notes: Radial menu for consumables.
 ## Author: Marten Elfving
 ## Version: @project-version@
-## SavedVariables: ConsumableWheelDB
 
-Core.lua
+core\Categories.lua
+core\Inventory.lua
+core\Wheel.lua
+adapters\Bags.lua
+ui\WheelView.lua
+App.lua
+Main.lua

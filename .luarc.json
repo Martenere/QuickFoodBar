@@ -2,5 +2,5 @@
   "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
   "runtime.version": "Lua 5.1",
   "workspace.checkThirdParty": false,
-  "diagnostics.globals": ["ConsumableWheelDB", "SLASH_CONSUMABLEWHEEL1"]
+  "diagnostics.globals": ["ConsumableWheel_OnBinding", "BINDING_HEADER_CONSUMABLEWHEEL", "BINDING_NAME_CONSUMABLEWHEEL_OPEN", "SLASH_CONSUMABLEWHEEL1"]
 }
