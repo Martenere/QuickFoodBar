@@ -1,5 +1,6 @@
 -- List of entries that opens with its first row under the cursor: the strongest item is the quickest
--- pick, and the rest follow below. Lights the row under the cursor; fades and unfolds in and out.
+-- pick, and the rest follow below. Dark separate rows, gold title and accents (FlareUI darkness,
+-- Blizzard gold). Lights the row under the cursor; fades and unfolds in and out.
 -- Display only: no actions yet.
 --
 -- View: { Render(entries, category), Show(), Hide(), IsShown(): boolean }
@@ -8,43 +9,26 @@ local _, ns = ...
 local ListView = {}
 ns.ListView = ListView
 
-local GAP = 1 -- between rows
+local GAP = 2 -- between rows
 local CURSOR_INSET = 15 -- the cursor opens this far from the rows' left edge, over the icon
-local INSET = 10 -- between the border and the rows
-local HEADER_HEIGHT = 8 -- room under the header strip, which sits on the top border
+local INSET = 0 -- no frame: the rows are the panel
+local HEADER_HEIGHT = 18 -- gold title line above the rows
 local INTRO, OUTRO = 0.2, 0.13 -- seconds
 local FOLD = 0.25 -- rows start this share closer to the top and unfold down
-
--- Blizzard's dialog panel: dark background, gold border, gold header strip.
-local BACKDROP = {
-	bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
-	edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Gold-Border",
-	tile = true, tileSize = 32, edgeSize = 24,
-	insets = { left = 7, right = 7, top = 7, bottom = 7 },
-}
-local HEADER_TEXTURE = "Interface\\DialogFrame\\UI-DialogBox-Header"
-local HEADER_ROOM = 130 -- header strip width past the title text
-local HEADER_HEIGHT_TEXTURE, HEADER_RAISE, TITLE_DROP = 64, 12, 14
 
 local View = {}
 
 function ListView.New()
-	local frame = CreateFrame("Frame", "ConsumableWheelList", UIParent, "BackdropTemplate")
+	local frame = CreateFrame("Frame", "ConsumableWheelList", UIParent)
 	frame:SetFrameStrata("DIALOG")
-	frame:SetBackdrop(BACKDROP)
 	frame:EnableMouse(false) -- the cursor is polled, not caught
 	frame:Hide()
 
 	local view = { frame = frame, rows = {}, tops = {}, heights = {}, count = 0, width = 0 }
 	for k, v in pairs(View) do view[k] = v end
 
-	view.headerStrip = frame:CreateTexture(nil, "ARTWORK")
-	view.headerStrip:SetTexture(HEADER_TEXTURE)
-	view.headerStrip:SetHeight(HEADER_HEIGHT_TEXTURE)
-	view.headerStrip:SetPoint("TOP", 0, HEADER_RAISE)
-
 	view.header = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	view.header:SetPoint("TOP", view.headerStrip, "TOP", 0, -TITLE_DROP)
+	view.header:SetPoint("TOPLEFT", 4, 0)
 
 	frame:SetScript("OnUpdate", function() view:OnUpdate() end)
 	return view
@@ -79,7 +63,6 @@ function View:Render(entries, category)
 	self.frame:SetSize(self.width + INSET * 2, height + HEADER_HEIGHT + INSET * 2)
 	self.selected = nil
 	self.header:SetText(count > 0 and category.label or "No " .. category.label)
-	self.headerStrip:SetWidth(self.header:GetStringWidth() + HEADER_ROOM)
 	self:PlaceRows(1)
 end
 

@@ -1,5 +1,6 @@
--- One list row in Blizzard's panel style: icon with stack count, name in gold (or its item quality
--- colour above common), effect text in tooltip green. The row under the cursor gets a gold highlight.
+-- One list row: dark background, icon with stack count, name in gold (or its item quality colour
+-- above common), effect text in tooltip green. The row under the cursor gets a gold bar and a gold
+-- glow that fades out to the right.
 local _, ns = ...
 
 local ListRow = {}
@@ -11,8 +12,9 @@ ListRow.NAME_WIDTH = 150
 ListRow.COLUMN_GAP = 8
 ListRow.DETAIL_MIN, ListRow.DETAIL_MAX = 80, 260 -- effect column; longer text wraps
 
-local HIGHLIGHT = "Interface\\QuestFrame\\UI-QuestTitleHighlight"
-local HIGHLIGHT_COLOR = { 1, 0.82, 0 } -- gold
+local BG_COLOR = { 0, 0, 0, 0.72 }
+local GLOW_ALPHA = 0.28 -- at the left edge; fades to 0 at the right
+local ACCENT_WIDTH = 2
 local GREEN = GREEN_FONT_COLOR or { r = 0.1, g = 1, b = 0.1 }
 local GOLD = NORMAL_FONT_COLOR or { r = 1, g = 0.82, b = 0 }
 local COMMON = 1
@@ -38,11 +40,20 @@ function ListRow.New(parent)
 	local row = CreateFrame("Frame", nil, parent)
 	local pad, icon = ListRow.PAD, ListRow.ICON
 
-	row.Highlight = row:CreateTexture(nil, "BACKGROUND")
-	row.Highlight:SetAllPoints()
-	row.Highlight:SetTexture(HIGHLIGHT)
-	row.Highlight:SetBlendMode("ADD")
-	row.Highlight:SetVertexColor(HIGHLIGHT_COLOR[1], HIGHLIGHT_COLOR[2], HIGHLIGHT_COLOR[3])
+	row.Bg = row:CreateTexture(nil, "BACKGROUND")
+	row.Bg:SetAllPoints()
+	row.Bg:SetColorTexture(BG_COLOR[1], BG_COLOR[2], BG_COLOR[3], BG_COLOR[4])
+
+	row.Glow = row:CreateTexture(nil, "BORDER")
+	row.Glow:SetAllPoints()
+	row.Glow:SetColorTexture(1, 1, 1, 1)
+	row.Glow:SetGradient("HORIZONTAL", CreateColor(GOLD.r, GOLD.g, GOLD.b, GLOW_ALPHA), CreateColor(GOLD.r, GOLD.g, GOLD.b, 0))
+
+	row.Accent = row:CreateTexture(nil, "ARTWORK")
+	row.Accent:SetPoint("TOPLEFT")
+	row.Accent:SetPoint("BOTTOMLEFT")
+	row.Accent:SetWidth(ACCENT_WIDTH)
+	row.Accent:SetColorTexture(GOLD.r, GOLD.g, GOLD.b, 1)
 
 	row.Icon = row:CreateTexture(nil, "ARTWORK")
 	row.Icon:SetSize(icon, icon)
@@ -98,5 +109,6 @@ function Row:Fit(detailWidth)
 end
 
 function Row:SetSelected(selected)
-	self.Highlight:SetShown(selected)
+	self.Glow:SetShown(selected)
+	self.Accent:SetShown(selected)
 end
