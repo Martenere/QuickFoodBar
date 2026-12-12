@@ -14,8 +14,10 @@ local BG_LIT = { color = { 0.06, 0.12, 0.16 }, left = 0.92, right = 0.45 }
 local KEY_TEXT = { 0.45, 0.45, 0.5 }
 local ICON_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask" -- round
 local CHIP_HEIGHT, CHIP_PAD, CHIP_GAP, CHIP_MAX_CHARS = 16, 5, 4, 22
-local CHIP_BG = { health = { 0.16, 0.16, 0.18 }, mana = { 0.10, 0.17, 0.27 }, bonus = { 0.08, 0.2, 0.12 } }
-local CHIP_BONUS_TEXT = CreateColor(0.45, 1, 0.55)
+-- Chip fill: health green and mana blue, both grey when that resource is full; bonuses amber.
+local CHIP_BG = { health = CreateColor(0.09, 0.3, 0.14), mana = CreateColor(0.1, 0.18, 0.32), bonus = CreateColor(0.27, 0.2, 0.05) }
+local CHIP_BG_FULL = CreateColor(0.17, 0.17, 0.19)
+local CHIP_BONUS_TEXT = CreateColor(1, 0.84, 0.35)
 local SEPARATOR = " · " -- between the parts of a short effect text
 
 local SEGMENT = { fill = { 0.09, 0.09, 0.11 }, hover = { 0.15, 0.15, 0.18 }, on = CYAN,
@@ -86,7 +88,7 @@ function Row:Chip(i)
 	local chip = self.chips[i]
 	if not chip then
 		chip = CreateFrame("Frame", nil, self)
-		chip.Bg = ns.Chrome.RoundRect(chip, RADIUS, 0, 0, CHIP_BG.health)
+		chip.Bg = ns.Chrome.RoundRect(chip, RADIUS, 0, 0, { 1, 1, 1 }) -- white, tinted per chip
 		chip.Text = chip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		chip.Text:SetPoint("CENTER")
 		self.chips[i] = chip
@@ -107,11 +109,18 @@ function Row:Paint(entry, key)
 		for i, part in ipairs(self.parts) do
 			local chip, kind = self:Chip(i), ChipKind(part)
 			chip.Text:SetText(part)
-			ns.Chrome.SetColor(chip.Bg, CHIP_BG[kind])
-			-- Health and mana chips grey out when that resource is full (the colour can be secret).
-			local color = kind == "bonus" and CHIP_BONUS_TEXT
-				or ns.Player.FullColor(kind, ns.RowButton.WHITE, ns.RowButton.GREY)
-			chip.Text:SetTextColor(color:GetRGB())
+			-- Health and mana chips turn grey when that resource is full. The client picks the colour
+			-- (health is a secret value), so the colours can be secret: pass them on, never read them.
+			local fill, text
+			if kind == "bonus" then
+				fill, text = CHIP_BG.bonus, CHIP_BONUS_TEXT
+			else
+				fill = ns.Player.FullColor(kind, CHIP_BG[kind], CHIP_BG_FULL)
+				text = ns.Player.FullColor(kind, ns.RowButton.WHITE, ns.RowButton.GREY)
+			end
+			local r, g, b = fill:GetRGB()
+			for _, t in ipairs(chip.Bg) do t:SetVertexColor(r, g, b) end
+			chip.Text:SetTextColor(text:GetRGB())
 			chip:SetSize(chip.Text:GetUnboundedStringWidth() + CHIP_PAD * 2, CHIP_HEIGHT)
 			chip:Show()
 		end

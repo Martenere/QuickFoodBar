@@ -98,6 +98,26 @@ describe("skin contract", function()
 				end)
 			end
 
+			if key == "hypermodern" then
+				it("fills health chips green and mana chips blue, grey when that resource is full", function()
+					local full = {}
+					ns.Player.FullColor = function(resource, normal, fullColor)
+						return full[resource] and fullColor or normal
+					end
+					local row = Row()
+					local both = { itemID = 5, name = "Biscuit", icon = 1, count = 1, detail = "2584 HP · 4240 MP", kind = "food" }
+					row:SetEntry(both, nil)
+					local health, mana = row.chips[1].Bg[1].vertexColor, row.chips[2].Bg[1].vertexColor
+					assert.truthy(health[2] > health[1] and health[2] > health[3]) -- green
+					assert.truthy(mana[3] > mana[1]) -- blue
+					full.health, full.mana = true, true
+					row:SetEntry(both, nil)
+					health, mana = row.chips[1].Bg[1].vertexColor, row.chips[2].Bg[1].vertexColor
+					assert.same(health, mana) -- both the same grey
+					assert.truthy(math.abs(health[1] - health[2]) < 0.05)
+				end)
+			end
+
 			it("lights and unlights a row", function()
 				local row = Row()
 				row:SetEntry(ENTRY, "2")
