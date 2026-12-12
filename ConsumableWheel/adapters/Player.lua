@@ -7,3 +7,8 @@ ns.Player = Player
 function Player.Level()
 	return UnitLevel("player")
 end
+
+-- Secure frames (the clickable rows) cannot change now.
+function Player.InCombat()
+	return InCombatLockdown()
+end

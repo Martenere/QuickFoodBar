@@ -8,6 +8,7 @@ local function FakeView()
 		Render = function(self, entries, category) self.entries, self.category = entries, category end,
 		Show = function(self) self.shown = true end,
 		Hide = function(self) self.shown = false end,
+		HideNow = function(self) self.shown, self.hiddenNow = false, true end,
 		IsShown = function(self) return self.shown end,
 	}
 end
@@ -77,6 +78,19 @@ describe("food wheel", function()
 		view.entries = nil
 		ns.App.OnItemDataLoaded()
 		assert.is_nil(view.entries)
+	end)
+
+	it("does not open in combat", function()
+		FakeWoW.Install({ combat = true })
+		ns.App.OnBinding("down")
+		assert.is_false(view.shown)
+		assert.is_nil(view.entries)
+	end)
+
+	it("closes at once when combat starts", function()
+		ns.App.OnBinding("down")
+		ns.App.OnCombatStart()
+		assert.is_true(view.hiddenNow)
 	end)
 
 	it("hides the wheel when the key is released", function()

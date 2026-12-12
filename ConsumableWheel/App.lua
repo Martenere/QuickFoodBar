@@ -1,6 +1,8 @@
 -- Use cases: open, close and refresh the wheel. No WoW API; the view is passed in.
 --
--- View: { Render(entries, category), Show(), Hide(), IsShown(): boolean }
+-- View: { Render(entries, category), Show(), Hide(), HideNow(), IsShown(): boolean }
+-- The view's rows are secure buttons: a left-click uses the item. They cannot change in combat, so
+-- the list never opens in combat (food cannot be eaten in combat anyway).
 local _, ns = ...
 
 local App = {}
@@ -36,6 +38,7 @@ function App.Refresh()
 end
 
 function App.Open()
+	if ns.Player.InCombat() then return end
 	App.Refresh()
 	App.view:Show()
 end
@@ -61,4 +64,9 @@ end
 -- other items do not redraw the wheel.
 function App.OnItemDataLoaded()
 	if App.waiting and App.view:IsShown() then App.Refresh() end
+end
+
+-- Combat is about to start. Close at once: secure rows cannot be hidden in combat.
+function App.OnCombatStart()
+	App.view:HideNow()
 end

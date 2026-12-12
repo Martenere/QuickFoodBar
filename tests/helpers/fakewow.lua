@@ -1,7 +1,7 @@
 -- Fake WoW bag, item and player API for specs.
 --
 -- FakeWoW.Install({
---   level = 60,
+--   level = 60, combat = false,
 --   items = { [itemID] = { name, icon, quality, classID, subClassID, itemLevel, minLevel, effect, uncached } },
 --   bags  = { [bagID] = { size = 16, [slot] = { itemID, count } } },
 -- })
@@ -23,6 +23,8 @@ function FakeWoW.Install(world)
 			return { lines = lines }
 		end,
 	}
+
+	InCombatLockdown = function() return world.combat or false end
 
 	UnitLevel = function(unit)
 		assert(unit == "player")
@@ -60,7 +62,7 @@ end
 
 function FakeWoW.Uninstall()
 	NUM_BAG_SLOTS, C_Container, C_Item, UnitLevel = nil, nil, nil, nil
-	C_TooltipInfo, ITEM_SPELL_TRIGGER_ONUSE = nil, nil
+	C_TooltipInfo, ITEM_SPELL_TRIGGER_ONUSE, InCombatLockdown = nil, nil, nil
 end
 
 -- Shared fixture data.
