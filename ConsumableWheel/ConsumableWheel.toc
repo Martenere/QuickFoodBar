@@ -4,10 +4,4 @@
 ## Author: Marten Elfving
 ## Version: @project-version@
 
-core\Categories.lua
-core\Inventory.lua
-core\Wheel.lua
-adapters\Bags.lua
-ui\WheelView.lua
-App.lua
-Main.lua
+Load.xml

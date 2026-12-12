@@ -25,4 +25,14 @@ function Addon.TocFiles()
 	return files
 end
 
+-- Script files included by Load.xml, in load order, with "/" separators.
+function Addon.LoadFiles()
+	local files = {}
+	local xml = io.open(Addon.ROOT .. "Load.xml"):read("*a")
+	for file in xml:gmatch('<Script file="([^"]+)"') do
+		files[#files + 1] = (file:gsub("\\", "/"))
+	end
+	return files
+end
+
 return Addon

@@ -19,7 +19,8 @@ scripts/sync.sh --watch  # copy on every save (needs inotify-tools)
 Target: `_forever_/Interface/AddOns/ConsumableWheel` (override with `WOW_ADDONS=...`).
 
 - Edit `.lua`/`.xml` → `/reload` in game.
-- Add a new file to the `.toc` or change TOC metadata → restart the client.
+- Add a new Lua file → list it in `Load.xml`, then `/reload`.
+- Change `## ` fields in the `.toc` → restart the client.
 
 ## Tests
 

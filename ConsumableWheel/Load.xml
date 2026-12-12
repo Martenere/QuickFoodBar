@@ -1,0 +1,10 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+	<!-- Load order. /reload reads this file again, so new files here need no client restart. -->
+	<Script file="core\Categories.lua"/>
+	<Script file="core\Inventory.lua"/>
+	<Script file="core\Wheel.lua"/>
+	<Script file="adapters\Bags.lua"/>
+	<Script file="ui\WheelView.lua"/>
+	<Script file="App.lua"/>
+	<Script file="Main.lua"/>
+</Ui>
