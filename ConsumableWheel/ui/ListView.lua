@@ -1,7 +1,8 @@
 -- List of entries that opens with its first row under the cursor: the strongest item is the quickest
--- pick, and the rest follow below. Dark separate rows, gold title and accents (FlareUI darkness,
--- Blizzard gold). Lights the row the mouse is over; fades and unfolds in and out.
--- A left-click on a row uses its item (see ListRow). Open and render only out of combat.
+-- pick, and the rest follow below. All / Food / Drink tabs sit above the rows and filter on hover
+-- (or click); the mouse wheel over the rows changes tab. Every open starts on All. Keys 1-9 use a
+-- row while the list is open; each row shows its key on a cap to its left. Fades and unfolds in and
+-- out. Open and render only out of combat (rows are secure buttons, see ListRow).
 --
 -- View: { Render(entries, category), Show(), Hide(), HideNow(), IsShown(): boolean }
 local _, ns = ...
@@ -10,118 +11,191 @@ local ListView = {}
 ns.ListView = ListView
 
 local GAP = 2 -- between rows
-local CURSOR_INSET = 15 -- the cursor opens this far from the rows' left edge, over the icon
-local INSET = 0 -- no frame: the rows are the panel
-local HEADER_HEIGHT = 18 -- gold title line above the rows
+local CURSOR_INSET = 18 -- the cursor opens this far from the first row's left edge, over the icon
+local WIDTH = 250 -- row width
+local TAB_GAP = 2
 local INTRO, OUTRO = 0.2, 0.13 -- seconds
 local FOLD = 0.25 -- rows start this share closer to the top and unfold down
+local MAX_KEYS = 9
 
 local View = {}
 
--- onUse: called after the player clicks a row.
+-- onUse: called after the player uses a row (click or key).
 function ListView.New(onUse)
 	local frame = CreateFrame("Frame", "ConsumableWheelList", UIParent)
 	frame:SetFrameStrata("DIALOG")
-	frame:EnableMouse(false) -- the cursor is polled, not caught
+	frame:EnableMouse(false)
 	frame:Hide()
 
-	local view = { frame = frame, rows = {}, tops = {}, heights = {}, count = 0, width = 0 }
+	local view = { frame = frame, rows = {}, used = 0, placed = {}, tab = "all" }
 	for k, v in pairs(View) do view[k] = v end
+
 	view.handlers = {
 		OnUse = function() onUse() end,
-		OnEnter = function(row) view:Select(row.index) end,
+		OnEnter = function(row) view:Select(row) end,
 		-- The released row stays lit while the list fades out.
 		OnLeave = function(row)
-			if not view.closing and view.selected == row.index then view:Select(nil) end
+			if not view.closing and view.selected == row then view:Select(nil) end
 		end,
+		OnMouseWheel = function(_, delta) view:CycleTab(delta) end,
 	}
 
-	view.header = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	view.header:SetPoint("TOPLEFT", 4, 0)
+	view.tabs = {}
+	for _, tab in ipairs(ns.Groups.TABS) do
+		local function choose() view:SetTab(tab.key) end
+		view.tabs[tab.key] = ns.Chrome.Tab(frame, choose, choose)
+	end
+
+	view.empty = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 
 	frame:SetScript("OnUpdate", function() view:OnUpdate() end)
 	return view
 end
 
 function View:Render(entries, category)
-	local count = #entries
-	local textWidths = {}
-	for i = 1, math.max(count, #self.rows) do
-		local row = self.rows[i]
-		if i <= count then
-			if not row then
-				row = ns.ListRow.New(self.frame, self.handlers)
-				row.index = i
-				-- The gap below a row still belongs to it, so no click falls through to the world.
-				row:SetHitRectInsets(0, 0, 0, -GAP)
-				self.rows[i] = row
-			end
-			textWidths[i] = row:SetEntry(entries[i])
-			row:SetSelected(false)
-			row:Show()
-		elseif row then
-			row:Hide()
+	self.entries, self.category = entries, category
+	self:Layout()
+end
+
+-- Put `region` at (left, top) from the frame's top-left, and remember it for the fold animation.
+function View:Put(region, left, top)
+	region.left, region.top = left, top
+	self.placed[#self.placed + 1] = region
+	region:Show()
+end
+
+function View:AddRow(entry, left, top, key)
+	self.used = self.used + 1
+	local row = self.rows[self.used]
+	if not row then
+		row = ns.ListRow.New(self.frame, "ConsumableWheelRow" .. self.used, self.handlers)
+		row:EnableMouseWheel(true)
+		self.rows[self.used] = row
+	end
+	row:SetEntry(entry, key)
+	-- The gap below a row, and its key cap, belong to it: no click falls through to the world.
+	row:SetHitRectInsets(key and -ns.ListRow.KEY_SPACE or 0, 0, 0, -GAP)
+	row.height = row:Fit(WIDTH)
+	row:SetSelected(false)
+	row:EnableMouse(not self.closing)
+	self:Put(row, left, top)
+	return row
+end
+
+-- Tabs in a line from `left`; returns the depth below them.
+function View:AddTabs(top, left)
+	local counts = ns.Groups.Counts(self.entries or {})
+	for _, tab in ipairs(ns.Groups.TABS) do
+		local b = self.tabs[tab.key]
+		b:Set(tab.label, counts[tab.key], self.tab == tab.key)
+		self:Put(b, left, top)
+		left = left + b:GetWidth() + TAB_GAP
+	end
+	return top + ns.Chrome.TAB_HEIGHT + 3
+end
+
+function View:Layout()
+	self:Select(nil)
+	self.used, self.placed = 0, {}
+	self.empty:Hide()
+
+	local entries = self.entries or {}
+	-- Room on the left for the key caps.
+	local left = ns.ListRow.KEY_SPACE
+	local depth = self:AddTabs(0, left)
+	local first
+	for i, entry in ipairs(ns.Groups.Filter(entries, self.tab)) do
+		local row = self:AddRow(entry, left, depth, i <= MAX_KEYS and tostring(i) or nil)
+		first = first or row
+		depth = depth + row.height + GAP
+	end
+	if not first then
+		self.empty:SetText(#entries == 0 and "No " .. (self.category and self.category.label or "items") or "Nothing here")
+		self:Put(self.empty, left + 4, depth + 4)
+		depth = depth + 24
+	end
+	for i = self.used + 1, #self.rows do self.rows[i]:Hide() end
+
+	self.frame:SetSize(left + WIDTH, depth)
+	-- The cursor goes over the first row's icon, at its middle.
+	self.anchorLeft = left
+	self.anchorDepth = first and (first.top + first:GetHeight() / 2) or depth / 2
+	self:PlaceAll(self.anim and self.anim.k or 1)
+	self:BindKeys()
+end
+
+-- k: 0..1, how far the list has unfolded from the top.
+function View:PlaceAll(k)
+	local scale = 1 - FOLD * (1 - k)
+	for _, region in ipairs(self.placed) do
+		region:ClearAllPoints()
+		region:SetPoint("TOPLEFT", self.frame, "TOPLEFT", region.left, -region.top * scale)
+	end
+end
+
+function View:SetTab(key)
+	if self.tab == key then return end
+	self.tab = key
+	self:Layout()
+end
+
+-- Mouse wheel: up goes left, down goes right, round the ends.
+function View:CycleTab(delta)
+	local tabs = ns.Groups.TABS
+	for i, tab in ipairs(tabs) do
+		if tab.key == self.tab then
+			self:SetTab(tabs[((i - 1 - delta) % #tabs) + 1].key)
+			return
 		end
 	end
-
-	-- One effect column width for all rows: the widest text, within limits.
-	local detailWidth = ns.ListLayout.ColumnWidth(textWidths, ns.ListRow.DETAIL_MIN, ns.ListRow.DETAIL_MAX)
-	local heights = {}
-	for i = 1, count do heights[i] = self.rows[i]:Fit(detailWidth) end
-
-	local tops, height = ns.ListLayout.Stack(heights, GAP)
-	self.tops, self.heights, self.count = tops, heights, count
-	self.width = ns.ListRow.Width(detailWidth)
-	self.frame:SetSize(self.width + INSET * 2, height + HEADER_HEIGHT + INSET * 2)
-	self.selected = nil
-	self.header:SetText(count > 0 and category.label or "No " .. category.label)
-	self:PlaceRows(1)
 end
 
--- k: 0..1, how far the rows have unfolded from the top.
-function View:PlaceRows(k)
-	local scale = 1 - FOLD * (1 - k)
-	for i = 1, self.count do
-		local row = self.rows[i]
-		row:ClearAllPoints()
-		row:SetPoint("TOPLEFT", self.frame, "TOPLEFT", INSET, -(INSET + HEADER_HEIGHT + self.tops[i] * scale))
+-- Keys 1-9 click the rows while the list is open.
+function View:BindKeys()
+	ClearOverrideBindings(self.frame)
+	if not self:IsShown() then return end
+	for i = 1, math.min(self.used, MAX_KEYS) do
+		SetOverrideBindingClick(self.frame, true, tostring(i), self.rows[i]:GetName(), "LeftButton")
 	end
 end
 
--- Open with the first row under the cursor. Does nothing while already open.
+-- Open on All with the first row under the cursor. Does nothing while already open.
 function View:Show()
 	if self:IsShown() then return end
+	self.tab = "all"
+	self.closing = false
+	self.frame:Show()
+	self:Layout()
 	local scale = UIParent:GetEffectiveScale()
 	local x, y = GetCursorPosition()
-	-- Place the whole frame: the first row's middle sits INSET + HEADER_HEIGHT below the frame top.
-	local firstRow = (self.heights[1] or 0) + 2 * (INSET + HEADER_HEIGHT)
 	local left, top = ns.ListLayout.Place(x / scale, y / scale, self.frame:GetWidth(), self.frame:GetHeight(),
-		firstRow, INSET + CURSOR_INSET, UIParent:GetWidth(), UIParent:GetHeight())
+		self.anchorDepth * 2, self.anchorLeft + CURSOR_INSET, UIParent:GetWidth(), UIParent:GetHeight())
 	self.frame:ClearAllPoints()
 	self.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
-	self.closing = false
-	self:SetRowsClickable(true)
+	self:SetClickable(true)
 	self:Animate(false)
-	self.frame:Show()
 end
 
--- Fade out, then hide. Rows take no clicks while they fade.
+-- Fade out, then hide. Nothing takes clicks or keys while it fades.
 function View:Hide()
 	if not self.frame:IsShown() or self.closing then return end
 	self.closing = true
-	self:SetRowsClickable(false)
+	self:SetClickable(false)
+	ClearOverrideBindings(self.frame)
 	self:Animate(true)
 end
 
 -- Hide at once, with no animation (before combat starts).
 function View:HideNow()
 	self.anim, self.closing = nil, false
+	ClearOverrideBindings(self.frame)
 	self:Select(nil)
 	self.frame:Hide()
 end
 
-function View:SetRowsClickable(clickable)
+function View:SetClickable(clickable)
 	for _, row in ipairs(self.rows) do row:EnableMouse(clickable) end
+	for _, b in pairs(self.tabs) do b:EnableMouse(clickable) end
 end
 
 function View:IsShown()
@@ -129,7 +203,7 @@ function View:IsShown()
 end
 
 function View:Animate(outro)
-	self.anim = { outro = outro, started = GetTime(), duration = outro and OUTRO or INTRO }
+	self.anim = { outro = outro, started = GetTime(), duration = outro and OUTRO or INTRO, k = outro and 1 or 0 }
 	self:Step(0)
 end
 
@@ -138,11 +212,12 @@ function View:Step(t)
 	local eased = ns.Tween.Ease(t)
 	if self.anim.outro then
 		self.frame:SetAlpha(1 - t)
-		self:PlaceRows(1 - eased)
+		self.anim.k = 1 - eased
 	else
 		self.frame:SetAlpha(t)
-		self:PlaceRows(eased)
+		self.anim.k = eased
 	end
+	self:PlaceAll(self.anim.k)
 end
 
 function View:OnUpdate()
@@ -159,12 +234,10 @@ function View:OnUpdate()
 	end
 end
 
--- Light row `index`; nil lights none.
-function View:Select(index)
-	if index == self.selected then return end
-	local old = self.selected and self.rows[self.selected]
-	if old then old:SetSelected(false) end
-	self.selected = index
-	local row = index and self.rows[index]
+-- Light `row`; nil lights none.
+function View:Select(row)
+	if row == self.selected then return end
+	if self.selected then self.selected:SetSelected(false) end
+	self.selected = row
 	if row then row:SetSelected(true) end
 end

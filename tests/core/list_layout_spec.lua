@@ -17,21 +17,6 @@ describe("ListLayout", function()
 		end)
 	end)
 
-	describe("ColumnWidth", function()
-		it("fits the widest text", function()
-			assert.equals(180, ListLayout.ColumnWidth({ 120, 180, 90 }, 80, 260))
-		end)
-
-		it("is not less than the minimum", function()
-			assert.equals(80, ListLayout.ColumnWidth({ 30 }, 80, 260))
-			assert.equals(80, ListLayout.ColumnWidth({}, 80, 260))
-		end)
-
-		it("is not more than the maximum", function()
-			assert.equals(260, ListLayout.ColumnWidth({ 900 }, 80, 260))
-		end)
-	end)
-
 	describe("Place", function()
 		it("puts the middle of the first row under the cursor", function()
 			local left, top = ListLayout.Place(500, 600, 300, 200, 44, 50, 1920, 1080)

@@ -4,6 +4,7 @@
 -- FakeUI.Install({ cursor = { 500, 600 }, time = 0 })
 -- FakeUI.Fire(event, ...)   -- send an event to every frame that registered it
 -- FakeUI.SetTime(t)         -- move GetTime()
+-- FakeUI.bindings            -- override key bindings: key -> button name
 local FakeUI = {}
 
 local FONT_SIZE, CHAR_WIDTH, LINE_HEIGHT = 10, 5, 12
@@ -55,6 +56,8 @@ function Region:SetText(text) self.text = text end
 function Region:GetText() return self.text end
 function Region:SetTextColor(r, g, b) self.textColor = { r, g, b } end
 function Region:SetJustifyH() end
+function Region:SetJustifyV() end
+function Region:SetFont(font, size, flags) self.font = { font, size, flags } end
 function Region:SetWordWrap(wrap) self.wrap = wrap end
 function Region:SetMaxLines(n) self.maxLines = n end
 function Region:GetFont() return "font", FONT_SIZE end
@@ -79,6 +82,8 @@ function Region:RegisterForClicks(...) self.clicks = { ... } end
 function Region:SetAttribute(k, v) self.attributes = self.attributes or {}; self.attributes[k] = v end
 function Region:GetAttribute(k) return self.attributes and self.attributes[k] end
 function Region:SetHitRectInsets(l, r, t, b) self.hitInsets = { l, r, t, b } end
+function Region:GetName() return self.name end
+function Region:EnableMouseWheel(enabled) self.mouseWheel = enabled end
 
 -- Run a script the way the client would, e.g. FakeUI.Run(row, "OnEnter").
 function FakeUI.Run(region, name, ...)
@@ -112,6 +117,9 @@ function FakeUI.Install(world)
 	FakeUI.errors = {}
 	geterrorhandler = function() return function(err) table.insert(FakeUI.errors, err) end end
 	SlashCmdList = {}
+	FakeUI.bindings = {}
+	SetOverrideBindingClick = function(_, _, key, name) FakeUI.bindings[key] = name end
+	ClearOverrideBindings = function() FakeUI.bindings = {} end
 end
 
 function tostringall(...)
@@ -138,6 +146,7 @@ end
 function FakeUI.Uninstall()
 	CreateFrame, UIParent, CreateColor, GetCursorPosition, GetTime = nil, nil, nil, nil, nil
 	geterrorhandler, SlashCmdList = nil, nil
+	SetOverrideBindingClick, ClearOverrideBindings = nil, nil
 	print = _G.realprint or print
 end
 

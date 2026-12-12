@@ -35,6 +35,7 @@ function App.Entries()
 		entry.detail = ns.Effect.Describe(text, full)
 		entry.bonus = ns.Effect.HasBonus(text)
 		entry.resource = ns.Effect.Resource(text)
+		entry.kind = ns.Groups.Kind(text and ns.Effect.Parse(text))
 	end
 	return entries
 end

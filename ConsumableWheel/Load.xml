@@ -5,11 +5,13 @@
 	<Script file="core\ListLayout.lua"/>
 	<Script file="core\Tween.lua"/>
 	<Script file="core\Effect.lua"/>
+	<Script file="core\Groups.lua"/>
 	<Script file="core\Options.lua"/>
 	<Script file="core\Guard.lua"/>
 	<Script file="adapters\Bags.lua"/>
 	<Script file="adapters\Player.lua"/>
 	<Script file="adapters\Items.lua"/>
+	<Script file="ui\Chrome.lua"/>
 	<Script file="ui\ListRow.lua"/>
 	<Script file="ui\ListView.lua"/>
 	<Script file="ui\SettingsPanel.lua"/>

@@ -15,14 +15,6 @@ function ListLayout.Stack(heights, gap)
 	return tops, #heights > 0 and depth - gap or 0
 end
 
--- Width of a column that fits its widest text (`widths`), but not less than `min` or more than `max`.
--- Text wider than `max` wraps.
-function ListLayout.ColumnWidth(widths, min, max)
-	local widest = min
-	for _, width in ipairs(widths) do widest = math.max(widest, width) end
-	return math.min(widest, max)
-end
-
 -- Top-left corner for a list of `width` x `height` that puts the middle of the first row under the
 -- cursor, `inset` from the left edge. Moves the list to stay on the screen (y up, 0 at the bottom).
 function ListLayout.Place(cursorX, cursorY, width, height, firstRowHeight, inset, screenWidth, screenHeight)

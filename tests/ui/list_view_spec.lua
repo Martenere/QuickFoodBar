@@ -3,57 +3,136 @@ local FakeUI = require("tests.helpers.fakeui")
 
 local FOOD = { key = "food", label = "Food & Drink" }
 
-local function Entry(itemID, name, detail)
-	return { itemID = itemID, count = 1, name = name, icon = 1, detail = detail }
+local function Entry(itemID, name, kind, detail)
+	return { itemID = itemID, count = 1, name = name, icon = 1, kind = kind, detail = detail or "x" }
 end
+
+local ENTRIES = { Entry(1, "Dumplings", "food"), Entry(2, "Dew", "drink"), Entry(3, "Quail", "food"), Entry(4, "Milk", "drink") }
 
 describe("ListView", function()
 	local ns, view, used
 
 	before_each(function()
 		FakeUI.Install({ cursor = { 500, 600 } })
-		ns = Addon.Load({ "core/Options.lua", "core/ListLayout.lua", "core/Tween.lua", "ui/ListRow.lua", "ui/ListView.lua" })
+		ns = Addon.Load({ "core/Options.lua", "core/Groups.lua", "core/ListLayout.lua", "core/Tween.lua",
+			"ui/Chrome.lua", "ui/ListRow.lua", "ui/ListView.lua" })
 		ns.Player = { FullColor = function(_, normal) return normal end }
 		used = 0
 		view = ns.ListView.New(function() used = used + 1 end)
-		view:Render({ Entry(11, "Water", "437 MP (21/s)"), Entry(12, "Bread", "61 HP (3/s)") }, FOOD)
+		view:Render(ENTRIES, FOOD)
 	end)
 
 	after_each(function() FakeUI.Uninstall() end)
+
+	local function Shown()
+		local out = {}
+		for i = 1, view.used do out[i] = view.rows[i].entry.name end
+		return out
+	end
 
 	it("makes each row a secure button that uses its item on left-button release", function()
 		local row = view.rows[1]
 		assert.equals("SecureActionButtonTemplate", row.template)
 		assert.equals("item", row:GetAttribute("type1"))
-		assert.equals("item:11", row:GetAttribute("item"))
+		assert.equals("item:1", row:GetAttribute("item"))
 		assert.is_false(row:GetAttribute("useOnKeyDown"))
 		assert.same({ "LeftButtonUp" }, row.clicks)
-		assert.equals("item:12", view.rows[2]:GetAttribute("item"))
+		assert.equals("item:2", view.rows[2]:GetAttribute("item"))
 	end)
 
 	it("hides rows it no longer needs", function()
-		view:Render({ Entry(11, "Water", "x") }, FOOD)
+		view:Render({ Entry(1, "Dumplings", "food") }, FOOD)
 		assert.is_true(view.rows[1]:IsOwnShown())
 		assert.is_false(view.rows[2]:IsOwnShown())
 	end)
 
-	it("opens with the middle of the first row under the cursor", function()
+	it("opens with the first row's icon under the cursor, below the tabs", function()
 		view:Show()
 		local p = view.frame.points[1]
 		assert.equals(UIParent, p.relativeTo)
-		local firstRowMiddle = p.y - 18 - view.heights[1] / 2 -- header line, then half the row
-		assert.equals(600, firstRowMiddle)
-		assert.equals(500, p.x + 15) -- cursor over the icon
+		assert.equals(500, p.x + view.rows[1].left + 18)
+		assert.equals(600, p.y - view.rows[1].top - view.rows[1]:GetHeight() / 2)
+		assert.truthy(view.rows[1].top > 0)
 	end)
 
-	it("lets the gap below a row belong to the row", function()
-		assert.same({ 0, 0, 0, -2 }, view.rows[1].hitInsets)
+	describe("tabs", function()
+		it("filter on click", function()
+			view:Show()
+			FakeUI.Run(view.tabs.drink, "OnClick")
+			assert.same({ "Dew", "Milk" }, Shown())
+		end)
+
+		it("filter when the mouse enters a tab", function()
+			view:Show()
+			FakeUI.Run(view.tabs.food, "OnEnter")
+			assert.same({ "Dumplings", "Quail" }, Shown())
+			FakeUI.Run(view.tabs.all, "OnEnter")
+			assert.same({ "Dumplings", "Dew", "Quail", "Milk" }, Shown())
+		end)
+
+		it("change with the mouse wheel over a row, round the ends", function()
+			view:Show()
+			FakeUI.Run(view.rows[1], "OnMouseWheel", -1)
+			assert.equals("food", view.tab)
+			FakeUI.Run(view.rows[1], "OnMouseWheel", 1)
+			FakeUI.Run(view.rows[1], "OnMouseWheel", 1)
+			assert.equals("drink", view.tab)
+		end)
+
+		it("show the count per tab", function()
+			assert.equals("4", view.tabs.all.Count:GetText())
+			assert.equals("2", view.tabs.drink.Count:GetText())
+		end)
+
+		it("start on All at every open", function()
+			view:Show()
+			FakeUI.Run(view.tabs.drink, "OnClick")
+			view:HideNow()
+			view:Show()
+			assert.same({ "Dumplings", "Dew", "Quail", "Milk" }, Shown())
+		end)
+	end)
+
+	describe("hotkeys", function()
+		it("bind keys 1-n to the rows while open, and free them on close", function()
+			view:Show()
+			assert.equals("ConsumableWheelRow1", FakeUI.bindings["1"])
+			assert.equals("ConsumableWheelRow4", FakeUI.bindings["4"])
+			assert.is_nil(FakeUI.bindings["5"])
+			view:Hide()
+			assert.same({}, FakeUI.bindings)
+		end)
+
+		it("follow the filter", function()
+			view:Show()
+			FakeUI.Run(view.tabs.drink, "OnClick")
+			assert.equals("Dew", view.rows[1].entry.name)
+			assert.equals("ConsumableWheelRow1", FakeUI.bindings["1"])
+			assert.is_nil(FakeUI.bindings["3"])
+		end)
+
+		it("show on a cap left of the row, and a click on the cap uses the row", function()
+			view:Show()
+			assert.is_true(view.rows[1].KeyCap:IsOwnShown())
+			assert.equals("1", view.rows[1].Key:GetText())
+			assert.equals(ns.ListRow.KEY_SPACE, view.rows[1].left)
+			assert.same({ -ns.ListRow.KEY_SPACE, 0, 0, -2 }, view.rows[1].hitInsets)
+		end)
+
+		it("stop at 9; later rows have no cap but line up", function()
+			local many = {}
+			for i = 1, 10 do many[i] = Entry(i, "Food " .. i, "food") end
+			view:Render(many, FOOD)
+			assert.is_false(view.rows[10].KeyCap:IsOwnShown())
+			assert.equals(view.rows[1].left, view.rows[10].left)
+			assert.same({ 0, 0, 0, -2 }, view.rows[10].hitInsets)
+		end)
 	end)
 
 	it("lights the row the mouse enters, and unlights it when the mouse leaves", function()
 		view:Show()
 		FakeUI.Run(view.rows[2], "OnEnter")
-		assert.equals(2, view.selected)
+		assert.is_true(view.selected == view.rows[2])
 		assert.is_true(view.rows[2].Glow.shown)
 		FakeUI.Run(view.rows[2], "OnLeave")
 		assert.is_nil(view.selected)
@@ -71,8 +150,9 @@ describe("ListView", function()
 		FakeUI.Run(view.rows[1], "OnEnter")
 		view:Hide()
 		assert.is_false(view.rows[1]:IsMouseEnabled())
+		assert.is_false(view.tabs.food:IsMouseEnabled())
 		FakeUI.Run(view.rows[1], "OnLeave")
-		assert.equals(1, view.selected)
+		assert.is_true(view.selected == view.rows[1])
 		assert.is_false(view:IsShown())
 		assert.is_true(view.frame:IsOwnShown())
 
@@ -90,22 +170,23 @@ describe("ListView", function()
 		assert.is_true(view.rows[1]:IsMouseEnabled())
 	end)
 
-	it("hides at once with HideNow", function()
+	it("hides at once with HideNow, and frees the keys", function()
 		view:Show()
 		view:HideNow()
 		assert.is_false(view.frame:IsOwnShown())
 		assert.is_nil(view.selected)
+		assert.same({}, FakeUI.bindings)
 	end)
 
 	it("wraps long effect text and grows the row", function()
-		local long = string.rep("word ", 80)
-		view:Render({ Entry(11, "Water", long) }, FOOD)
-		assert.equals(ns.ListRow.DETAIL_MAX, view.rows[1].Detail.width)
-		assert.truthy(view.heights[1] > 30)
+		view:Render({ Entry(1, "Dumplings", "food", string.rep("word ", 80)) }, FOOD)
+		assert.truthy(view.rows[1].Detail.width > 0)
+		assert.truthy(view.rows[1]:GetHeight() > 60)
 	end)
 
-	it("titles an empty list", function()
+	it("says so when the bags have nothing in the category", function()
 		view:Render({}, FOOD)
-		assert.equals("No Food & Drink", view.header:GetText())
+		assert.equals("No Food & Drink", view.empty:GetText())
+		assert.is_true(view.empty:IsOwnShown())
 	end)
 end)
