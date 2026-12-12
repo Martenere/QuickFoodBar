@@ -169,8 +169,9 @@ was parsed.
 - All patterns are constant strings built once at file load. Rules are indexed by first word, so a
   sentence tries 1-3 rules plus 2 generic ones. Sentence splitting is a single pass.
 - App parses each entry once per refresh (today: up to 4 parses per entry).
-- `scripts/bench-effect.lua`: parse all fixture texts N times, cached and uncached; numbers in the
-  final report.
+- `scripts/bench-effect.lua`: parse 16 typical texts N times, cached and uncached. Host Lua 5.1,
+  2026-12-13: about 34 us per text uncached, 0.14 us cached, 2.6 us cached + short summary. The old
+  Effect.lua took about 49 us per entry on every refresh (it parsed each text up to four times).
 
 ## 8. App / Groups / ListRow / UI changes
 

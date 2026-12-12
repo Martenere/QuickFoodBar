@@ -63,9 +63,8 @@ local function Buffs(effect, list, fields)
 	local group = effect.groups or 0
 	for _, item in ipairs(Lex.Items(list)) do
 		local amount, words = Lex.Amount(item)
-		local zone
-		local stat_words, zone_words = words:match("^(.-) while in (.+)$")
-		if stat_words then words, zone = stat_words, zone_words end
+		local statWords, zone = words:match("^(.-) while in (.+)$")
+		if statWords then words = statWords end
 		local stat, unit, skill = Lex.Stat(words)
 		if not stat then return nil end
 		local previous = out[#out]
@@ -112,9 +111,7 @@ local function Changes(effect, head, fields)
 	return out
 end
 
-local function Duration(n, unit)
-	return Lex.Seconds(n, unit)
-end
+local Duration = Lex.Seconds
 
 -- Restores ------------------------------------------------------------------------------------
 
