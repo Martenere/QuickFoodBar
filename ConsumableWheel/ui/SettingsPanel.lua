@@ -14,7 +14,7 @@ SettingsPanel.SLIDE_STEP_MIN, SettingsPanel.SLIDE_STEP_MAX, SettingsPanel.SLIDE_
 
 SettingsPanel.KEY_MODES = {
 	{ value = "hold", label = "Hold", tooltip = "The list shows while you hold the key." },
-	{ value = "press", label = "Press once", tooltip = "Press the key to open the list; it stays open. Right-click anywhere, Escape or the key again closes it." },
+	{ value = "press", label = "Press once", tooltip = "Press the key to open the list; it stays open. A click outside the list (it still reaches the world), a right-click on a row, Escape or the key again closes it." },
 }
 
 SettingsPanel.OPEN_AT = {
@@ -29,7 +29,7 @@ SettingsPanel.SELECT_MODES = {
 
 -- Tooltip of the "How to use" header: the whole list behaviour, for players who look for it.
 SettingsPanel.HOW_TO = table.concat({
-	"Hold your key to show the list; release it to close without using anything. (Key behaviour: Press once keeps it open; then a right-click, Escape or the key closes it.)",
+	"Hold your key to show the list; release it to close without using anything. (Key behaviour: Press once keeps it open; then a click outside it, Escape or the key closes it.)",
 	"The strongest item opens under the cursor (or at a fixed position, see Where to open menu); the rest follow below.",
 	"Click a row, or press 1-9, to use it.",
 	"Tabs: point at All, Food or Drink to filter. The mouse wheel changes tab anywhere while the list is open.",
@@ -70,7 +70,7 @@ function SettingsPanel.Register(db)
 	local modeRow
 	if Settings.CreateDropdown then
 		Dropdown("ConsumableWheel_KeyMode", "keyMode", "Key behaviour", SettingsPanel.KEY_MODES,
-			"Hold: the list shows while you hold the key.\n\nPress once: a press opens the list and it stays open; a right-click anywhere, Escape or the key again closes it. Left-click uses in both.")
+			"Hold: the list shows while you hold the key.\n\nPress once: a press opens the list and it stays open; a click outside the list (it still reaches the world), a right-click on a row, Escape or the key again closes it. Left-click on a row uses it in both.")
 		Dropdown("ConsumableWheel_OpenAt", "openAt", "Where to open menu?", SettingsPanel.OPEN_AT,
 			"Mouse: the strongest item opens under the cursor.\n\nFixed position: the list opens at one place, the middle of the screen until you move it. To move it, open Edit Mode (Game Menu > Edit Mode) and drag the ConsumableWheel box.")
 		modeRow = Dropdown("ConsumableWheel_SelectMode", "selectMode", "Selection", SettingsPanel.SELECT_MODES,

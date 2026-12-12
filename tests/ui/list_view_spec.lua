@@ -332,17 +332,35 @@ describe("ListView", function()
 			assert.equals(1, used)
 		end)
 
-		it("closes on a right-click anywhere outside the rows, but not on a left-click there", function()
+		it("closes on a mouse press outside the list, and lets the click reach the world", function()
+			view.watchClicks = true
+			view:Show()
+			assert.is_false(view.pick:IsOwnShown()) -- nothing blocks the world
+			view.frame.mouseOver = true
+			FakeUI.Fire("GLOBAL_MOUSE_DOWN", "LeftButton")
+			assert.equals(0, used)
+			view.frame.mouseOver = false
+			FakeUI.Fire("GLOBAL_MOUSE_DOWN", "RightButton")
+			assert.equals(1, used)
+		end)
+
+		it("stops watching clicks once it closes", function()
+			view.watchClicks = true
+			view:Show()
+			view:Hide()
+			FakeUI.Fire("GLOBAL_MOUSE_DOWN", "LeftButton")
+			assert.equals(0, used)
+		end)
+
+		it("without the mouse-press event, closes on any click outside the rows", function()
+			view.watchClicks = false
 			view:Show()
 			local pick = view.pick
 			assert.is_true(pick:IsOwnShown())
 			assert.is_true(pick:IsMouseEnabled())
 			assert.is_nil(pick:GetAttribute("type1"))
-			assert.is_nil(pick:GetAttribute("type2"))
 			assert.truthy(pick:GetFrameLevel() < view.rows[1]:GetFrameLevel() + 1)
 			FakeUI.Run(pick, "PostClick", "LeftButton")
-			assert.equals(0, used)
-			FakeUI.Run(pick, "PostClick", "RightButton")
 			assert.equals(1, used)
 		end)
 
@@ -373,6 +391,7 @@ describe("ListView", function()
 			assert.same({ "LeftButtonUp" }, view.rows[1].clicks)
 			assert.is_nil(FakeUI.bindings.ESCAPE)
 			assert.is_false(view.pick:IsOwnShown())
+			assert.is_nil(view.frame.events and view.frame.events.GLOBAL_MOUSE_DOWN)
 		end)
 	end)
 

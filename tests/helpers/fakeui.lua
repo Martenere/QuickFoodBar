@@ -78,6 +78,8 @@ function Region:IsMouseEnabled() return self.mouse end
 function Region:SetScript(name, fn) self.scripts = self.scripts or {}; self.scripts[name] = fn end
 function Region:GetScript(name) return self.scripts and self.scripts[name] end
 function Region:RegisterEvent(event) self.events = self.events or {}; self.events[event] = true end
+function Region:UnregisterEvent(event) if self.events then self.events[event] = nil end end
+function Region:IsMouseOver() return self.mouseOver or false end
 function Region:RegisterForClicks(...) self.clicks = { ... } end
 function Region:SetAttribute(k, v) self.attributes = self.attributes or {}; self.attributes[k] = v end
 function Region:GetAttribute(k) return self.attributes and self.attributes[k] end

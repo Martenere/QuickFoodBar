@@ -11,16 +11,18 @@
 -- EditModeAnchor), with the first row's middle there.
 -- Key behaviour (Options "keyMode"; App opens and closes the list):
 --   hold   The list shows while the key is held.
---   press  The list stays open. A right-click anywhere, Escape or the key again closes it without
---          using anything.
+--   press  The list stays open. Escape, the key again, a right-click on a row, or (free mode) any
+--          click outside the list closes it without using anything; that outside click still
+--          reaches the world (target, move, loot), as with Blizzard's drop-down menus.
 -- Left-click always uses (as abilities do).
 -- Selection (Options "selectMode"):
 --   free   The lit row is the row under the mouse; click it to use it.
 --   slide  The lit row follows how far the mouse moved up or down since the list opened (one row
 --          per Options "slideStep"); a click anywhere uses it. Rows and tabs take no mouse.
 -- The "pick" button, an invisible secure button over the screen, takes clicks outside the rows: in
--- slide mode it holds the lit row's item (above the rows); in press + free mode it only closes on a
--- right-click (below the rows). The gear stays above it.
+-- slide mode it holds the lit row's item (above the rows). In press + free mode it is not used: the
+-- GLOBAL_MOUSE_DOWN event spots outside clicks. Only on a client without that event does the pick
+-- button sit below the rows and close the list on any click. The gear stays above it.
 --
 -- View: { Render(entries, category), Show(), Hide(), HideNow(), IsShown(): boolean }
 local _, ns = ...
@@ -79,8 +81,7 @@ function ListView.New(onClose, onSettings, name)
 	pick:SetAllPoints(UIParent)
 	pick:SetAttribute("useOnKeyDown", false)
 	pick:SetScript("PostClick", function(_, button)
-		-- In press + free mode a left-click outside the rows does nothing.
-		if not (view.press and view.mode ~= "slide" and button == "LeftButton") then onClose() end
+		onClose()
 	end)
 	pick:Hide()
 	view.pick = pick
@@ -112,6 +113,11 @@ function ListView.New(onClose, onSettings, name)
 	gear:SetScript("OnMouseUp", function(self) self.Icon:ClearAllPoints() self.Icon:SetAllPoints() end)
 	gear:SetScript("OnClick", function() onSettings() end)
 	view.gear = gear
+
+	-- Press + free mode: a mouse press outside the list closes it (the click goes on to the world).
+	view.watchClicks = C_EventUtils and C_EventUtils.IsEventValid and C_EventUtils.IsEventValid("GLOBAL_MOUSE_DOWN") or false
+	view.onClose = onClose
+	frame:SetScript("OnEvent", function(_, event) if event == "GLOBAL_MOUSE_DOWN" then view:OnMouseDownAnywhere() end end)
 
 	frame:SetScript("OnUpdate", function() view:OnUpdate() end)
 	return view
@@ -272,7 +278,8 @@ end
 -- Pick button for this open (see the top of the file).
 function View:SetUpPick()
 	local slide, press, pick = self.mode == "slide", self.press, self.pick
-	pick:SetShown(slide or press)
+	local watch = press and not slide and self.watchClicks
+	pick:SetShown(slide or (press and not watch))
 	pick:SetFrameLevel(self.baseLevel + (slide and 20 or 0))
 	if press then pick:RegisterForClicks("LeftButtonUp", "RightButtonUp") else pick:RegisterForClicks("LeftButtonUp") end
 	pick:SetAttribute("type1", slide and "item" or nil)
@@ -339,6 +346,7 @@ end
 function View:HideNow()
 	self.anim, self.closing = nil, false
 	ClearOverrideBindings(self.frame)
+	self.frame:UnregisterEvent("GLOBAL_MOUSE_DOWN")
 	self:Select(nil)
 	self.frame:Hide()
 end
@@ -347,8 +355,16 @@ function View:SetClickable(clickable)
 	local pointer = clickable and self.mode ~= "slide"
 	for _, row in ipairs(self.rows) do row:EnableMouse(pointer) end
 	for _, b in pairs(self.tabs) do b:EnableMouse(pointer) end
-	self.pick:EnableMouse(clickable and (self.mode == "slide" or self.press))
+	self.pick:EnableMouse(clickable and self.pick:IsShown())
 	self.gear:EnableMouse(clickable)
+	local watch = clickable and self.press and self.mode ~= "slide" and self.watchClicks and not self.preview
+	if watch then self.frame:RegisterEvent("GLOBAL_MOUSE_DOWN") else self.frame:UnregisterEvent("GLOBAL_MOUSE_DOWN") end
+end
+
+-- Press + free mode: close on a mouse press that is not over the list (tabs, gear, rows and the
+-- gaps between them all count as the list).
+function View:OnMouseDownAnywhere()
+	if self:IsShown() and not self.frame:IsMouseOver() then self.onClose() end
 end
 
 function View:IsShown()
