@@ -11,11 +11,15 @@ function ConsumableWheel_OnBinding(keystate)
 	ns.App.OnBinding(keystate)
 end
 
+local handlers = {
+	-- Bindings.xml is loaded by now, so the settings row can find the binding.
+	PLAYER_LOGIN = function() ns.SettingsPanel.Register() end,
+	BAG_UPDATE_DELAYED = function() ns.App.OnBagsChanged() end,
+}
+
 local events = CreateFrame("Frame")
-events:RegisterEvent("BAG_UPDATE_DELAYED")
-events:SetScript("OnEvent", function()
-	ns.App.OnBagsChanged()
-end)
+for event in pairs(handlers) do events:RegisterEvent(event) end
+events:SetScript("OnEvent", function(_, event) handlers[event]() end)
 
 -- /cw dump: print class and subclass of every consumable in the bags.
 SLASH_CONSUMABLEWHEEL1 = "/cw"
@@ -27,6 +31,6 @@ SlashCmdList.CONSUMABLEWHEEL = function(msg)
 			end
 		end
 	else
-		print(addonName .. ": set the key in Options > Keybindings > " .. addonName .. ". /cw dump lists consumables.")
+		print(addonName .. ": set the key in Options > AddOns > " .. addonName .. " or Options > Keybindings. /cw dump lists consumables.")
 	end
 end

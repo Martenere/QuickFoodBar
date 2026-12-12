@@ -5,6 +5,7 @@
 	<Script file="core\Wheel.lua"/>
 	<Script file="adapters\Bags.lua"/>
 	<Script file="ui\WheelView.lua"/>
+	<Script file="ui\SettingsPanel.lua"/>
 	<Script file="App.lua"/>
 	<Script file="Main.lua"/>
 </Ui>
