@@ -72,6 +72,8 @@ function ListRow.New(parent)
 
 	row.Detail = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	row.Detail:SetJustifyH("LEFT")
+	row.Detail:SetWordWrap(true)
+	row.Detail:SetMaxLines(0)
 	row.Detail:SetTextColor(GREEN.r, GREEN.g, GREEN.b)
 
 	for k, v in pairs(Row) do row[k] = v end
@@ -85,10 +87,9 @@ function Row:SetEntry(entry)
 	self.Count:SetText(entry.count > 1 and entry.count or "")
 	self.Name:SetText(entry.name or "")
 	self.Name:SetTextColor(NameColor(entry.quality))
-	self.Detail:SetWordWrap(false)
-	self.Detail:SetWidth(0)
-	self.Detail:SetText(entry.detail or "")
-	return self.Detail:GetStringWidth()
+	self.detailText = entry.detail or ""
+	self.Detail:SetText(self.detailText)
+	return self.Detail:GetUnboundedStringWidth()
 end
 
 -- Size the row for an effect column of `detailWidth`; the text wraps to fit. Returns the row height.
@@ -99,9 +100,10 @@ function Row:Fit(detailWidth)
 	local detailTop = pad + (icon - (fontSize or 10)) / 2
 	self.Detail:ClearAllPoints()
 	self.Detail:SetPoint("TOPLEFT", self, "TOPLEFT", pad + icon + ListRow.COLUMN_GAP * 2 + ListRow.NAME_WIDTH, -detailTop)
-	self.Detail:SetWordWrap(true)
-	self.Detail:SetMaxLines(0)
 	self.Detail:SetWidth(detailWidth)
+	-- Set the text again: a reused row with the same text keeps its old line breaks otherwise.
+	self.Detail:SetText("")
+	self.Detail:SetText(self.detailText)
 
 	local height = math.max(icon + pad * 2, detailTop + self.Detail:GetStringHeight() + pad)
 	self:SetSize(ListRow.Width(detailWidth), height)
