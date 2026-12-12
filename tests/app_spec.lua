@@ -34,4 +34,23 @@ describe("App.Entries", function()
 		assert.equals("health", entries[2].resource)
 		FakeWoW.Uninstall()
 	end)
+
+	it("waits for effect text that is still loading, and refreshes an open list when it arrives", function()
+		local loading = {}
+		for k, v in pairs(FakeWoW.BREAD) do loading[k] = v end
+		loading.effectLoading = true
+		local shown, rendered = true, nil
+		ns.App.Init({ Render = function(_, entries) rendered = entries end, Show = function() end, IsShown = function() return shown end })
+		FakeWoW.Install({ items = { [1] = loading }, bags = { [0] = { size = 16, [1] = { itemID = 1, count = 1 } } } })
+
+		ns.App.Open()
+		assert.is_true(ns.App.waiting)
+		assert.is_nil(rendered[1].detail)
+
+		loading.effectLoading = nil
+		ns.App.OnItemDataLoaded()
+		assert.equals("61 HP (3/s)", rendered[1].detail)
+		assert.is_false(ns.App.waiting)
+		FakeWoW.Uninstall()
+	end)
 end)

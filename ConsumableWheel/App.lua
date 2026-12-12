@@ -17,7 +17,7 @@ end
 -- Usable items in the category, strongest first, each with `detail` (its effect text, short or full)
 -- `bonus` (the effect gives more than health or mana) and `resource` ("health", "mana" or "both":
 -- what must be full for the item to be wasted; the view asks the client, as health can be secret).
--- Notes whether some item data is still loading.
+-- Some data is missing (item level or effect text) when App.waiting is true afterwards.
 function App.Entries()
 	local slots = ns.Bags.Scan()
 	App.waiting = false
@@ -31,6 +31,7 @@ function App.Entries()
 	local full = ns.Options.Get("fullEffectText")
 	for _, entry in ipairs(entries) do
 		local text = ns.Items.EffectText(entry.itemID)
+		if text == nil then App.waiting = true end
 		entry.detail = ns.Effect.Describe(text, full)
 		entry.bonus = ns.Effect.HasBonus(text)
 		entry.resource = ns.Effect.Resource(text)

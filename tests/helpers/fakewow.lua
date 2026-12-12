@@ -6,7 +6,8 @@
 --   items = { [itemID] = { name, icon, quality, classID, subClassID, itemLevel, minLevel, effect, uncached } },
 --   bags  = { [bagID] = { size = 16, [slot] = { itemID, count } } },
 -- })
--- An item with uncached = true has no GetItemInfo data yet. effect: its "Use:" text.
+-- An item with uncached = true has no GetItemInfo data yet. effect: its "Use:" text;
+-- effectLoading = true hides it from the tooltip (data not loaded yet).
 --
 -- Like the Forever client, current health is a secret value: comparing or reading it raises an error.
 -- Mana is readable unless secretMana = true. Colour curves (C_CurveUtil) and UnitHealthPercent /
@@ -35,7 +36,7 @@ function FakeWoW.Install(world)
 		GetItemByID = function(itemID)
 			local item = items[itemID]
 			local lines = { { leftText = item.name } }
-			if item.effect then lines[2] = { leftText = "Use: " .. item.effect } end
+			if item.effect and not item.effectLoading then lines[2] = { leftText = "Use: " .. item.effect } end
 			return { lines = lines }
 		end,
 	}
