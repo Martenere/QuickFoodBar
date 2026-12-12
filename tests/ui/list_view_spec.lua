@@ -228,6 +228,15 @@ describe("ListView", function()
 			assert.equals("ConsumableWheelHypermodernRow1", FakeUI.bindings["1"])
 		end)
 
+		it("Hypermodern rows fade to more see-through on the right, and tab text has no shadow", function()
+			ns.Options.db.style = "hypermodern"
+			view:Show()
+			local g = view.rows[1].Bg[1].gradient
+			assert.equals("HORIZONTAL", g[1])
+			assert.truthy(g[2].a > g[3].a)
+			assert.same({ 0, 0 }, view.tabs.all.Label.shadow)
+		end)
+
 		it("uses the skin's sizes: row width, panel inset and title", function()
 			ns.Options.db.style = "blizzlike"
 			view:Show()

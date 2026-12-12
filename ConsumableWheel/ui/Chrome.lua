@@ -52,6 +52,34 @@ function Chrome.Reshape(rects, radius, inset)
 	rects[3]:SetShown(radius >= 2)
 end
 
+-- Rounded rectangle from five rects that do not overlap (middle band, two rows above, two below),
+-- so it can be see-through. Same stair corners as RoundRect; radius >= 2. Colour it with
+-- Chrome.SetFade.
+function Chrome.SoftRect(frame, radius, sublevel)
+	local rects = {}
+	-- (point, x, y, relative point 2, x2, y2, height or nil)
+	local function Rect(p1, x1, y1, p2, x2, y2, height)
+		local t = frame:CreateTexture(nil, "BACKGROUND", nil, sublevel)
+		t:SetColorTexture(1, 1, 1, 1)
+		t:SetPoint(p1, x1, y1)
+		t:SetPoint(p2, x2, y2)
+		if height then t:SetHeight(height) end
+		rects[#rects + 1] = t
+	end
+	Rect("TOPLEFT", 0, -radius, "BOTTOMRIGHT", 0, radius) -- middle band, full width
+	Rect("TOPLEFT", 1, -1, "TOPRIGHT", -1, -1, radius - 1) -- rows 1..radius-1, 1 px in
+	Rect("BOTTOMLEFT", 1, 1, "BOTTOMRIGHT", -1, 1, radius - 1)
+	Rect("TOPLEFT", radius, 0, "TOPRIGHT", -radius, 0, 1) -- row 0, `radius` px in
+	Rect("BOTTOMLEFT", radius, 0, "BOTTOMRIGHT", -radius, 0, 1)
+	return rects
+end
+
+-- Colour every rect of a SoftRect with `color` ({ r, g, b }), fading from alpha `left` to `right`.
+function Chrome.SetFade(rects, color, left, right)
+	local from, to = CreateColor(color[1], color[2], color[3], left), CreateColor(color[1], color[2], color[3], right)
+	for _, t in ipairs(rects) do t:SetGradient("HORIZONTAL", from, to) end
+end
+
 function Chrome.SetColor(textures, color)
 	for _, t in ipairs(textures) do t:SetColorTexture(color[1], color[2], color[3], 1) end
 end

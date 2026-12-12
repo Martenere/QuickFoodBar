@@ -48,7 +48,7 @@ function Region:GetEffectiveScale() return 1 end
 -- Textures
 function Region:SetTexture(t) self.texture = t end
 function Region:SetColorTexture(...) self.colorTexture = { ... } end
-function Region:SetGradient(...) end
+function Region:SetGradient(orientation, from, to) self.gradient = { orientation, from, to } end
 function Region:SetTexCoord(...) end
 
 -- Font strings: text width CHAR_WIDTH per character; wraps to `width` when word wrap is on.
@@ -57,6 +57,7 @@ function Region:GetText() return self.text end
 function Region:SetTextColor(r, g, b) self.textColor = { r, g, b } end
 function Region:SetJustifyH() end
 function Region:SetJustifyV() end
+function Region:SetShadowOffset(x, y) self.shadow = { x, y } end
 function Region:SetFont(font, size, flags) self.font = { font, size, flags } end
 function Region:SetWordWrap(wrap) self.wrap = wrap end
 function Region:SetMaxLines(n) self.maxLines = n end

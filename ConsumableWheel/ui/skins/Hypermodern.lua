@@ -1,4 +1,5 @@
--- Hypermodern skin: no panel; slim floating rows with rounded corners, round icons, white names and
+-- Hypermodern skin: no panel; slim floating see-through rows (clearer to the right) with rounded
+-- corners, round icons, white names and
 -- the effect as small rounded chips ("72 HP", "+1 Sta", "+5% XP") on the right. A long effect text
 -- (no short parts) wraps under the name instead. The hotkey is a faint number at the far right. One
 -- cyan accent; a segmented tab control. Slides in from the left.
@@ -8,7 +9,9 @@ local CYAN = { 0.3, 0.8, 1 }
 local ICON, PAD, GAP = 24, 5, 8
 local KEY_WIDTH = 14
 local RADIUS = 3
-local BG, BG_LIT = { 0.05, 0.05, 0.06 }, { 0.07, 0.12, 0.15 } -- opaque: see Chrome.RoundRect
+-- Row fill: colour, then alpha at the left and right edge.
+local BG = { color = { 0.04, 0.04, 0.05 }, left = 0.88, right = 0.3 }
+local BG_LIT = { color = { 0.06, 0.12, 0.16 }, left = 0.92, right = 0.45 }
 local KEY_TEXT = { 0.45, 0.45, 0.5 }
 local ICON_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask" -- round
 local CHIP_HEIGHT, CHIP_PAD, CHIP_GAP, CHIP_MAX_CHARS = 16, 5, 4, 22
@@ -44,7 +47,7 @@ local Row = {}
 
 local function NewRow(parent, name, handlers)
 	local row = ns.RowButton.New(parent, name, handlers)
-	row.Bg = ns.Chrome.RoundRect(row, RADIUS, 0, 0, BG)
+	row.Bg = ns.Chrome.SoftRect(row, RADIUS, 0)
 
 	row.Accent = row:CreateTexture(nil, "ARTWORK")
 	row.Accent:SetPoint("TOPLEFT", 0, -RADIUS)
@@ -176,7 +179,8 @@ function Row:Fit(width)
 end
 
 function Row:SetSelected(selected)
-	ns.Chrome.SetColor(self.Bg, selected and BG_LIT or BG)
+	local bg = selected and BG_LIT or BG
+	ns.Chrome.SetFade(self.Bg, bg.color, bg.left, bg.right)
 	self.Accent:SetShown(selected)
 	local text = selected and CYAN or KEY_TEXT
 	self.Key:SetTextColor(text[1], text[2], text[3])
@@ -190,6 +194,9 @@ local function NewTab(parent, onClick, onHover)
 	b.Label:SetPoint("LEFT", 10, 0)
 	b.Count = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	b.Count:SetPoint("LEFT", b.Label, "RIGHT", 4, 0)
+	-- Flat text: the font's drop shadow blurs dark text on the cyan segment.
+	b.Label:SetShadowOffset(0, 0)
+	b.Count:SetShadowOffset(0, 0)
 	local function Show(self, hover)
 		ns.Chrome.SetColor(self.Bg, self.active and SEGMENT.on or hover and SEGMENT.hover or SEGMENT.fill)
 		local c = self.active and SEGMENT.textOn or SEGMENT.text
