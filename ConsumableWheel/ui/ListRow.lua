@@ -15,7 +15,7 @@ ListRow.NAME_WIDTH = 150
 ListRow.COLUMN_GAP = 8
 ListRow.DETAIL_MIN, ListRow.DETAIL_MAX = 80, 260 -- effect column; longer text wraps
 
-local BG_COLOR = { 0, 0, 0, 0.72 }
+local BG_COLOR = { 0.08, 0.06, 0.04, 0.45 } -- muted warm brown
 local GLOW_ALPHA = 0.28 -- at the left edge; fades to 0 at the right
 local ACCENT_WIDTH = 2
 local GREEN = GREEN_FONT_COLOR or { r = 0.1, g = 1, b = 0.1 }
