@@ -194,6 +194,21 @@ describe("ListView", function()
 			assert.equals(1, settings)
 		end)
 
+		it("lines up its right edge with the rows' right edge", function()
+			view:Show()
+			local rowRight = view.rows[1].left + view.rows[1]:GetWidth()
+			local gearRight = view.gear.left + view.gear:GetWidth()
+			assert.truthy(rowRight - gearRight >= 0 and rowRight - gearRight <= 4)
+		end)
+
+		it("uses Blizzard's interface gear atlas when the client has one", function()
+			C_Texture = { GetAtlasInfo = function(atlas) return atlas == "GM-icon-settings" and {} or nil end }
+			local tex = view.frame:CreateTexture()
+			assert.equals("GM-icon-settings", ns.ListView.SetGearArt(tex))
+			assert.equals("GM-icon-settings", tex.atlas)
+			C_Texture = nil
+		end)
+
 		it("has no hover script", function()
 			assert.is_nil(view.gear:GetScript("OnEnter"))
 		end)

@@ -25,8 +25,10 @@ local TAB_GAP = 2
 local INTRO, OUTRO = 0.2, 0.13 -- seconds
 local FOLD = 0.25 -- rows start this share closer to the top and unfold down
 local MAX_KEYS = 9
-local GEAR_SIZE = 14
-local GEAR_ICON = "Interface\\Icons\\INV_Misc_Gear_01"
+local GEAR_SIZE = 16
+-- Blizzard's interface gear (as on its own settings buttons); the first atlas this client has wins.
+local GEAR_ATLASES = { "QuestLog-icon-setting", "GM-icon-settings" }
+local GEAR_FALLBACK = "Interface\\Icons\\INV_Misc_Gear_01" -- item art; only if no atlas exists
 
 local View = {}
 
@@ -77,15 +79,27 @@ function ListView.New(onUse, onSettings)
 	gear:SetFrameLevel(pick:GetFrameLevel() + 5)
 	gear.Icon = gear:CreateTexture(nil, "ARTWORK")
 	gear.Icon:SetAllPoints()
-	gear.Icon:SetTexture(GEAR_ICON)
-	gear.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-	gear.Icon:SetDesaturated(true)
-	gear.Icon:SetVertexColor(0.85, 0.78, 0.6)
+	ListView.SetGearArt(gear.Icon)
+	-- Pressed: sink 1 px, like Blizzard buttons. No hover look.
+	gear:SetScript("OnMouseDown", function(self) self.Icon:SetPoint("TOPLEFT", 1, -1) self.Icon:SetPoint("BOTTOMRIGHT", 1, -1) end)
+	gear:SetScript("OnMouseUp", function(self) self.Icon:ClearAllPoints() self.Icon:SetAllPoints() end)
 	gear:SetScript("OnClick", function() onSettings() end)
 	view.gear = gear
 
 	frame:SetScript("OnUpdate", function() view:OnUpdate() end)
 	return view
+end
+
+-- Returns the atlas used, or nil when it fell back to the item icon.
+function ListView.SetGearArt(texture)
+	for _, atlas in ipairs(GEAR_ATLASES) do
+		if C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas) then
+			texture:SetAtlas(atlas)
+			return atlas
+		end
+	end
+	texture:SetTexture(GEAR_FALLBACK)
+	texture:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 end
 
 function View:Render(entries, category)
@@ -121,12 +135,14 @@ end
 -- Tabs in a line from `left`; returns the depth below them.
 function View:AddTabs(top, left)
 	local counts = ns.Groups.Counts(self.entries or {})
+	local x = left
 	for _, tab in ipairs(ns.Groups.TABS) do
 		local b = self.tabs[tab.key]
 		b:Set(tab.label, counts[tab.key], self.tab == tab.key)
-		self:Put(b, left, top)
-		left = left + b:GetWidth() + TAB_GAP
+		self:Put(b, x, top)
+		x = x + b:GetWidth() + TAB_GAP
 	end
+	-- Gear above the rows' right edge.
 	self.gear:EnableMouse(not self.closing)
 	self:Put(self.gear, left + WIDTH - GEAR_SIZE - 2, top + (ns.Chrome.TAB_HEIGHT - GEAR_SIZE) / 2)
 	return top + ns.Chrome.TAB_HEIGHT + 3
