@@ -34,3 +34,42 @@ describe("Inventory.Collect", function()
 		assert.equals("Bread", Collect({ food(1, 1, nil), food(1, 1, "Bread") }, FOOD)[1].name)
 	end)
 end)
+
+describe("Inventory.Collect order and level", function()
+	local ns = Addon.Load({ "core/Categories.lua", "core/Inventory.lua" })
+	local Collect, FOOD = ns.Inventory.Collect, ns.Categories.FOOD
+
+	local function food(itemID, name, itemLevel, minLevel)
+		return { itemID = itemID, count = 1, name = name, classID = 0, subClassID = 5, itemLevel = itemLevel, minLevel = minLevel }
+	end
+
+	local function ids(entries)
+		local result = {}
+		for i, e in ipairs(entries) do result[i] = e.itemID end
+		return result
+	end
+
+	it("puts the highest item level first", function()
+		assert.same({ 2, 3, 1 }, ids(Collect({ food(1, "A", 5), food(2, "B", 45), food(3, "C", 25) }, FOOD)))
+	end)
+
+	it("sorts equal item levels by name", function()
+		assert.same({ 2, 1 }, ids(Collect({ food(1, "Water", 25), food(2, "Bread", 25) }, FOOD)))
+	end)
+
+	it("puts items with no item level yet last", function()
+		assert.same({ 2, 1 }, ids(Collect({ food(1, "A", nil), food(2, "B", 5) }, FOOD)))
+	end)
+
+	it("hides items above the player level", function()
+		assert.same({ 1, 2 }, ids(Collect({ food(1, "A", 15, 5), food(2, "B", 15, 10), food(3, "C", 15, 11) }, FOOD, 10)))
+	end)
+
+	it("keeps items with an unknown required level", function()
+		assert.same({ 1 }, ids(Collect({ food(1, "A", nil, nil) }, FOOD, 10)))
+	end)
+
+	it("skips the level check without a player level", function()
+		assert.same({ 1 }, ids(Collect({ food(1, "A", 15, 60) }, FOOD)))
+	end)
+end)
