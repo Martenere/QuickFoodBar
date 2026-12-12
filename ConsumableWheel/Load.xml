@@ -4,6 +4,9 @@
 	<Script file="core\Inventory.lua"/>
 	<Script file="core\Wheel.lua"/>
 	<Script file="adapters\Bags.lua"/>
+	<Script file="ui\Atlas.lua"/>
+	<Script file="ui\WheelButton.lua"/>
+	<Script file="ui\WheelArt.lua"/>
 	<Script file="ui\WheelView.lua"/>
 	<Script file="ui\SettingsPanel.lua"/>
 	<Script file="App.lua"/>
