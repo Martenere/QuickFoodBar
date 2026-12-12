@@ -14,7 +14,8 @@ function App.Init(view)
 	App.view = view
 end
 
--- Usable items in the category, strongest first, each with `detail`: its effect text, short or full.
+-- Usable items in the category, strongest first, each with `detail` (its effect text, short or full)
+-- and `bonus` (the effect gives more than health or mana).
 -- Notes whether some item data is still loading.
 function App.Entries()
 	local slots = ns.Bags.Scan()
@@ -28,7 +29,9 @@ function App.Entries()
 	local entries = ns.Inventory.Collect(slots, App.category, ns.Player.Level())
 	local full = ns.Options.Get("fullEffectText")
 	for _, entry in ipairs(entries) do
-		entry.detail = ns.Effect.Describe(ns.Items.EffectText(entry.itemID), full)
+		local text = ns.Items.EffectText(entry.itemID)
+		entry.detail = ns.Effect.Describe(text, full)
+		entry.bonus = ns.Effect.HasBonus(text)
 	end
 	return entries
 end

@@ -59,6 +59,13 @@ function Effect.Short(effect)
 	return table.concat(parts, " · ")
 end
 
+-- The effect gives more than health or mana: a stat buff or an experience bonus.
+function Effect.HasBonus(text)
+	if not text or text == "" then return false end
+	local effect = Effect.Parse(text)
+	return effect.buff ~= nil or effect.xp ~= nil
+end
+
 -- Text to show under the item: the full effect text, or its summary.
 function Effect.Describe(text, full)
 	if not text or text == "" then return nil end
