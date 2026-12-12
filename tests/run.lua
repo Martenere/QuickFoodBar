@@ -62,6 +62,12 @@ function before_each(fn)
 	table.insert(hooks[#stack], fn)
 end
 
+-- Runs after each test, also when the test fails.
+function after_each(fn)
+	hooks[#stack].after = hooks[#stack].after or {}
+	table.insert(hooks[#stack].after, fn)
+end
+
 function it(name, body)
 	local title = table.concat(stack, " > ") .. " > " .. name
 	local ok, err = pcall(function()
@@ -70,6 +76,12 @@ function it(name, body)
 		end
 		body()
 	end)
+	for level = #stack, 1, -1 do
+		for _, fn in ipairs(hooks[level].after or {}) do
+			local afterOk, afterErr = pcall(fn)
+			if ok and not afterOk then ok, err = false, afterErr end
+		end
+	end
 	if ok then
 		passed = passed + 1
 	else

@@ -13,4 +13,15 @@ describe("runner", function()
 	it("detects a failed assertion", function()
 		assert.is_false(pcall(assert.equals, 1, 2))
 	end)
+
+	describe("after_each", function()
+		local log = {}
+		after_each(function() table.insert(log, "after") end)
+
+		it("runs after a test", function() table.insert(log, "test") end)
+
+		it("ran after the previous test", function()
+			assert.same({ "test", "after" }, log)
+		end)
+	end)
 end)
