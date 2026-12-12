@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Block changes to pinned tests unless ALLOW_PIN_CHANGE=1, then run all tests.
+# Enable once per clone: git config core.hooksPath scripts/hooks
+set -euo pipefail
+if git diff --cached --name-only | grep -q '^tests/pinned/' && [[ "${ALLOW_PIN_CHANGE:-}" != 1 ]]; then
+	echo "pre-commit: tests/pinned/ changed. Only the user may approve this (ALLOW_PIN_CHANGE=1)." >&2
+	exit 1
+fi
+scripts/test.sh

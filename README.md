@@ -20,3 +20,10 @@ Target: `_forever_/Interface/AddOns/ConsumableWheel` (override with `WOW_ADDONS=
 
 - Edit `.lua`/`.xml` → `/reload` in game.
 - Add a new file to the `.toc` or change TOC metadata → restart the client.
+
+## Tests
+
+```sh
+scripts/test.sh                          # run all specs on host Lua 5.1
+git config core.hooksPath scripts/hooks  # once per clone: tests + pinned-test guard on commit
+```
