@@ -1,0 +1,4 @@
+{
+  "editor.formatOnSave": true,
+  "[lua]": { "editor.defaultFormatter": "JohnnyMorganz.stylua" }
+}

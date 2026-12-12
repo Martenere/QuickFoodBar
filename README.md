@@ -1,0 +1,22 @@
+# ConsumableWheel
+
+WoW addon for the WoW Forever client (`## Interface: 16001`).
+
+## Layout
+
+- `ConsumableWheel/` — the addon. Only this folder is linked into the game.
+- Everything else (editor config, docs, tooling) stays in the repo root.
+
+## Dev setup
+
+WoW under Proton skips symlinked addon folders, so the addon is copied into the game instead:
+
+```sh
+scripts/sync.sh          # copy once
+scripts/sync.sh --watch  # copy on every save (needs inotify-tools)
+```
+
+Target: `_forever_/Interface/AddOns/ConsumableWheel` (override with `WOW_ADDONS=...`).
+
+- Edit `.lua`/`.xml` → `/reload` in game.
+- Add a new file to the `.toc` or change TOC metadata → restart the client.

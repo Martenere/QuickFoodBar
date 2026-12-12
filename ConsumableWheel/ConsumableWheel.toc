@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: ConsumableWheel
+## Notes: Radial menu for consumables.
+## Author: Marten Elfving
+## Version: @project-version@
+## SavedVariables: ConsumableWheelDB
+
+Core.lua
