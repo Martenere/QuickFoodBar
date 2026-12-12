@@ -1,6 +1,6 @@
 -- List of entries that opens with its first row under the cursor: the strongest item is the quickest
 -- pick, and the rest follow below. Dark separate rows, gold title and accents (FlareUI darkness,
--- Blizzard gold). Lights the row under the cursor; fades and unfolds in and out.
+-- Blizzard gold). Lights the row the mouse is over; fades and unfolds in and out.
 -- A left-click on a row uses its item (see ListRow). Open and render only out of combat.
 --
 -- View: { Render(entries, category), Show(), Hide(), HideNow(), IsShown(): boolean }
@@ -25,8 +25,16 @@ function ListView.New(onUse)
 	frame:EnableMouse(false) -- the cursor is polled, not caught
 	frame:Hide()
 
-	local view = { frame = frame, rows = {}, tops = {}, heights = {}, count = 0, width = 0, onUse = onUse }
+	local view = { frame = frame, rows = {}, tops = {}, heights = {}, count = 0, width = 0 }
 	for k, v in pairs(View) do view[k] = v end
+	view.handlers = {
+		OnUse = function() onUse() end,
+		OnEnter = function(row) view:Select(row.index) end,
+		-- The released row stays lit while the list fades out.
+		OnLeave = function(row)
+			if not view.closing and view.selected == row.index then view:Select(nil) end
+		end,
+	}
 
 	view.header = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	view.header:SetPoint("TOPLEFT", 4, 0)
@@ -42,7 +50,10 @@ function View:Render(entries, category)
 		local row = self.rows[i]
 		if i <= count then
 			if not row then
-				row = ns.ListRow.New(self.frame, self.onUse)
+				row = ns.ListRow.New(self.frame, self.handlers)
+				row.index = i
+				-- The gap below a row still belongs to it, so no click falls through to the world.
+				row:SetHitRectInsets(0, 0, 0, -GAP)
 				self.rows[i] = row
 			end
 			textWidths[i] = row:SetEntry(entries[i])
@@ -89,22 +100,28 @@ function View:Show()
 	self.frame:ClearAllPoints()
 	self.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
 	self.closing = false
+	self:SetRowsClickable(true)
 	self:Animate(false)
 	self.frame:Show()
-	self:UpdateSelection()
 end
 
--- Fade out, then hide.
+-- Fade out, then hide. Rows take no clicks while they fade.
 function View:Hide()
 	if not self.frame:IsShown() or self.closing then return end
 	self.closing = true
+	self:SetRowsClickable(false)
 	self:Animate(true)
 end
 
 -- Hide at once, with no animation (before combat starts).
 function View:HideNow()
 	self.anim, self.closing = nil, false
+	self:Select(nil)
 	self.frame:Hide()
+end
+
+function View:SetRowsClickable(clickable)
+	for _, row in ipairs(self.rows) do row:EnableMouse(clickable) end
 end
 
 function View:IsShown()
@@ -129,31 +146,22 @@ function View:Step(t)
 end
 
 function View:OnUpdate()
-	if self.anim then
-		local t = ns.Tween.Progress(self.anim.started, GetTime(), self.anim.duration)
-		self:Step(t)
-		if t >= 1 then
-			local outro = self.anim.outro
-			self.anim = nil
-			if outro then
-				self.frame:Hide()
-				return
-			end
+	if not self.anim then return end
+	local t = ns.Tween.Progress(self.anim.started, GetTime(), self.anim.duration)
+	self:Step(t)
+	if t >= 1 then
+		local outro = self.anim.outro
+		self.anim = nil
+		if outro then
+			self:Select(nil)
+			self.frame:Hide()
 		end
 	end
-	-- The released row stays lit while the list fades out.
-	if not self.closing then self:UpdateSelection() end
 end
 
-function View:UpdateSelection()
-	local left, top = self.frame:GetLeft(), self.frame:GetTop()
-	if not left then return end
-	local scale = self.frame:GetEffectiveScale()
-	local cx, cy = GetCursorPosition()
-	local x, depth = cx / scale - left - INSET, top - cy / scale - INSET - HEADER_HEIGHT
-	local index = ns.ListLayout.Pick(x, depth, self.width, self.tops, self.heights)
+-- Light row `index`; nil lights none.
+function View:Select(index)
 	if index == self.selected then return end
-
 	local old = self.selected and self.rows[self.selected]
 	if old then old:SetSelected(false) end
 	self.selected = index

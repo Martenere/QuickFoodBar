@@ -1,6 +1,6 @@
 -- One list row: dark background, icon with stack count, name in gold (or its item quality colour
 -- above common), effect text in white, tooltip green when it gives a bonus (stats, experience), or
--- grey when it would be wasted (health/mana already full). The row under the cursor gets a gold bar and a gold
+-- grey when it would be wasted (health/mana already full). The lit row gets a gold bar and a gold
 -- glow that fades out to the right.
 --
 -- The row is a secure action button: a left-click, on release, uses the item. Change rows only out
@@ -42,13 +42,16 @@ local function NameColor(quality)
 	return 1, 1, 1
 end
 
--- onUse: called after a click on the row.
-function ListRow.New(parent, onUse)
+-- handlers: { OnUse(row), OnEnter(row), OnLeave(row) }. The row is lit by the view from
+-- OnEnter/OnLeave, so the lit row is always the row a click goes to.
+function ListRow.New(parent, handlers)
 	local row = CreateFrame("Button", nil, parent, "SecureActionButtonTemplate")
 	row:RegisterForClicks("LeftButtonUp")
 	row:SetAttribute("useOnKeyDown", false) -- act on release: slide off the row to cancel
 	row:SetAttribute("type1", "item")
-	row:SetScript("PostClick", function() onUse() end)
+	row:SetScript("PostClick", function(self) handlers.OnUse(self) end)
+	row:SetScript("OnEnter", function(self) handlers.OnEnter(self) end)
+	row:SetScript("OnLeave", function(self) handlers.OnLeave(self) end)
 	local pad, icon = ListRow.PAD, ListRow.ICON
 
 	row.Bg = row:CreateTexture(nil, "BACKGROUND")

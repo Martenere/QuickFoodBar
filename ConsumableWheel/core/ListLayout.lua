@@ -15,17 +15,6 @@ function ListLayout.Stack(heights, gap)
 	return tops, #heights > 0 and depth - gap or 0
 end
 
--- Row at (x, depth) from the list's top-left corner. A gap belongs to the row above it.
--- nil outside the list.
-function ListLayout.Pick(x, depth, width, tops, heights)
-	local count = #tops
-	if count == 0 or x < 0 or x > width or depth < 0 then return nil end
-	if depth > tops[count] + heights[count] then return nil end
-	for i = count, 1, -1 do
-		if depth >= tops[i] then return i end
-	end
-end
-
 -- Width of a column that fits its widest text (`widths`), but not less than `min` or more than `max`.
 -- Text wider than `max` wraps.
 function ListLayout.ColumnWidth(widths, min, max)

@@ -17,31 +17,6 @@ describe("ListLayout", function()
 		end)
 	end)
 
-	describe("Pick", function()
-		local tops, heights = { 0, 46, 108 }, { 44, 60, 44 }
-
-		it("picks the row under the cursor", function()
-			assert.equals(1, ListLayout.Pick(10, 0, 300, tops, heights))
-			assert.equals(2, ListLayout.Pick(10, 50, 300, tops, heights))
-			assert.equals(3, ListLayout.Pick(10, 152, 300, tops, heights))
-		end)
-
-		it("gives a gap to the row above it", function()
-			assert.equals(1, ListLayout.Pick(10, 45, 300, tops, heights))
-		end)
-
-		it("picks nothing outside the list", function()
-			assert.is_nil(ListLayout.Pick(10, -1, 300, tops, heights))
-			assert.is_nil(ListLayout.Pick(10, 153, 300, tops, heights))
-			assert.is_nil(ListLayout.Pick(-1, 10, 300, tops, heights))
-			assert.is_nil(ListLayout.Pick(301, 10, 300, tops, heights))
-		end)
-
-		it("picks nothing in an empty list", function()
-			assert.is_nil(ListLayout.Pick(0, 0, 300, {}, {}))
-		end)
-	end)
-
 	describe("ColumnWidth", function()
 		it("fits the widest text", function()
 			assert.equals(180, ListLayout.ColumnWidth({ 120, 180, 90 }, 80, 260))
