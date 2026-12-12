@@ -25,6 +25,24 @@ function FakeWoW.Secret(value)
 	return setmetatable({ value = value }, SECRET)
 end
 
+-- A colour the client picked from secret input: GetRGB gives secret numbers, so addon code can only
+-- pass it on (SetTextColor), never read or compare it.
+local SECRET_COLOR = {}
+SECRET_COLOR.__index = SECRET_COLOR
+function SECRET_COLOR:GetRGB()
+	return FakeWoW.Secret(self.color.r), FakeWoW.Secret(self.color.g), FakeWoW.Secret(self.color.b)
+end
+
+function FakeWoW.SecretColor(color)
+	return setmetatable({ color = color }, SECRET_COLOR)
+end
+
+-- For tests only: the colour behind a secret colour (a plain colour is returned as it is).
+function FakeWoW.Reveal(color)
+	if getmetatable(color) == SECRET_COLOR then return color.color end
+	return color
+end
+
 function FakeWoW.Install(world)
 	local items, bags = world.items or {}, world.bags or {}
 	FakeWoW.requested = {}
@@ -63,7 +81,7 @@ function FakeWoW.Install(world)
 			function curve:Evaluate(x)
 				local color
 				for _, p in ipairs(self.points) do if x >= p.x then color = p.color end end
-				return color
+				return FakeWoW.SecretColor(color)
 			end
 			return curve
 		end,
