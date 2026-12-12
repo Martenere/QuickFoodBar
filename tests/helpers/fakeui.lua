@@ -5,7 +5,6 @@
 -- FakeUI.Fire(event, ...)   -- send an event to every frame that registered it
 -- FakeUI.SetTime(t)         -- move GetTime()
 -- FakeUI.bindings            -- override key bindings: key -> button name
--- FakeUI.cursorImage         -- image from SetCursor, nil after ResetCursor
 local FakeUI = {}
 
 local FONT_SIZE, CHAR_WIDTH, LINE_HEIGHT = 10, 5, 12
@@ -123,9 +122,6 @@ function FakeUI.Install(world)
 	geterrorhandler = function() return function(err) table.insert(FakeUI.errors, err) end end
 	SlashCmdList = {}
 	FakeUI.bindings = {}
-	FakeUI.cursorImage = nil
-	SetCursor = function(image) FakeUI.cursorImage = image end
-	ResetCursor = function() FakeUI.cursorImage = nil end
 	SetOverrideBindingClick = function(_, _, key, name) FakeUI.bindings[key] = name end
 	ClearOverrideBindings = function() FakeUI.bindings = {} end
 end
@@ -154,7 +150,7 @@ end
 function FakeUI.Uninstall()
 	CreateFrame, UIParent, CreateColor, GetCursorPosition, GetTime = nil, nil, nil, nil, nil
 	geterrorhandler, SlashCmdList = nil, nil
-	SetOverrideBindingClick, ClearOverrideBindings, SetCursor, ResetCursor = nil, nil, nil, nil
+	SetOverrideBindingClick, ClearOverrideBindings = nil, nil
 	print = _G.realprint or print
 end
 
