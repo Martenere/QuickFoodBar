@@ -1,6 +1,19 @@
--- PINNED: core behaviour of the food wheel. Change only when the user asks.
+-- PINNED: core behaviour of the food list. Change only when the user asks.
+-- The fixtures live here, so editing shared helpers cannot change what this file pins.
 local Addon = require("tests.helpers.addon")
 local FakeWoW = require("tests.helpers.fakewow")
+local FakeUI = require("tests.helpers.fakeui")
+
+local BREAD = {
+	name = "Bread", icon = 101, classID = 0, subClassID = 5, itemLevel = 5, minLevel = 1,
+	effect = "Restores 61.2 health over 18 sec.  Must remain seated while eating.",
+}
+local WATER = {
+	name = "Water", icon = 102, classID = 0, subClassID = 5, itemLevel = 15, minLevel = 5,
+	effect = "Restores 436.8 mana over 21 sec.  Must remain seated while drinking.",
+}
+local POTION = { name = "Potion", icon = 103, classID = 0, subClassID = 1, itemLevel = 10, minLevel = 1 }
+local FEAST = { name = "Feast", icon = 104, classID = 0, subClassID = 5, itemLevel = 55, minLevel = 45 }
 
 local function FakeView()
 	return {
@@ -19,7 +32,7 @@ local function Names(entries)
 	return names
 end
 
-describe("food wheel", function()
+describe("food list", function()
 	local ns, view
 
 	before_each(function()
@@ -28,7 +41,7 @@ describe("food wheel", function()
 		ns.App.Init(view)
 		FakeWoW.Install({
 			level = 30,
-			items = { [1] = FakeWoW.BREAD, [2] = FakeWoW.WATER, [3] = FakeWoW.POTION, [4] = FakeWoW.FEAST },
+			items = { [1] = BREAD, [2] = WATER, [3] = POTION, [4] = FEAST },
 			bags = {
 				[0] = { size = 16, [1] = { itemID = 1, count = 20 }, [2] = { itemID = 2, count = 1 }, [3] = { itemID = 3, count = 2 } },
 				[1] = { size = 10, [5] = { itemID = 1, count = 5 }, [6] = { itemID = 4, count = 2 } },
@@ -52,7 +65,7 @@ describe("food wheel", function()
 	it("shows the full effect text when the option is on", function()
 		ns.Options.Init({ fullEffectText = true })
 		ns.App.OnBinding("down")
-		assert.equals(FakeWoW.WATER.effect, view.entries[1].detail)
+		assert.equals(WATER.effect, view.entries[1].detail)
 	end)
 
 	it("hides food above the player level", function()
@@ -62,13 +75,13 @@ describe("food wheel", function()
 		end
 	end)
 
-	it("refreshes an open wheel when missing item data arrives", function()
+	it("refreshes an open list when missing item data arrives", function()
 		FakeWoW.Install({
 			items = { [1] = { name = "Bread", icon = 101, classID = 0, subClassID = 5, uncached = true } },
 			bags = { [0] = { size = 16, [1] = { itemID = 1, count = 1 } } },
 		})
 		ns.App.OnBinding("down")
-		FakeWoW.Install({ items = { [1] = FakeWoW.WATER }, bags = { [0] = { size = 16, [1] = { itemID = 1, count = 3 } } } })
+		FakeWoW.Install({ items = { [1] = WATER }, bags = { [0] = { size = 16, [1] = { itemID = 1, count = 3 } } } })
 		ns.App.OnItemDataLoaded()
 		assert.same({ "Water x3" }, Names(view.entries))
 	end)
@@ -93,27 +106,27 @@ describe("food wheel", function()
 		assert.is_true(view.hiddenNow)
 	end)
 
-	it("hides the wheel when the key is released", function()
+	it("hides the list when the key is released", function()
 		ns.App.OnBinding("down")
 		ns.App.OnBinding("up")
 		assert.is_false(view.shown)
 	end)
 
-	it("shows an empty wheel when there is no food", function()
+	it("shows an empty list when there is no food", function()
 		FakeWoW.Install({ bags = { [0] = { size = 16 } } })
 		ns.App.OnBinding("down")
 		assert.is_true(view.shown)
 		assert.same({}, view.entries)
 	end)
 
-	it("refreshes an open wheel when the bags change", function()
+	it("refreshes an open list when the bags change", function()
 		ns.App.OnBinding("down")
-		FakeWoW.Install({ items = { [2] = FakeWoW.WATER }, bags = { [0] = { size = 16, [1] = { itemID = 2, count = 3 } } } })
+		FakeWoW.Install({ items = { [2] = WATER }, bags = { [0] = { size = 16, [1] = { itemID = 2, count = 3 } } } })
 		ns.App.OnBagsChanged()
 		assert.same({ "Water x3" }, Names(view.entries))
 	end)
 
-	it("does not render a closed wheel when the bags change", function()
+	it("does not render a closed list when the bags change", function()
 		ns.App.OnBagsChanged()
 		assert.is_nil(view.entries)
 	end)
@@ -123,7 +136,21 @@ describe("food wheel", function()
 		assert.truthy(xml:find('name="CONSUMABLEWHEEL_OPEN"', 1, true))
 		assert.truthy(xml:find('runOnUp="true"', 1, true))
 		assert.truthy(xml:find("ConsumableWheel_OnBinding(keystate)", 1, true))
-		local main = io.open(Addon.ROOT .. "Main.lua"):read("*a")
-		assert.truthy(main:find("function ConsumableWheel_OnBinding(keystate)", 1, true))
+	end)
+
+	it("opens on key down and closes on key up through the global handler", function()
+		FakeUI.Install()
+		local addon = Addon.Load(Addon.LoadFiles())
+		local list = addon.App.view
+
+		ConsumableWheel_OnBinding("down")
+		local shown, first = list:IsShown(), list.rows[1].Name:GetText()
+		ConsumableWheel_OnBinding("up")
+		local closed = not list:IsShown()
+		FakeUI.Uninstall()
+
+		assert.is_true(shown)
+		assert.equals("Water", first)
+		assert.is_true(closed)
 	end)
 end)
