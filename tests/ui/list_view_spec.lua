@@ -10,15 +10,16 @@ end
 local ENTRIES = { Entry(1, "Dumplings", "food"), Entry(2, "Dew", "drink"), Entry(3, "Quail", "food"), Entry(4, "Milk", "drink") }
 
 describe("ListView", function()
-	local ns, view, used
+	local ns, view, used, settings
 
 	before_each(function()
 		FakeUI.Install({ cursor = { 500, 600 } })
 		ns = Addon.Load({ "core/Options.lua", "core/Groups.lua", "core/ListLayout.lua", "core/Tween.lua",
 			"ui/Chrome.lua", "ui/ListRow.lua", "ui/ListView.lua" })
 		ns.Player = { FullColor = function(_, normal) return normal end }
-		used = 0
-		view = ns.ListView.New(function() used = used + 1 end)
+		used, settings = 0, 0
+		ns.Options.Init({})
+		view = ns.ListView.New(function() used = used + 1 end, function() settings = settings + 1 end)
 		view:Render(ENTRIES, FOOD)
 	end)
 
@@ -182,6 +183,89 @@ describe("ListView", function()
 		view:Render({ Entry(1, "Dumplings", "food", string.rep("word ", 80)) }, FOOD)
 		assert.truthy(view.rows[1].Detail.width > 0)
 		assert.truthy(view.rows[1]:GetHeight() > 60)
+	end)
+
+	describe("gear", function()
+		it("sits at the end of the tab line and opens the settings on click", function()
+			view:Show()
+			assert.is_true(view.gear:IsOwnShown())
+			assert.equals(view.tabs.all.top, view.gear.top - (ns.Chrome.TAB_HEIGHT - view.gear:GetHeight()) / 2)
+			FakeUI.Run(view.gear, "OnClick")
+			assert.equals(1, settings)
+		end)
+
+		it("has no hover script", function()
+			assert.is_nil(view.gear:GetScript("OnEnter"))
+		end)
+
+		it("takes clicks in slide mode, above the pick button", function()
+			ns.Options.db.selectMode = "slide"
+			view:Show()
+			assert.is_true(view.gear:IsMouseEnabled())
+			assert.truthy(view.gear:GetFrameLevel() > view.pick:GetFrameLevel())
+		end)
+	end)
+
+	describe("free mode", function()
+		it("hides the pick button and lets the rows take the mouse", function()
+			view:Show()
+			assert.is_false(view.pick:IsOwnShown())
+			assert.is_true(view.rows[1]:IsMouseEnabled())
+			assert.is_true(view.tabs.food:IsMouseEnabled())
+		end)
+	end)
+
+	describe("slide mode", function()
+		before_each(function() ns.Options.db.selectMode = "slide" end)
+
+		it("opens with the first row lit, and the pick button set to use it", function()
+			view:Show()
+			assert.is_true(view.selected == view.rows[1])
+			assert.is_true(view.pick:IsOwnShown())
+			assert.is_true(view.pick:IsMouseEnabled())
+			assert.equals("item", view.pick:GetAttribute("type1"))
+			assert.equals("item:1", view.pick:GetAttribute("item"))
+		end)
+
+		it("lights the next row per step the mouse moves down, and stops at the ends", function()
+			view:Show()
+			FakeUI.cursor = { 500, 600 - 20 }
+			FakeUI.Update()
+			assert.is_true(view.selected == view.rows[2])
+			assert.equals("item:2", view.pick:GetAttribute("item"))
+			FakeUI.cursor = { 500, 600 - 500 }
+			FakeUI.Update()
+			assert.is_true(view.selected == view.rows[4])
+			FakeUI.cursor = { 500, 900 }
+			FakeUI.Update()
+			assert.is_true(view.selected == view.rows[1])
+		end)
+
+		it("lets rows and tabs take no mouse, but the wheel still changes tab", function()
+			view:Show()
+			assert.is_false(view.rows[1]:IsMouseEnabled())
+			assert.is_false(view.tabs.food:IsMouseEnabled())
+			FakeUI.Run(view.pick, "OnMouseWheel", -1)
+			assert.equals("food", view.tab)
+			assert.is_false(view.rows[1]:IsMouseEnabled())
+		end)
+
+		it("starts again from the first row after a tab change", function()
+			view:Show()
+			FakeUI.cursor = { 500, 560 }
+			FakeUI.Update()
+			FakeUI.Run(view.pick, "OnMouseWheel", -1)
+			assert.is_true(view.selected == view.rows[1])
+			assert.equals("item:1", view.pick:GetAttribute("item"))
+		end)
+
+		it("closes after a click anywhere, and takes no clicks while it fades", function()
+			view:Show()
+			FakeUI.Run(view.pick, "PostClick")
+			assert.equals(1, used)
+			view:Hide()
+			assert.is_false(view.pick:IsMouseEnabled())
+		end)
 	end)
 
 	it("says so when the bags have nothing in the category", function()

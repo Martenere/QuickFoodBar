@@ -1,8 +1,16 @@
 -- List of entries that opens with its first row under the cursor: the strongest item is the quickest
 -- pick, and the rest follow below. All / Food / Drink tabs sit above the rows and filter on hover
 -- (or click); the mouse wheel over the rows changes tab. Every open starts on All. Keys 1-9 use a
--- row while the list is open; each row shows its key on a cap to its left. Fades and unfolds in and
--- out. Open and render only out of combat (rows are secure buttons, see ListRow).
+-- row while the list is open; each row shows its key on a cap to its left. A gear at the end of the
+-- tab line opens the settings (click only). Fades and unfolds in and out. Open and render only out of
+-- combat (rows are secure buttons, see ListRow).
+--
+-- Two selection modes (Options "selectMode"), read at each open:
+--   free   The lit row is the row under the mouse; click it to use it.
+--   slide  The mouse stays visible, but the lit row follows how far it moved up or down since the
+--          list opened (one row per SLIDE_STEP). A click anywhere uses the lit row: an invisible
+--          secure button over the screen holds the lit row's item. Rows and tabs take no mouse; the
+--          wheel still changes tab, and the gear still takes clicks.
 --
 -- View: { Render(entries, category), Show(), Hide(), HideNow(), IsShown(): boolean }
 local _, ns = ...
@@ -17,11 +25,14 @@ local TAB_GAP = 2
 local INTRO, OUTRO = 0.2, 0.13 -- seconds
 local FOLD = 0.25 -- rows start this share closer to the top and unfold down
 local MAX_KEYS = 9
+local SLIDE_STEP = 20 -- mouse travel per row in slide mode
+local GEAR_SIZE = 14
+local GEAR_ICON = "Interface\\Icons\\INV_Misc_Gear_01"
 
 local View = {}
 
--- onUse: called after the player uses a row (click or key).
-function ListView.New(onUse)
+-- onUse: called after the player uses a row (click or key). onSettings: called on a gear click.
+function ListView.New(onUse, onSettings)
 	local frame = CreateFrame("Frame", "ConsumableWheelList", UIParent)
 	frame:SetFrameStrata("DIALOG")
 	frame:EnableMouse(false)
@@ -47,6 +58,32 @@ function ListView.New(onUse)
 	end
 
 	view.empty = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+
+	-- Slide mode: one secure button over the whole screen uses the lit row.
+	local pick = CreateFrame("Button", "ConsumableWheelPick", frame, "SecureActionButtonTemplate")
+	pick:SetAllPoints(UIParent)
+	pick:SetFrameLevel(frame:GetFrameLevel() + 20)
+	pick:RegisterForClicks("LeftButtonUp")
+	pick:SetAttribute("useOnKeyDown", false)
+	pick:SetAttribute("type1", "item")
+	pick:EnableMouseWheel(true)
+	pick:SetScript("PostClick", function() onUse() end)
+	pick:SetScript("OnMouseWheel", function(_, delta) view:CycleTab(delta) end)
+	pick:Hide()
+	view.pick = pick
+
+	-- Gear: click only, no hover look, above the pick button so it works in both modes.
+	local gear = CreateFrame("Button", nil, frame)
+	gear:SetSize(GEAR_SIZE, GEAR_SIZE)
+	gear:SetFrameLevel(pick:GetFrameLevel() + 5)
+	gear.Icon = gear:CreateTexture(nil, "ARTWORK")
+	gear.Icon:SetAllPoints()
+	gear.Icon:SetTexture(GEAR_ICON)
+	gear.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	gear.Icon:SetDesaturated(true)
+	gear.Icon:SetVertexColor(0.85, 0.78, 0.6)
+	gear:SetScript("OnClick", function() onSettings() end)
+	view.gear = gear
 
 	frame:SetScript("OnUpdate", function() view:OnUpdate() end)
 	return view
@@ -77,7 +114,7 @@ function View:AddRow(entry, left, top, key)
 	row:SetHitRectInsets(key and -ns.ListRow.KEY_SPACE or 0, 0, 0, -GAP)
 	row.height = row:Fit(WIDTH)
 	row:SetSelected(false)
-	row:EnableMouse(not self.closing)
+	row:EnableMouse(self:PointerTakesMouse())
 	self:Put(row, left, top)
 	return row
 end
@@ -91,7 +128,14 @@ function View:AddTabs(top, left)
 		self:Put(b, left, top)
 		left = left + b:GetWidth() + TAB_GAP
 	end
+	self.gear:EnableMouse(not self.closing)
+	self:Put(self.gear, left + WIDTH - GEAR_SIZE - 2, top + (ns.Chrome.TAB_HEIGHT - GEAR_SIZE) / 2)
 	return top + ns.Chrome.TAB_HEIGHT + 3
+end
+
+-- Rows and tabs take the mouse only in free mode, and not while the list fades out.
+function View:PointerTakesMouse()
+	return not self.closing and self.mode ~= "slide"
 end
 
 function View:Layout()
@@ -122,6 +166,26 @@ function View:Layout()
 	self.anchorDepth = first and (first.top + first:GetHeight() / 2) or depth / 2
 	self:PlaceAll(self.anim and self.anim.k or 1)
 	self:BindKeys()
+	for _, b in pairs(self.tabs) do b:EnableMouse(self:PointerTakesMouse()) end
+	if self.mode == "slide" and self:IsShown() then self:StartSlide() end
+end
+
+function View:CursorY()
+	local _, y = GetCursorPosition()
+	return y / UIParent:GetEffectiveScale()
+end
+
+-- Slide mode: light the first row and measure from where the mouse is now.
+function View:StartSlide()
+	self.slideFrom = self:CursorY()
+	self:Select(self.rows[1] and self.used > 0 and self.rows[1] or nil)
+end
+
+-- Slide mode: light the row the mouse travel points at.
+function View:Slide()
+	if self.used == 0 then return end
+	local steps = math.floor((self.slideFrom - self:CursorY()) / SLIDE_STEP + 0.5)
+	self:Select(self.rows[math.max(1, math.min(self.used, 1 + steps))])
 end
 
 -- k: 0..1, how far the list has unfolded from the top.
@@ -163,7 +227,9 @@ end
 function View:Show()
 	if self:IsShown() then return end
 	self.tab = "all"
+	self.mode = ns.Options.Get("selectMode")
 	self.closing = false
+	self.pick:SetShown(self.mode == "slide")
 	self.frame:Show()
 	self:Layout()
 	local scale = UIParent:GetEffectiveScale()
@@ -194,8 +260,11 @@ function View:HideNow()
 end
 
 function View:SetClickable(clickable)
-	for _, row in ipairs(self.rows) do row:EnableMouse(clickable) end
-	for _, b in pairs(self.tabs) do b:EnableMouse(clickable) end
+	local pointer = clickable and self.mode ~= "slide"
+	for _, row in ipairs(self.rows) do row:EnableMouse(pointer) end
+	for _, b in pairs(self.tabs) do b:EnableMouse(pointer) end
+	self.pick:EnableMouse(clickable and self.mode == "slide")
+	self.gear:EnableMouse(clickable)
 end
 
 function View:IsShown()
@@ -221,6 +290,7 @@ function View:Step(t)
 end
 
 function View:OnUpdate()
+	if self.mode == "slide" and self:IsShown() then self:Slide() end
 	if not self.anim then return end
 	local t = ns.Tween.Progress(self.anim.started, GetTime(), self.anim.duration)
 	self:Step(t)
@@ -234,10 +304,11 @@ function View:OnUpdate()
 	end
 end
 
--- Light `row`; nil lights none.
+-- Light `row`; nil lights none. The pick button (slide mode) uses the lit row.
 function View:Select(row)
 	if row == self.selected then return end
 	if self.selected then self.selected:SetSelected(false) end
 	self.selected = row
 	if row then row:SetSelected(true) end
+	self.pick:SetAttribute("item", row and "item:" .. row.entry.itemID or nil)
 end

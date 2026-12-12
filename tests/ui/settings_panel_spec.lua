@@ -7,15 +7,21 @@ local function InstallSettings()
 		KEYBINDINGS_CATEGORY_ID = 42,
 		RegisterVerticalLayoutCategory = function(name)
 			panel.name = name
+			panel.GetID = function() return 7 end
 			return panel, { AddInitializer = function(_, row) table.insert(panel.rows, row) end }
 		end,
 		RegisterAddOnCategory = function(category) category.registered = true end,
 		OpenToCategory = function(id) panel.opened = id end,
-		VarType = { Boolean = "Boolean" },
+		VarType = { Boolean = "Boolean", String = "String" },
 		RegisterAddOnSetting = function(_, variable, key, tbl, varType, label, default)
 			return { variable = variable, key = key, tbl = tbl, varType = varType, label = label, default = default }
 		end,
 		CreateCheckbox = function(_, setting) table.insert(panel.rows, { kind = "checkbox", setting = setting }) end,
+		CreateDropdown = function(_, setting, options) table.insert(panel.rows, { kind = "dropdown", setting = setting, options = options }) end,
+		CreateControlTextContainer = function()
+			local data = {}
+			return { Add = function(_, value, label) table.insert(data, { value = value, label = label }) end, GetData = function() return data end }
+		end,
 	}
 	CreateSettingsButtonInitializer = function(label, text, onClick)
 		return { kind = "button", label = label, text = text, onClick = onClick }
@@ -32,7 +38,7 @@ end
 
 describe("SettingsPanel.Register", function()
 	local SettingsPanel = Addon.Load({ "core/Options.lua", "ui/SettingsPanel.lua" }).SettingsPanel
-	local db = { fullEffectText = false }
+	local db = { fullEffectText = false, selectMode = "free" }
 
 	it("registers the panel under the addon name", function()
 		local panel = InstallSettings()
@@ -60,6 +66,26 @@ describe("SettingsPanel.Register", function()
 		assert.equals("Show consumables (hold)", panel.rows[2].label)
 		panel.rows[2].onClick()
 		assert.equals(42, panel.opened)
+		Uninstall()
+	end)
+
+	it("adds a Selection dropdown: Free cursor or Slide select, Free cursor by default", function()
+		local panel = InstallSettings()
+		SettingsPanel.Register(db)
+		local row = panel.rows[3]
+		assert.equals("dropdown", row.kind)
+		assert.equals("selectMode", row.setting.key)
+		assert.equals("String", row.setting.varType)
+		assert.equals("free", row.setting.default)
+		assert.same({ { value = "free", label = "Free cursor" }, { value = "slide", label = "Slide select" } }, row.options())
+		Uninstall()
+	end)
+
+	it("opens its own page", function()
+		local panel = InstallSettings()
+		SettingsPanel.Register(db)
+		SettingsPanel.Open()
+		assert.equals(7, panel.opened)
 		Uninstall()
 	end)
 end)

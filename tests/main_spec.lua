@@ -42,7 +42,7 @@ describe("Main wiring", function()
 
 	it("creates the saved options on login", function()
 		FakeUI.Fire("PLAYER_LOGIN")
-		assert.same({ fullEffectText = false }, ConsumableWheelDB)
+		assert.same({ fullEffectText = false, selectMode = "free" }, ConsumableWheelDB)
 	end)
 
 	it("closes the list at once when combat starts", function()
@@ -70,6 +70,15 @@ describe("Main wiring", function()
 	it("closes the list after a row is clicked", function()
 		ConsumableWheel_OnBinding("down")
 		FakeUI.Run(List().rows[1], "PostClick")
+		assert.is_false(List():IsShown())
+	end)
+
+	it("closes the list and opens the settings from the gear", function()
+		local opened = 0
+		ns.SettingsPanel.Open = function() opened = opened + 1 end
+		ConsumableWheel_OnBinding("down")
+		FakeUI.Run(List().gear, "OnClick")
+		assert.equals(1, opened)
 		assert.is_false(List():IsShown())
 	end)
 end)

@@ -83,6 +83,10 @@ function Region:SetAttribute(k, v) self.attributes = self.attributes or {}; self
 function Region:GetAttribute(k) return self.attributes and self.attributes[k] end
 function Region:SetHitRectInsets(l, r, t, b) self.hitInsets = { l, r, t, b } end
 function Region:GetName() return self.name end
+function Region:SetFrameLevel(level) self.level = level end
+function Region:GetFrameLevel() return self.level or 1 end
+function Region:SetDesaturated(d) self.desaturated = d end
+function Region:SetVertexColor(...) self.vertexColor = { ... } end
 function Region:EnableMouseWheel(enabled) self.mouseWheel = enabled end
 
 -- Run a script the way the client would, e.g. FakeUI.Run(row, "OnEnter").

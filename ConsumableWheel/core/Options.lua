@@ -6,6 +6,7 @@ ns.Options = Options
 
 Options.DEFAULTS = {
 	fullEffectText = false, -- false: short summary under the item name; true: the whole effect text
+	selectMode = "free", -- "free": the lit row is the row under the mouse; "slide": see ListView
 }
 
 -- db: the saved table (nil on first run). Returns it with defaults filled in.

@@ -10,6 +10,11 @@ ns.SettingsPanel = SettingsPanel
 
 SettingsPanel.BINDING = "CONSUMABLEWHEEL_OPEN"
 
+SettingsPanel.SELECT_MODES = {
+	{ value = "free", label = "Free cursor", tooltip = "Point at a row and click it." },
+	{ value = "slide", label = "Slide select", tooltip = "Move the mouse up and down to light a row; click anywhere to use it." },
+}
+
 local function OpenKeybindings()
 	Settings.OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID)
 end
@@ -25,5 +30,23 @@ function SettingsPanel.Register(db)
 
 	local label = _G["BINDING_NAME_" .. SettingsPanel.BINDING]
 	layout:AddInitializer(CreateSettingsButtonInitializer(label, "Set keybind", OpenKeybindings, nil, false))
+	if Settings.CreateDropdown then
+		local mode = Settings.RegisterAddOnSetting(category, "ConsumableWheel_SelectMode", "selectMode", db,
+			Settings.VarType.String, "Selection", ns.Options.DEFAULTS.selectMode)
+		local function Options()
+			local container = Settings.CreateControlTextContainer()
+			for _, m in ipairs(SettingsPanel.SELECT_MODES) do container:Add(m.value, m.label, m.tooltip) end
+			return container:GetData()
+		end
+		Settings.CreateDropdown(category, mode, Options,
+			"Free cursor: point at a row and click it. Slide select: the list follows the mouse up and down; click anywhere to use the lit row.")
+	end
+
 	Settings.RegisterAddOnCategory(category)
+	SettingsPanel.category = category
+end
+
+-- Open this addon's page in Options > AddOns.
+function SettingsPanel.Open()
+	if SettingsPanel.category then Settings.OpenToCategory(SettingsPanel.category:GetID()) end
 end

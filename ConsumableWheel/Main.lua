@@ -14,8 +14,11 @@ local function Guarded(fn)
 	return ns.Guard.Wrap(fn, Report)
 end
 
--- A click on a row uses the item, then the list closes.
-ns.App.Init(ns.ListView.New(Guarded(function() ns.App.Close() end)))
+-- A click on a row uses the item, then the list closes. The gear closes it and opens the settings.
+ns.App.Init(ns.ListView.New(Guarded(function() ns.App.Close() end), Guarded(function()
+	ns.App.Close()
+	ns.SettingsPanel.Open()
+end)))
 
 local onBinding = Guarded(function(keystate) ns.App.OnBinding(keystate) end)
 
