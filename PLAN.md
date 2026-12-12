@@ -180,8 +180,9 @@ was parsed.
   Effect.Resource(effect)`, `kind = Groups.Kind(effect)`.
 - `Effect.HasBonus(effect)`: a buff with sign +1, an xp bonus, or a proc.
 - `Effect.Resource(effect)`: nil with a bonus; else "health"/"mana"/"both" from the restores.
-- `Groups.Kind(effect)`: "drink" when it restores mana and no health, or restores nothing and the
-  seated clause says drinking; else "food".
+- `Groups.Kind(effect)`: the seated clause decides ("while drinking" -> drink, "while eating" ->
+  food; Green Tea Leaf heals and restores mana but is a drink); without it, "drink" when it restores
+  mana and no health; else "food".
 - `ListRow`: no change (it still reads `detail`, `bonus`, `resource`).
 - `EditModeAnchor.SAMPLES`: details from the real client texts (12217, 8766, 8952, 2680, 159, 4540),
   checked by a test that runs the client texts through the parser and formatter.

@@ -24,6 +24,13 @@ describe("Groups", function()
 		assert.equals("food", Groups.Kind(nil))
 	end)
 
+	it("lets the seated clause decide: a drink that also heals stays a drink", function()
+		local tea = { seated = "drinking", restores = { { resource = "health", amount = 30 }, { resource = "mana", amount = 57 } } }
+		assert.equals("drink", Groups.Kind(tea))
+		assert.equals("food", Groups.Kind({ seated = "eating", restores = { { resource = "mana", amount = 4240 } } }))
+		assert.equals("drink", Groups.Kind({ seated = "drinking", restores = {} }))
+	end)
+
 	it("filters by tab and keeps the order", function()
 		assert.same({ "Dumplings", "Dew", "Quail", "Milk" }, Names(Groups.Filter(list, "all")))
 		assert.same({ "Dumplings", "Quail" }, Names(Groups.Filter(list, "food")))
