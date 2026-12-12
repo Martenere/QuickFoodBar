@@ -33,9 +33,8 @@ function ListView.New()
 end
 
 function View:Render(entries, category)
-	local full = ns.Options.Get("fullEffectText")
 	local count = #entries
-	local heights = {}
+	local textWidths = {}
 	for i = 1, math.max(count, #self.rows) do
 		local row = self.rows[i]
 		if i <= count then
@@ -43,7 +42,7 @@ function View:Render(entries, category)
 				row = ns.ListRow.New(self.frame)
 				self.rows[i] = row
 			end
-			heights[i] = row:SetEntry(entries[i], full)
+			textWidths[i] = row:SetEntry(entries[i])
 			row:SetSelected(false)
 			row:Show()
 		elseif row then
@@ -51,9 +50,14 @@ function View:Render(entries, category)
 		end
 	end
 
+	-- One effect column width for all rows: the widest text, within limits.
+	local detailWidth = ns.ListLayout.ColumnWidth(textWidths, ns.ListRow.DETAIL_MIN, ns.ListRow.DETAIL_MAX)
+	local heights = {}
+	for i = 1, count do heights[i] = self.rows[i]:Fit(detailWidth) end
+
 	local tops, height = ns.ListLayout.Stack(heights, GAP)
 	self.tops, self.heights, self.count = tops, heights, count
-	self.width = ns.ListRow.Width(full)
+	self.width = ns.ListRow.Width(detailWidth)
 	self.frame:SetSize(self.width, math.max(height, 1))
 	self.selected = nil
 	self.header:SetText(count > 0 and category.label or "No " .. category.label)

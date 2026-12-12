@@ -25,6 +25,10 @@ describe("Effect", function()
 		assert.equals("+20 Str", Short("If you spend at least 10 seconds eating you will become well fed and gain 20 Strength for 15 min."))
 	end)
 
+	it("drops the word skill from skill buffs", function()
+		assert.equals("+5 Fishing", Short("you will become well fed and gain 5 Fishing skill for 10 min."))
+	end)
+
 	it("summarizes an experience bonus", function()
 		assert.equals("+10% XP", Short("Increases experience gained from killing monsters by 10% for 1 hour."))
 	end)

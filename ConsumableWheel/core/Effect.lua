@@ -13,9 +13,9 @@ local function Round(text)
 	return tostring(math.floor(tonumber((text:gsub(",", ""))) + 0.5))
 end
 
--- "12 Stamina and Spirit" -> "+12 Sta/Spi"
+-- "12 Stamina and Spirit" -> "+12 Sta/Spi", "5 Fishing skill" -> "+5 Fishing"
 local function ShortBuff(text)
-	text = text:gsub(" and ", "/"):gsub(", ", "/")
+	text = text:gsub(" and ", "/"):gsub(", ", "/"):gsub(" [Ss]kill", "")
 	for long, short in pairs(STATS) do text = text:gsub(long, short) end
 	return "+" .. text
 end

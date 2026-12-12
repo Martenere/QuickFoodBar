@@ -8,7 +8,7 @@ ListRow.ICON = 32
 ListRow.PAD = 6
 ListRow.NAME_WIDTH = 150
 ListRow.COLUMN_GAP = 10
-ListRow.DETAIL_WIDTH_SHORT, ListRow.DETAIL_WIDTH_FULL = 140, 260
+ListRow.DETAIL_MIN, ListRow.DETAIL_MAX = 80, 260 -- effect column; longer text wraps
 
 local BG_COLOR = { 0, 0, 0, 0.72 }
 local LIT_COLOR = { 1, 0.82, 0.25 } -- gold
@@ -19,9 +19,8 @@ local UNKNOWN_ICON = 134400
 
 local Row = {}
 
-function ListRow.Width(full)
-	local detail = full and ListRow.DETAIL_WIDTH_FULL or ListRow.DETAIL_WIDTH_SHORT
-	return ListRow.PAD * 2 + ListRow.ICON + ListRow.COLUMN_GAP * 2 + ListRow.NAME_WIDTH + detail
+function ListRow.Width(detailWidth)
+	return ListRow.PAD * 2 + ListRow.ICON + ListRow.COLUMN_GAP * 2 + ListRow.NAME_WIDTH + detailWidth
 end
 
 function ListRow.New(parent)
@@ -66,26 +65,31 @@ function ListRow.New(parent)
 	return row
 end
 
--- Fill the row and size it. full: the detail is the whole effect text, wrapped; else one line.
--- Returns the row height.
-function Row:SetEntry(entry, full)
-	local pad, icon = ListRow.PAD, ListRow.ICON
+-- Fill the row. Returns the width the effect text needs on one line.
+function Row:SetEntry(entry)
 	self.Icon:SetTexture(entry.icon or UNKNOWN_ICON)
 	self.Count:SetText(entry.count > 1 and entry.count or "")
 	self.Name:SetText(entry.name or "")
+	self.Detail:SetWordWrap(false)
+	self.Detail:SetWidth(0)
+	self.Detail:SetText(entry.detail or "")
+	return self.Detail:GetStringWidth()
+end
 
-	-- The first detail line is level with the name; more lines go down.
+-- Size the row for an effect column of `detailWidth`; the text wraps to fit. Returns the row height.
+function Row:Fit(detailWidth)
+	local pad, icon = ListRow.PAD, ListRow.ICON
+	-- The first effect line is level with the name; more lines go down.
 	local _, fontSize = self.Detail:GetFont()
 	local detailTop = pad + (icon - (fontSize or 10)) / 2
 	self.Detail:ClearAllPoints()
 	self.Detail:SetPoint("TOPLEFT", self, "TOPLEFT", pad + icon + ListRow.COLUMN_GAP * 2 + ListRow.NAME_WIDTH, -detailTop)
-	self.Detail:SetWidth(full and ListRow.DETAIL_WIDTH_FULL or ListRow.DETAIL_WIDTH_SHORT)
-	self.Detail:SetWordWrap(full)
-	self.Detail:SetMaxLines(full and 0 or 1)
-	self.Detail:SetText(entry.detail or "")
+	self.Detail:SetWordWrap(true)
+	self.Detail:SetMaxLines(0)
+	self.Detail:SetWidth(detailWidth)
 
 	local height = math.max(icon + pad * 2, detailTop + self.Detail:GetStringHeight() + pad)
-	self:SetSize(ListRow.Width(full), height)
+	self:SetSize(ListRow.Width(detailWidth), height)
 	return height
 end
 
