@@ -21,6 +21,12 @@ describe("Items.EffectText", function()
 		FakeWoW.Uninstall()
 	end)
 
+	it("drops only the one space after Use:, so a hole left by loading data stays visible", function()
+		FakeWoW.Install({ items = { [1] = { name = "Fish", effect = " If you spend at least 10 sec eating" } } })
+		assert.equals(" If you spend at least 10 sec eating", Items.EffectText(1))
+		FakeWoW.Uninstall()
+	end)
+
 	it("returns nil for an item without a Use: line", function()
 		FakeWoW.Install({ items = { [1] = FakeWoW.POTION } })
 		assert.is_nil(Items.EffectText(1))

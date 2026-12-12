@@ -4,7 +4,8 @@ local _, ns = ...
 local Items = {}
 ns.Items = Items
 
--- The item's "Use:" effect text, without the "Use:" prefix. nil if none or not loaded yet.
+-- The item's "Use:" effect text, without the "Use:" prefix and its space. nil if none or not
+-- loaded yet. Partly loaded text keeps its holes (EffectParser flags it).
 function Items.EffectText(itemID)
 	local data = C_TooltipInfo and C_TooltipInfo.GetItemByID(itemID)
 	if data and data.lines then
@@ -12,7 +13,8 @@ function Items.EffectText(itemID)
 		for _, line in ipairs(data.lines) do
 			local text = line.leftText
 			if text and text:sub(1, #prefix) == prefix then
-				return (text:sub(#prefix + 1):gsub("^%s+", ""))
+				-- Drop only the one space after "Use:": more space means a part is still loading.
+				return (text:sub(#prefix + 1):gsub("^ ", ""))
 			end
 		end
 	end

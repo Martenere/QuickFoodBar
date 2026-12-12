@@ -13,9 +13,14 @@ describe("Groups", function()
 	local list = { E("Dumplings", "food", true), E("Dew", "drink"), E("Quail", "food"), E("Milk", "drink") }
 
 	it("calls mana without health a drink, all else food", function()
-		assert.equals("drink", Groups.Kind({ mana = 437 }))
-		assert.equals("food", Groups.Kind({ health = 61 }))
-		assert.equals("food", Groups.Kind({ health = 61, mana = 61 }))
+		local function Effect(...)
+			local restores = {}
+			for i, resource in ipairs({ ... }) do restores[i] = { resource = resource, amount = 61 } end
+			return { restores = restores }
+		end
+		assert.equals("drink", Groups.Kind(Effect("mana")))
+		assert.equals("food", Groups.Kind(Effect("health")))
+		assert.equals("food", Groups.Kind(Effect("health", "mana")))
 		assert.equals("food", Groups.Kind(nil))
 	end)
 

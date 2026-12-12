@@ -53,4 +53,26 @@ describe("App.Entries", function()
 		assert.is_false(ns.App.waiting)
 		FakeWoW.Uninstall()
 	end)
+
+	it("waits for effect text that is only partly loaded, and shows nothing of it until it is whole", function()
+		local full = "Restores 2,451 health over 30 sec.  Must remain seated while eating. If you spend at least 10 sec eating you will become Well Fed and gain 25 Agility and 10 Stamina for 15 min."
+		local item = { name = "Filet", icon = 1, classID = 0, subClassID = 5, itemLevel = 1, minLevel = 1,
+			effect = "Restores 2,451 health over 30 sec.  Must remain seated while eating. " }
+		local shown, rendered = true, nil
+		ns.App.Init({ Render = function(_, entries) rendered = entries end, Show = function() end, IsShown = function() return shown end })
+		FakeWoW.Install({ items = { [1] = item }, bags = { [0] = { size = 16, [1] = { itemID = 1, count = 1 } } } })
+
+		ns.App.Open()
+		assert.is_true(ns.App.waiting)
+		assert.is_nil(rendered[1].detail)
+		assert.is_false(rendered[1].bonus)
+		assert.is_nil(rendered[1].resource)
+
+		item.effect = full
+		ns.App.OnItemDataLoaded()
+		assert.is_false(ns.App.waiting)
+		assert.equals("2451 HP (82/s) · +25 Agi, +10 Sta", rendered[1].detail)
+		assert.is_true(rendered[1].bonus)
+		FakeWoW.Uninstall()
+	end)
 end)

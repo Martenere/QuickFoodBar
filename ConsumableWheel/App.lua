@@ -17,7 +17,8 @@ end
 -- Usable items in the category, strongest first, each with `detail` (its effect text, short or full)
 -- `bonus` (the effect gives more than health or mana) and `resource` ("health", "mana" or "both":
 -- what must be full for the item to be wasted; the view asks the client, as health can be secret).
--- Some data is missing (item level or effect text) when App.waiting is true afterwards.
+-- Some data is missing (item level or effect text, or effect text only partly loaded) when
+-- App.waiting is true afterwards.
 function App.Entries()
 	local slots = ns.Bags.Scan()
 	App.waiting = false
@@ -30,12 +31,14 @@ function App.Entries()
 	local entries = ns.Inventory.Collect(slots, App.category, ns.Player.Level())
 	local full = ns.Options.Get("fullEffectText")
 	for _, entry in ipairs(entries) do
-		local text = ns.Items.EffectText(entry.itemID)
-		if text == nil then App.waiting = true end
-		entry.detail = ns.Effect.Describe(text, full)
-		entry.bonus = ns.Effect.HasBonus(text)
-		entry.resource = ns.Effect.Resource(text)
-		entry.kind = ns.Groups.Kind(text and ns.Effect.Parse(text))
+		local effect = ns.Effect.Parse(ns.Items.EffectText(entry.itemID))
+		-- A partly loaded text would show half an effect: show none and wait for the rest.
+		local known = effect
+		if effect == nil or effect.partial then App.waiting, known = true, nil end
+		entry.detail = ns.Effect.Describe(known, full)
+		entry.bonus = ns.Effect.HasBonus(known)
+		entry.resource = ns.Effect.Resource(known)
+		entry.kind = ns.Groups.Kind(effect)
 	end
 	return entries
 end
