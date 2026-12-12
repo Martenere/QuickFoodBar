@@ -1,7 +1,6 @@
 -- Hypermodern skin: no panel; slim floating see-through rows (clearer to the right) with rounded
--- corners, round icons, white names and
--- the effect as small rounded chips ("72 HP", "+1 Sta", "+5% XP") on the right. A long effect text
--- (no short parts) wraps under the name instead. The hotkey is a faint number at the far right. One
+-- corners, round icons, white names and the effect as small rounded chips ("72 HP", "+1 Sta",
+-- "+5% XP") on the right. A long effect text (no short parts) wraps under the name instead. The hotkey is a faint number at the far right. One
 -- cyan accent; a segmented tab control. Slides in from the left.
 local _, ns = ...
 
