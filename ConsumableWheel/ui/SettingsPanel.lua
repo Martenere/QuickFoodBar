@@ -10,6 +10,8 @@ ns.SettingsPanel = SettingsPanel
 
 SettingsPanel.BINDING = "CONSUMABLEWHEEL_OPEN"
 
+SettingsPanel.SLIDE_STEP_MIN, SettingsPanel.SLIDE_STEP_MAX, SettingsPanel.SLIDE_STEP_STEP = 10, 80, 2
+
 SettingsPanel.SELECT_MODES = {
 	{ value = "free", label = "Free cursor", tooltip = "Point at a row and click it." },
 	{ value = "slide", label = "Slide select", tooltip = "Move the mouse up and down to light a row; click anywhere to use it." },
@@ -40,6 +42,16 @@ function SettingsPanel.Register(db)
 		end
 		Settings.CreateDropdown(category, mode, Options,
 			"Free cursor: point at a row and click it. Slide select: the list follows the mouse up and down; click anywhere to use the lit row.")
+	end
+
+	if Settings.CreateSlider then
+		local step = Settings.RegisterAddOnSetting(category, "ConsumableWheel_SlideStep", "slideStep", db,
+			Settings.VarType.Number, "Slide distance", ns.Options.DEFAULTS.slideStep)
+		local options = Settings.CreateSliderOptions(SettingsPanel.SLIDE_STEP_MIN, SettingsPanel.SLIDE_STEP_MAX,
+			SettingsPanel.SLIDE_STEP_STEP)
+		options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value) return value .. " px" end)
+		Settings.CreateSlider(category, step, options,
+			"Slide select: how far the mouse moves to light the next row. Higher is calmer.")
 	end
 
 	Settings.RegisterAddOnCategory(category)

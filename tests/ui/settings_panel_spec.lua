@@ -12,7 +12,11 @@ local function InstallSettings()
 		end,
 		RegisterAddOnCategory = function(category) category.registered = true end,
 		OpenToCategory = function(id) panel.opened = id end,
-		VarType = { Boolean = "Boolean", String = "String" },
+		VarType = { Boolean = "Boolean", String = "String", Number = "Number" },
+		CreateSliderOptions = function(min, max, step)
+			return { min = min, max = max, step = step, SetLabelFormatter = function(o, _, fn) o.format = fn end }
+		end,
+		CreateSlider = function(_, setting, options) table.insert(panel.rows, { kind = "slider", setting = setting, options = options }) end,
 		RegisterAddOnSetting = function(_, variable, key, tbl, varType, label, default)
 			return { variable = variable, key = key, tbl = tbl, varType = varType, label = label, default = default }
 		end,
@@ -28,17 +32,18 @@ local function InstallSettings()
 	end
 	CreateKeybindingEntryInitializer = function() error("taints Blizzard's settings") end
 	BINDING_NAME_CONSUMABLEWHEEL_OPEN = "Show consumables (hold)"
+	MinimalSliderWithSteppersMixin = { Label = { Right = "Right" } }
 	return panel
 end
 
 local function Uninstall()
 	Settings, CreateSettingsButtonInitializer, CreateKeybindingEntryInitializer = nil, nil, nil
-	BINDING_NAME_CONSUMABLEWHEEL_OPEN = nil
+	BINDING_NAME_CONSUMABLEWHEEL_OPEN, MinimalSliderWithSteppersMixin = nil, nil
 end
 
 describe("SettingsPanel.Register", function()
 	local SettingsPanel = Addon.Load({ "core/Options.lua", "ui/SettingsPanel.lua" }).SettingsPanel
-	local db = { fullEffectText = false, selectMode = "free" }
+	local db = { fullEffectText = false, selectMode = "free", slideStep = 32 }
 
 	it("registers the panel under the addon name", function()
 		local panel = InstallSettings()
@@ -78,6 +83,20 @@ describe("SettingsPanel.Register", function()
 		assert.equals("String", row.setting.varType)
 		assert.equals("free", row.setting.default)
 		assert.same({ { value = "free", label = "Free cursor" }, { value = "slide", label = "Slide select" } }, row.options())
+		Uninstall()
+	end)
+
+	it("adds a Slide distance slider, 32 px by default", function()
+		local panel = InstallSettings()
+		SettingsPanel.Register(db)
+		local row = panel.rows[4]
+		assert.equals("slider", row.kind)
+		assert.equals("slideStep", row.setting.key)
+		assert.equals("Number", row.setting.varType)
+		assert.equals(32, row.setting.default)
+		assert.equals(10, row.options.min)
+		assert.equals(80, row.options.max)
+		assert.equals("40 px", row.options.format(40))
 		Uninstall()
 	end)
 

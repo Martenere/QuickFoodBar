@@ -8,7 +8,7 @@
 -- Two selection modes (Options "selectMode"), read at each open:
 --   free   The lit row is the row under the mouse; click it to use it.
 --   slide  The mouse stays visible, but the lit row follows how far it moved up or down since the
---          list opened (one row per SLIDE_STEP). A click anywhere uses the lit row: an invisible
+--          list opened (one row per Options "slideStep"). A click anywhere uses the lit row: an invisible
 --          secure button over the screen holds the lit row's item. Rows and tabs take no mouse; the
 --          wheel still changes tab, and the gear still takes clicks.
 --
@@ -25,7 +25,6 @@ local TAB_GAP = 2
 local INTRO, OUTRO = 0.2, 0.13 -- seconds
 local FOLD = 0.25 -- rows start this share closer to the top and unfold down
 local MAX_KEYS = 9
-local SLIDE_STEP = 20 -- mouse travel per row in slide mode
 local GEAR_SIZE = 14
 local GEAR_ICON = "Interface\\Icons\\INV_Misc_Gear_01"
 
@@ -184,7 +183,7 @@ end
 -- Slide mode: light the row the mouse travel points at.
 function View:Slide()
 	if self.used == 0 then return end
-	local steps = math.floor((self.slideFrom - self:CursorY()) / SLIDE_STEP + 0.5)
+	local steps = math.floor((self.slideFrom - self:CursorY()) / self.slideStep) -- a full step before the first move
 	self:Select(self.rows[math.max(1, math.min(self.used, 1 + steps))])
 end
 
@@ -228,6 +227,7 @@ function View:Show()
 	if self:IsShown() then return end
 	self.tab = "all"
 	self.mode = ns.Options.Get("selectMode")
+	self.slideStep = ns.Options.Get("slideStep")
 	self.closing = false
 	self.pick:SetShown(self.mode == "slide")
 	self.frame:Show()

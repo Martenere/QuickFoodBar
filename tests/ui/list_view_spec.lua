@@ -228,6 +228,7 @@ describe("ListView", function()
 		end)
 
 		it("lights the next row per step the mouse moves down, and stops at the ends", function()
+			ns.Options.db.slideStep = 20
 			view:Show()
 			FakeUI.cursor = { 500, 600 - 20 }
 			FakeUI.Update()
@@ -248,6 +249,16 @@ describe("ListView", function()
 			FakeUI.Run(view.pick, "OnMouseWheel", -1)
 			assert.equals("food", view.tab)
 			assert.is_false(view.rows[1]:IsMouseEnabled())
+		end)
+
+		it("moves one row per slideStep, 32 by default", function()
+			view:Show()
+			FakeUI.cursor = { 500, 600 - 31 }
+			FakeUI.Update()
+			assert.is_true(view.selected == view.rows[1])
+			FakeUI.cursor = { 500, 600 - 32 }
+			FakeUI.Update()
+			assert.is_true(view.selected == view.rows[2])
 		end)
 
 		it("starts again from the first row after a tab change", function()
