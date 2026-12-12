@@ -8,25 +8,40 @@ local _, ns = ...
 local ListView = {}
 ns.ListView = ListView
 
-local GAP = 2 -- between rows
-local CURSOR_INSET = 20 -- the cursor opens this far from the left edge, over the icon
+local GAP = 1 -- between rows
+local CURSOR_INSET = 15 -- the cursor opens this far from the rows' left edge, over the icon
+local INSET = 8 -- between the tooltip border and the rows
+local HEADER_HEIGHT = 18 -- title line above the rows
 local INTRO, OUTRO = 0.2, 0.13 -- seconds
 local FOLD = 0.25 -- rows start this share closer to the top and unfold down
-local HEADER_GAP = 3
+
+-- Blizzard's tooltip backdrop and colours.
+local BACKDROP = BACKDROP_TOOLTIP_16_16_5555 or {
+	bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+	edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+	tile = true, tileSize = 16, edgeSize = 16,
+	insets = { left = 5, right = 5, top = 5, bottom = 5 },
+}
+local BG = TOOLTIP_DEFAULT_BACKGROUND_COLOR or { r = 0.09, g = 0.09, b = 0.19 }
+local BORDER = TOOLTIP_DEFAULT_COLOR or { r = 1, g = 1, b = 1 }
+local BG_ALPHA = 0.9
 
 local View = {}
 
 function ListView.New()
-	local frame = CreateFrame("Frame", "ConsumableWheelList", UIParent)
+	local frame = CreateFrame("Frame", "ConsumableWheelList", UIParent, "BackdropTemplate")
 	frame:SetFrameStrata("DIALOG")
+	frame:SetBackdrop(BACKDROP)
+	frame:SetBackdropColor(BG.r, BG.g, BG.b, BG_ALPHA)
+	frame:SetBackdropBorderColor(BORDER.r, BORDER.g, BORDER.b)
 	frame:EnableMouse(false) -- the cursor is polled, not caught
 	frame:Hide()
 
 	local view = { frame = frame, rows = {}, tops = {}, heights = {}, count = 0, width = 0 }
 	for k, v in pairs(View) do view[k] = v end
 
-	view.header = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	view.header:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 2, HEADER_GAP)
+	view.header = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	view.header:SetPoint("TOPLEFT", INSET + 2, -INSET)
 
 	frame:SetScript("OnUpdate", function() view:OnUpdate() end)
 	return view
@@ -58,7 +73,7 @@ function View:Render(entries, category)
 	local tops, height = ns.ListLayout.Stack(heights, GAP)
 	self.tops, self.heights, self.count = tops, heights, count
 	self.width = ns.ListRow.Width(detailWidth)
-	self.frame:SetSize(self.width, math.max(height, 1))
+	self.frame:SetSize(self.width + INSET * 2, height + HEADER_HEIGHT + INSET * 2)
 	self.selected = nil
 	self.header:SetText(count > 0 and category.label or "No " .. category.label)
 	self:PlaceRows(1)
@@ -70,7 +85,7 @@ function View:PlaceRows(k)
 	for i = 1, self.count do
 		local row = self.rows[i]
 		row:ClearAllPoints()
-		row:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 0, -self.tops[i] * scale)
+		row:SetPoint("TOPLEFT", self.frame, "TOPLEFT", INSET, -(INSET + HEADER_HEIGHT + self.tops[i] * scale))
 	end
 end
 
@@ -79,8 +94,10 @@ function View:Show()
 	if self:IsShown() then return end
 	local scale = UIParent:GetEffectiveScale()
 	local x, y = GetCursorPosition()
-	local left, top = ns.ListLayout.Place(x / scale, y / scale, self.width, self.frame:GetHeight(),
-		self.heights[1] or 0, CURSOR_INSET, UIParent:GetWidth(), UIParent:GetHeight())
+	-- Place the whole frame: the first row's middle sits INSET + HEADER_HEIGHT below the frame top.
+	local firstRow = (self.heights[1] or 0) + 2 * (INSET + HEADER_HEIGHT)
+	local left, top = ns.ListLayout.Place(x / scale, y / scale, self.frame:GetWidth(), self.frame:GetHeight(),
+		firstRow, INSET + CURSOR_INSET, UIParent:GetWidth(), UIParent:GetHeight())
 	self.frame:ClearAllPoints()
 	self.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
 	self.closing = false
@@ -139,7 +156,8 @@ function View:UpdateSelection()
 	if not left then return end
 	local scale = self.frame:GetEffectiveScale()
 	local cx, cy = GetCursorPosition()
-	local index = ns.ListLayout.Pick(cx / scale - left, top - cy / scale, self.width, self.tops, self.heights)
+	local x, depth = cx / scale - left - INSET, top - cy / scale - INSET - HEADER_HEIGHT
+	local index = ns.ListLayout.Pick(x, depth, self.width, self.tops, self.heights)
 	if index == self.selected then return end
 
 	local old = self.selected and self.rows[self.selected]
