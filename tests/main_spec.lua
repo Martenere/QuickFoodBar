@@ -66,7 +66,7 @@ describe("Main wiring", function()
 
 	it("creates the saved options on login", function()
 		FakeUI.Fire("PLAYER_LOGIN")
-		assert.same({ fullEffectText = false, keyMode = "hold", openAt = "mouse", openX = 0, openY = 0, selectMode = "free", slideStep = 32 }, ConsumableWheelDB)
+		assert.same({ debugEffectTexts = false, fullEffectText = false, keyMode = "hold", openAt = "mouse", openX = 0, openY = 0, selectMode = "free", slideStep = 32 }, ConsumableWheelDB)
 	end)
 
 	it("closes the list at once when combat starts", function()

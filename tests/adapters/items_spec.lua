@@ -27,6 +27,13 @@ describe("Items.EffectText", function()
 		FakeWoW.Uninstall()
 	end)
 
+	it("gives the item's icon", function()
+		FakeWoW.Install({ items = { [1] = FakeWoW.BREAD } })
+		C_Item.GetItemIconByID = function(id) return id == 1 and 101 or nil end
+		assert.equals(101, Items.Icon(1))
+		FakeWoW.Uninstall()
+	end)
+
 	it("returns nil for an item without a Use: line", function()
 		FakeWoW.Install({ items = { [1] = FakeWoW.POTION } })
 		assert.is_nil(Items.EffectText(1))

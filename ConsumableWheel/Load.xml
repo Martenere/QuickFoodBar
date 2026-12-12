@@ -9,6 +9,7 @@
 	<Script file="core\EffectParser.lua"/>
 	<Script file="core\EffectFormat.lua"/>
 	<Script file="core\Effect.lua"/>
+	<Script file="core\EffectSamples.lua"/>
 	<Script file="core\Groups.lua"/>
 	<Script file="core\Options.lua"/>
 	<Script file="core\Guard.lua"/>

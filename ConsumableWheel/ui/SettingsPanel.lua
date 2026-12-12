@@ -91,6 +91,14 @@ function SettingsPanel.Register(db)
 		end
 	end
 
+	if CreateSettingsListSectionHeaderInitializer then
+		layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Debug"))
+	end
+	local samples = Settings.RegisterAddOnSetting(category, "ConsumableWheel_DebugEffectTexts", "debugEffectTexts", db,
+		Settings.VarType.Boolean, "Debug: sample effect texts", ns.Options.DEFAULTS.debugEffectTexts)
+	Settings.CreateCheckbox(category, samples,
+		"On: the list shows sample items with known effect texts (one plain, then the hard wordings and two half-loaded ones) instead of your bags, to check how the effect text is read. Clicking a row still uses that item if it is in your bags. Turn off for normal use.")
+
 	Settings.RegisterAddOnCategory(category)
 	SettingsPanel.category = category
 end

@@ -25,6 +25,11 @@ function Items.EffectText(itemID)
 	end
 end
 
+-- The item's icon (file ID), or nil.
+function Items.Icon(itemID)
+	return C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID) or nil
+end
+
 -- Every tooltip line of the item, as text ("left | right" when a line has both sides). nil while
 -- the item's data is still loading (a load is requested). Secret text shows as "<secret>".
 function Items.TooltipLines(itemID)
