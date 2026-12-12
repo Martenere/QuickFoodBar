@@ -44,8 +44,8 @@ describe("food wheel", function()
 
 	it("shows a short effect summary under each item by default", function()
 		ns.App.OnBinding("down")
-		assert.equals("437 MP", view.entries[1].detail)
-		assert.equals("61 HP", view.entries[2].detail)
+		assert.equals("437 MP (21/s)", view.entries[1].detail)
+		assert.equals("61 HP (3/s)", view.entries[2].detail)
 	end)
 
 	it("shows the full effect text when the option is on", function()

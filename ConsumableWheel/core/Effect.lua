@@ -9,8 +9,19 @@ local STATS = {
 	Stamina = "Sta", Spirit = "Spi", Strength = "Str", Agility = "Agi", Intellect = "Int",
 }
 
-local function Round(text)
-	return tostring(math.floor(tonumber((text:gsub(",", ""))) + 0.5))
+local function Number(text)
+	return tonumber((text:gsub(",", "")))
+end
+
+local function Round(value)
+	return tostring(math.floor(value + 0.5))
+end
+
+-- "875 HP (32/s)"; without a duration, "875 HP".
+local function Amount(total, seconds, unit)
+	local text = Round(total) .. " " .. unit
+	if seconds and seconds > 0 then text = text .. " (" .. Round(total / seconds) .. "/s)" end
+	return text
 end
 
 -- "12 Stamina and Spirit" -> "+12 Sta/Spi", "5 Fishing skill" -> "+5 Fishing"
@@ -20,13 +31,16 @@ local function ShortBuff(text)
 	return "+" .. text
 end
 
--- Effect: { health, mana, buff, xp } (strings, any can be nil)
+-- Effect: { health, mana, seconds, buff, xp }. health, mana and seconds are numbers; buff and xp
+-- are short strings. Any can be nil.
 function Effect.Parse(text)
 	local effect = {}
 	local health = text:match("([%d%.,]+) health")
 	local mana = text:match("([%d%.,]+) mana")
-	effect.health = health and Round(health)
-	effect.mana = mana and Round(mana)
+	local seconds = text:match("over ([%d%.]+) sec")
+	effect.health = health and Number(health)
+	effect.mana = mana and Number(mana)
+	effect.seconds = seconds and tonumber(seconds)
 	local buff = text:match("well fed and gain (.-) for %d+") or text:match("[Gg]ain (%d+ %a.-) for %d+")
 	effect.buff = buff and ShortBuff(buff)
 	local xp = text:match("(%d+)%%[^.]-experience") or text:match("experience[^.]-(%d+)%%")
@@ -34,11 +48,11 @@ function Effect.Parse(text)
 	return effect
 end
 
--- "875 HP · 1345 MP · +12 Sta/Spi". nil when nothing is known.
+-- "875 HP (32/s) · +12 Sta/Spi". nil when nothing is known.
 function Effect.Short(effect)
 	local parts = {}
-	if effect.health then parts[#parts + 1] = effect.health .. " HP" end
-	if effect.mana then parts[#parts + 1] = effect.mana .. " MP" end
+	if effect.health then parts[#parts + 1] = Amount(effect.health, effect.seconds, "HP") end
+	if effect.mana then parts[#parts + 1] = Amount(effect.mana, effect.seconds, "MP") end
 	if effect.buff then parts[#parts + 1] = effect.buff end
 	if effect.xp then parts[#parts + 1] = effect.xp end
 	if #parts == 0 then return nil end
