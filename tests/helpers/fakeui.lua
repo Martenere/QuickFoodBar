@@ -95,6 +95,7 @@ function Region:GetName() return self.name end
 function Region:SetFrameLevel(level) self.level = level end
 function Region:GetFrameLevel() return self.level or 1 end
 function Region:SetDesaturated(d) self.desaturated = d end
+function Region:SetBlendMode(mode) self.blend = mode end
 function Region:SetAtlas(atlas) self.atlas = atlas end
 function Region:SetMovable(m) self.movable = m end
 function Region:SetClampedToScreen(c) self.clamped = c end

@@ -9,7 +9,7 @@ describe("EditModeAnchor", function()
 		callbacks = {}
 		EventRegistry = { RegisterCallback = function(_, event, fn) callbacks[event] = fn end }
 		ns = Addon.Load({ "core/Options.lua", "core/Groups.lua", "core/ListLayout.lua", "core/Tween.lua",
-			"ui/Chrome.lua", "ui/ListRow.lua", "ui/ListView.lua", "ui/EditModeAnchor.lua" })
+			"ui/Theme.lua", "ui/Chrome.lua", "ui/ListRow.lua", "ui/ListView.lua", "ui/EditModeAnchor.lua" })
 		ns.Player = { FullColor = function(_, normal) return normal end }
 		ns.Options.Init({ openAt = "fixed" })
 		ns.EditModeAnchor.Register()

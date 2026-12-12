@@ -12,7 +12,7 @@ describe("Options", function()
 	end)
 
 	it("creates a saved table with defaults on first run", function()
-		assert.same({ fullEffectText = false, keyMode = "hold", openAt = "mouse", openX = 0, openY = 0, selectMode = "free", slideStep = 32 }, Options.Init(nil))
+		assert.same({ fullEffectText = false, keyMode = "hold", openAt = "mouse", openX = 0, openY = 0, selectMode = "free", slideStep = 32, style = "neutral" }, Options.Init(nil))
 	end)
 
 	it("puts a choice option with a value it no longer allows back to its default", function()

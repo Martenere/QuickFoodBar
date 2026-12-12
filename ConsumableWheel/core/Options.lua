@@ -5,6 +5,7 @@ local Options = {}
 ns.Options = Options
 
 Options.DEFAULTS = {
+	style = "neutral", -- list look: "blizzlike", "neutral" or "hypermodern" (see ui/Theme.lua)
 	fullEffectText = false, -- false: short summary under the item name; true: the whole effect text
 	keyMode = "hold", -- "hold": the list shows while the key is held; "press": a press opens or closes it
 	openAt = "mouse", -- "mouse": first row under the cursor; "fixed": first row at openX, openY
@@ -15,6 +16,7 @@ Options.DEFAULTS = {
 
 -- Allowed values of the choice options.
 Options.CHOICES = {
+	style = { blizzlike = true, neutral = true, hypermodern = true },
 	keyMode = { hold = true, press = true },
 	openAt = { mouse = true, fixed = true },
 	selectMode = { free = true, slide = true },

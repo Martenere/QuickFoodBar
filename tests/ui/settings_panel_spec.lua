@@ -150,6 +150,16 @@ describe("SettingsPanel.Register", function()
 		Uninstall()
 	end)
 
+	it("adds a Style dropdown: Blizzlike, Neutral or Hypermodern, Neutral by default", function()
+		local panel = InstallSettings()
+		SettingsPanel.Register(db)
+		local row = RowFor(panel, "style")
+		assert.equals("neutral", row.setting.default)
+		assert.same({ { value = "blizzlike", label = "Blizzlike" }, { value = "neutral", label = "Neutral" },
+			{ value = "hypermodern", label = "Hypermodern" } }, row.options())
+		Uninstall()
+	end)
+
 	it("enables Slide distance only while Selection is Slide select", function()
 		local panel = InstallSettings()
 		local saved = { fullEffectText = false, selectMode = "free", slideStep = 32 }

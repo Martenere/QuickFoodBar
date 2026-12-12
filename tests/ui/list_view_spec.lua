@@ -15,7 +15,7 @@ describe("ListView", function()
 	before_each(function()
 		FakeUI.Install({ cursor = { 500, 600 } })
 		ns = Addon.Load({ "core/Options.lua", "core/Groups.lua", "core/ListLayout.lua", "core/Tween.lua",
-			"ui/Chrome.lua", "ui/ListRow.lua", "ui/ListView.lua" })
+			"ui/Theme.lua", "ui/Chrome.lua", "ui/ListRow.lua", "ui/ListView.lua" })
 		ns.Player = { FullColor = function(_, normal) return normal end }
 		used, settings = 0, 0
 		ns.Options.Init({})
@@ -205,6 +205,39 @@ describe("ListView", function()
 		view:Render({ Entry(1, "Dumplings", "food", string.rep("word ", 80)) }, FOOD)
 		assert.truthy(view.rows[1].Detail.width > 0)
 		assert.truthy(view.rows[1]:GetHeight() > 60)
+	end)
+
+	describe("style", function()
+		it("uses Neutral by default: warm brown rows with a gold glow", function()
+			view:Show()
+			assert.equals("Neutral", view.theme.label)
+			assert.same({ 0.08, 0.06, 0.04, 0.55 }, view.rows[1].Bg.colorTexture)
+		end)
+
+		it("switches every row, tab and the gear at the next open", function()
+			view:Show()
+			view:HideNow()
+			ns.Options.db.style = "hypermodern"
+			view:Show()
+			local t = ns.Theme.Get("hypermodern")
+			assert.is_true(view.theme == t)
+			assert.same(t.rowBg, view.rows[1].Bg.colorTexture)
+			assert.same({ t.gear.idle[1], t.gear.idle[2], t.gear.idle[3] }, view.gear.Icon.vertexColor)
+			assert.is_true(view.tabs.all.Line.shown) -- underlined active tab
+			assert.is_false(view.tabs.food.Line.shown)
+			FakeUI.Run(view.rows[2], "OnEnter")
+			assert.is_true(view.rows[2].Accent.shown)
+		end)
+
+		it("Blizzlike uses Blizzard's additive quest highlight and no accent bar", function()
+			ns.Options.db.style = "blizzlike"
+			view:Show()
+			FakeUI.Run(view.rows[1], "OnEnter")
+			assert.equals("Interface\\QuestFrame\\UI-QuestTitleHighlight", view.rows[1].Glow.texture)
+			assert.equals("ADD", view.rows[1].Glow.blend)
+			assert.is_false(view.rows[1].Accent.shown)
+			assert.is_false(view.rows[1].KeyCap.Rim[3].shown) -- square key caps
+		end)
 	end)
 
 	describe("gear", function()

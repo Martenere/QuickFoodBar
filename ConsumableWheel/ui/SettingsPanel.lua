@@ -12,6 +12,12 @@ SettingsPanel.BINDING = "CONSUMABLEWHEEL_OPEN"
 
 SettingsPanel.SLIDE_STEP_MIN, SettingsPanel.SLIDE_STEP_MAX, SettingsPanel.SLIDE_STEP_STEP = 10, 80, 2
 
+SettingsPanel.STYLES = {
+	{ value = "blizzlike", label = "Blizzlike", tooltip = "Like Blizzard's own panels: black, silver rims, a blue highlight." },
+	{ value = "neutral", label = "Neutral", tooltip = "Dark warm brown with Blizzard gold." },
+	{ value = "hypermodern", label = "Hypermodern", tooltip = "Flat and dark with one cyan accent and underlined tabs." },
+}
+
 SettingsPanel.KEY_MODES = {
 	{ value = "hold", label = "Hold", tooltip = "The list shows while you hold the key." },
 	{ value = "press", label = "Press once", tooltip = "Press the key to open the list; it stays open. A click outside the list (it still reaches the world), a right-click on a row, Escape or the key again closes it." },
@@ -48,14 +54,6 @@ function SettingsPanel.Register(db)
 		layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("How to use", SettingsPanel.HOW_TO))
 	end
 
-	local fullText = Settings.RegisterAddOnSetting(category, "ConsumableWheel_FullEffectText", "fullEffectText", db,
-		Settings.VarType.Boolean, "Show full effect text", ns.Options.DEFAULTS.fullEffectText)
-	Settings.CreateCheckbox(category, fullText,
-		"Off: a short summary under each item name, like \"875 HP (32/s) · +12 Sta/Spi\". On: the whole effect text.")
-
-	local label = _G["BINDING_NAME_" .. SettingsPanel.BINDING]
-	layout:AddInitializer(CreateSettingsButtonInitializer(label, "Set keybind", OpenKeybindings,
-		"Opens Keybindings. Hold the key to show the list; release it to close.", false))
 	local function Dropdown(variable, key, name, modes, tooltip)
 		local setting = Settings.RegisterAddOnSetting(category, variable, key, db, Settings.VarType.String, name,
 			ns.Options.DEFAULTS[key])
@@ -66,6 +64,20 @@ function SettingsPanel.Register(db)
 		end
 		return Settings.CreateDropdown(category, setting, Options, tooltip)
 	end
+
+	if Settings.CreateDropdown then
+		Dropdown("ConsumableWheel_Style", "style", "Style", SettingsPanel.STYLES,
+			"Blizzlike: like Blizzard's own panels.\n\nNeutral: dark warm brown with gold.\n\nHypermodern: flat and dark with a cyan accent.")
+	end
+
+	local fullText = Settings.RegisterAddOnSetting(category, "ConsumableWheel_FullEffectText", "fullEffectText", db,
+		Settings.VarType.Boolean, "Show full effect text", ns.Options.DEFAULTS.fullEffectText)
+	Settings.CreateCheckbox(category, fullText,
+		"Off: a short summary under each item name, like \"875 HP (32/s) · +12 Sta/Spi\". On: the whole effect text.")
+
+	local label = _G["BINDING_NAME_" .. SettingsPanel.BINDING]
+	layout:AddInitializer(CreateSettingsButtonInitializer(label, "Set keybind", OpenKeybindings,
+		"Opens Keybindings. Hold the key to show the list; release it to close.", false))
 
 	local modeRow
 	if Settings.CreateDropdown then
