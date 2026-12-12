@@ -35,4 +35,13 @@ function Addon.LoadFiles()
 	return files
 end
 
+-- Load.xml files that run without a game client: everything but ui/ and Main.lua.
+function Addon.LogicFiles()
+	local files = {}
+	for _, file in ipairs(Addon.LoadFiles()) do
+		if not file:match("^ui/") and file ~= "Main.lua" then files[#files + 1] = file end
+	end
+	return files
+end
+
 return Addon

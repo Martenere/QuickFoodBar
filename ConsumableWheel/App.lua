@@ -12,8 +12,17 @@ function App.Init(view)
 	App.view = view
 end
 
+-- Usable items in the category, strongest first. Notes whether some item data is still loading.
 function App.Entries()
-	return ns.Inventory.Collect(ns.Bags.Scan(), App.category)
+	local slots = ns.Bags.Scan()
+	App.waiting = false
+	for _, slot in ipairs(slots) do
+		if ns.Categories.Matches(App.category, slot) and slot.itemLevel == nil then
+			App.waiting = true
+			break
+		end
+	end
+	return ns.Inventory.Collect(slots, App.category, ns.Player.Level())
 end
 
 function App.Refresh()
@@ -40,4 +49,10 @@ end
 
 function App.OnBagsChanged()
 	if App.view:IsShown() then App.Refresh() end
+end
+
+-- Item data arrived. Refresh only an open wheel that waits for data, so tooltips loading
+-- other items do not redraw the wheel.
+function App.OnItemDataLoaded()
+	if App.waiting and App.view:IsShown() then App.Refresh() end
 end

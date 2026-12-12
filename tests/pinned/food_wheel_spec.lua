@@ -22,23 +22,49 @@ describe("food wheel", function()
 	local ns, view
 
 	before_each(function()
-		ns = Addon.Load({ "core/Categories.lua", "core/Inventory.lua", "core/Wheel.lua", "adapters/Bags.lua", "App.lua" })
+		ns = Addon.Load(Addon.LogicFiles())
 		view = FakeView()
 		ns.App.Init(view)
 		FakeWoW.Install({
-			items = { [1] = FakeWoW.BREAD, [2] = FakeWoW.WATER, [3] = FakeWoW.POTION },
+			level = 30,
+			items = { [1] = FakeWoW.BREAD, [2] = FakeWoW.WATER, [3] = FakeWoW.POTION, [4] = FakeWoW.FEAST },
 			bags = {
-				[0] = { size = 16, [1] = { itemID = 2, count = 1 }, [2] = { itemID = 1, count = 20 }, [3] = { itemID = 3, count = 2 } },
-				[1] = { size = 10, [5] = { itemID = 1, count = 5 } },
+				[0] = { size = 16, [1] = { itemID = 1, count = 20 }, [2] = { itemID = 2, count = 1 }, [3] = { itemID = 3, count = 2 } },
+				[1] = { size = 10, [5] = { itemID = 1, count = 5 }, [6] = { itemID = 4, count = 2 } },
 			},
 		})
 	end)
 
-	it("shows all food in the bags, one entry per item, sorted by name", function()
+	it("shows usable food in the bags, one entry per item, highest item level first", function()
 		ns.App.OnBinding("down")
 		assert.is_true(view.shown)
-		assert.same({ "Bread x25", "Water x1" }, Names(view.entries))
+		assert.same({ "Water x1", "Bread x25" }, Names(view.entries))
 		assert.equals("food", view.category.key)
+	end)
+
+	it("hides food above the player level", function()
+		ns.App.OnBinding("down")
+		for _, entry in ipairs(view.entries) do
+			assert.truthy(entry.name ~= "Feast", "Feast needs level 45")
+		end
+	end)
+
+	it("refreshes an open wheel when missing item data arrives", function()
+		FakeWoW.Install({
+			items = { [1] = { name = "Bread", icon = 101, classID = 0, subClassID = 5, uncached = true } },
+			bags = { [0] = { size = 16, [1] = { itemID = 1, count = 1 } } },
+		})
+		ns.App.OnBinding("down")
+		FakeWoW.Install({ items = { [1] = FakeWoW.WATER }, bags = { [0] = { size = 16, [1] = { itemID = 1, count = 3 } } } })
+		ns.App.OnItemDataLoaded()
+		assert.same({ "Water x3" }, Names(view.entries))
+	end)
+
+	it("does not refresh when no item data is missing", function()
+		ns.App.OnBinding("down")
+		view.entries = nil
+		ns.App.OnItemDataLoaded()
+		assert.is_nil(view.entries)
 	end)
 
 	it("hides the wheel when the key is released", function()

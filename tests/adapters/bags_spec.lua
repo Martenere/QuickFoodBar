@@ -19,9 +19,18 @@ describe("Bags.Scan", function()
 			},
 		})
 		assert.same({
-			{ itemID = 1, count = 5, name = "Bread", icon = 101, classID = 0, subClassID = 5 },
-			{ itemID = 2, count = 1, name = "Water", icon = 102, classID = 0, subClassID = 5 },
+			{ itemID = 1, count = 5, name = "Bread", icon = 101, classID = 0, subClassID = 5, itemLevel = 5, minLevel = 1 },
+			{ itemID = 2, count = 1, name = "Water", icon = 102, classID = 0, subClassID = 5, itemLevel = 15, minLevel = 5 },
 		}, Bags.Scan())
+		FakeWoW.Uninstall()
+	end)
+
+	it("asks the client for item data it does not have yet", function()
+		local item = { name = "Bread", icon = 101, classID = 0, subClassID = 5, uncached = true }
+		FakeWoW.Install({ items = { [1] = item }, bags = { [0] = { size = 16, [1] = { itemID = 1, count = 1 } } } })
+		local slot = Bags.Scan()[1]
+		assert.is_nil(slot.itemLevel)
+		assert.same({ 1 }, FakeWoW.requested)
 		FakeWoW.Uninstall()
 	end)
 end)
