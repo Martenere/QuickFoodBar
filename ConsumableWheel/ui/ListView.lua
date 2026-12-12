@@ -1,16 +1,22 @@
 -- List of entries that opens with its first row under the cursor: the strongest item is the quickest
 -- pick, and the rest follow below. All / Food / Drink tabs sit above the rows and filter on hover
--- (or click); the mouse wheel over the rows changes tab. Every open starts on All. Keys 1-9 use a
--- row while the list is open; each row shows its key on a cap to its left. A gear at the end of the
--- tab line opens the settings (lights gold on hover). Fades and unfolds in and out. Open and render only out of
--- combat (rows are secure buttons, see ListRow).
+-- (or click); the mouse wheel changes tab anywhere while the list is open. Every open starts on All.
+-- Keys 1-9 use a row while the list is open; each row shows its key on a cap to its left. A gear at
+-- the end of the tab line opens the settings (lights gold on hover). Fades and unfolds in and out.
+-- Open and render only out of combat (rows are secure buttons, see ListRow).
 --
--- Two selection modes (Options "selectMode"), read at each open:
+-- Read at each open:
+-- Key behaviour (Options "keyMode"; App opens and closes the list):
+--   hold   Left-click uses.
+--   press  The list stays open. Right-click uses (as in the bags); a left-click anywhere, Escape or
+--          the key again closes it without using anything.
+-- Selection (Options "selectMode"):
 --   free   The lit row is the row under the mouse; click it to use it.
---   slide  The mouse stays visible, but the lit row follows how far it moved up or down since the
---          list opened (one row per Options "slideStep"). A click anywhere uses the lit row: an invisible
---          secure button over the screen holds the lit row's item. Rows and tabs take no mouse; the
---          wheel still changes tab, and the gear still takes clicks.
+--   slide  The lit row follows how far the mouse moved up or down since the list opened (one row
+--          per Options "slideStep"); a click anywhere uses it. Rows and tabs take no mouse.
+-- The "pick" button, an invisible secure button over the screen, takes clicks outside the rows: in
+-- slide mode it holds the lit row's item (above the rows); in press + free mode it only closes
+-- (below the rows). The gear stays above it.
 --
 -- View: { Render(entries, category), Show(), Hide(), HideNow(), IsShown(): boolean }
 local _, ns = ...
@@ -34,8 +40,9 @@ local GEAR_FALLBACK = "Interface\\Icons\\INV_Misc_Gear_01" -- item art; only if 
 
 local View = {}
 
--- onUse: called after the player uses a row (click or key). onSettings: called on a gear click.
-function ListView.New(onUse, onSettings)
+-- onClose: called when a click or key should close the list (after a use, or a close click).
+-- onSettings: called on a gear click.
+function ListView.New(onClose, onSettings)
 	local frame = CreateFrame("Frame", "ConsumableWheelList", UIParent)
 	frame:SetFrameStrata("DIALOG")
 	frame:EnableMouse(false)
@@ -45,7 +52,7 @@ function ListView.New(onUse, onSettings)
 	for k, v in pairs(View) do view[k] = v end
 
 	view.handlers = {
-		OnUse = function() onUse() end,
+		OnClick = function() onClose() end, -- used (or, in press mode, a left-click that closes)
 		OnEnter = function(row) view:Select(row) end,
 		-- The released row stays lit while the list fades out.
 		OnLeave = function(row)
@@ -61,16 +68,21 @@ function ListView.New(onUse, onSettings)
 
 	view.empty = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 
-	-- Slide mode: one secure button over the whole screen uses the lit row.
+	-- Pick: secure button over the whole screen; set up per open in View:SetUpPick.
 	local pick = CreateFrame("Button", "ConsumableWheelPick", frame, "SecureActionButtonTemplate")
 	pick:SetAllPoints(UIParent)
-	pick:SetFrameLevel(frame:GetFrameLevel() + 20)
-	pick:RegisterForClicks("LeftButtonUp")
 	pick:SetAttribute("useOnKeyDown", false)
-	pick:SetAttribute("type1", "item")
-	pick:SetScript("PostClick", function() onUse() end)
+	pick:SetScript("PostClick", function(_, button)
+		-- In press + free mode a right-click outside the rows does nothing.
+		if not (view.press and view.mode ~= "slide" and button == "RightButton") then onClose() end
+	end)
 	pick:Hide()
 	view.pick = pick
+	view.baseLevel = frame:GetFrameLevel()
+
+	-- Escape closes the list in press mode (override binding).
+	view.closeButton = CreateFrame("Button", "ConsumableWheelClose", frame)
+	view.closeButton:SetScript("OnClick", function() onClose() end)
 
 	-- The mouse wheel changes tab anywhere on screen while the list is open: override bindings click
 	-- these two hidden buttons (no frame of ours takes the wheel, so it always reaches the bindings).
@@ -82,7 +94,7 @@ function ListView.New(onUse, onSettings)
 	-- Gear: above the pick button, so it takes clicks in both modes.
 	local gear = CreateFrame("Button", nil, frame)
 	gear:SetSize(GEAR_SIZE, GEAR_SIZE)
-	gear:SetFrameLevel(pick:GetFrameLevel() + 5)
+	gear:SetFrameLevel(view.baseLevel + 25)
 	gear.Icon = gear:CreateTexture(nil, "ARTWORK")
 	gear.Icon:SetAllPoints()
 	ListView.SetGearArt(gear.Icon)
@@ -131,6 +143,7 @@ function View:AddRow(entry, left, top, key)
 		self.rows[self.used] = row
 	end
 	row:SetEntry(entry, key)
+	row:SetUseButton(self.press)
 	-- The gap below a row, and its key cap, belong to it: no click falls through to the world.
 	row:SetHitRectInsets(key and -ns.ListRow.KEY_SPACE or 0, 0, 0, -GAP)
 	row.height = row:Fit(WIDTH)
@@ -237,15 +250,28 @@ function View:CycleTab(delta)
 	end
 end
 
--- While the list is open: keys 1-9 click the rows, and the mouse wheel changes tab.
+-- While the list is open: keys 1-9 use the rows, the mouse wheel changes tab, and in press mode
+-- Escape closes.
 function View:BindKeys()
 	ClearOverrideBindings(self.frame)
 	if not self:IsShown() then return end
 	SetOverrideBindingClick(self.frame, true, "MOUSEWHEELUP", self.wheelUp:GetName(), "LeftButton")
 	SetOverrideBindingClick(self.frame, true, "MOUSEWHEELDOWN", self.wheelDown:GetName(), "LeftButton")
+	local use = self.press and "RightButton" or "LeftButton"
 	for i = 1, math.min(self.used, MAX_KEYS) do
-		SetOverrideBindingClick(self.frame, true, tostring(i), self.rows[i]:GetName(), "LeftButton")
+		SetOverrideBindingClick(self.frame, true, tostring(i), self.rows[i]:GetName(), use)
 	end
+	if self.press then SetOverrideBindingClick(self.frame, true, "ESCAPE", self.closeButton:GetName(), "LeftButton") end
+end
+
+-- Pick button for this open (see the top of the file).
+function View:SetUpPick()
+	local slide, press, pick = self.mode == "slide", self.press, self.pick
+	pick:SetShown(slide or press)
+	pick:SetFrameLevel(self.baseLevel + (slide and 20 or 0))
+	if press then pick:RegisterForClicks("LeftButtonUp", "RightButtonUp") else pick:RegisterForClicks("LeftButtonUp") end
+	pick:SetAttribute("type1", (slide and not press) and "item" or nil)
+	pick:SetAttribute("type2", (slide and press) and "item" or nil)
 end
 
 -- Open on All with the first row under the cursor. Does nothing while already open.
@@ -254,8 +280,9 @@ function View:Show()
 	self.tab = "all"
 	self.mode = ns.Options.Get("selectMode")
 	self.slideStep = ns.Options.Get("slideStep")
+	self.press = ns.Options.Get("keyMode") == "press"
 	self.closing = false
-	self.pick:SetShown(self.mode == "slide")
+	self:SetUpPick()
 	self.frame:Show()
 	self:Layout()
 	local scale = UIParent:GetEffectiveScale()
@@ -289,7 +316,7 @@ function View:SetClickable(clickable)
 	local pointer = clickable and self.mode ~= "slide"
 	for _, row in ipairs(self.rows) do row:EnableMouse(pointer) end
 	for _, b in pairs(self.tabs) do b:EnableMouse(pointer) end
-	self.pick:EnableMouse(clickable and self.mode == "slide")
+	self.pick:EnableMouse(clickable and (self.mode == "slide" or self.press))
 	self.gear:EnableMouse(clickable)
 end
 
@@ -330,7 +357,7 @@ function View:OnUpdate()
 	end
 end
 
--- Light `row`; nil lights none. The pick button (slide mode) uses the lit row.
+-- Light `row`; nil lights none. In slide mode the pick button uses the lit row.
 function View:Select(row)
 	if row == self.selected then return end
 	if self.selected then self.selected:SetSelected(false) end

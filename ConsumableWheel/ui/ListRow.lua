@@ -46,13 +46,13 @@ local function NameColor(quality)
 end
 
 -- name: global frame name (key bindings click rows by name).
--- handlers: { OnUse(row), OnEnter(row), OnLeave(row) }
+-- handlers: { OnClick(row), OnEnter(row), OnLeave(row) }
 function ListRow.New(parent, name, handlers)
 	local row = CreateFrame("Button", name, parent, "SecureActionButtonTemplate")
 	row:RegisterForClicks("LeftButtonUp")
 	row:SetAttribute("useOnKeyDown", false)
 	row:SetAttribute("type1", "item")
-	row:SetScript("PostClick", function(self) handlers.OnUse(self) end)
+	row:SetScript("PostClick", function(self) handlers.OnClick(self) end)
 	row:SetScript("OnEnter", function(self) handlers.OnEnter(self) end)
 	row:SetScript("OnLeave", function(self) handlers.OnLeave(self) end)
 	local pad, icon = ListRow.PAD, ListRow.ICON
@@ -145,6 +145,20 @@ function Row:Fit(width)
 	local height = math.max(icon, textHeight) + pad * 2
 	self:SetSize(width, height)
 	return height
+end
+
+-- right: the right button uses the item and a left click does nothing secure (Press once); else
+-- the left button uses it.
+function Row:SetUseButton(right)
+	if right then
+		self:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+		self:SetAttribute("type1", nil)
+		self:SetAttribute("type2", "item")
+	else
+		self:RegisterForClicks("LeftButtonUp")
+		self:SetAttribute("type1", "item")
+		self:SetAttribute("type2", nil)
+	end
 end
 
 function Row:SetSelected(selected)

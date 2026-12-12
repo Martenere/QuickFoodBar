@@ -12,6 +12,11 @@ SettingsPanel.BINDING = "CONSUMABLEWHEEL_OPEN"
 
 SettingsPanel.SLIDE_STEP_MIN, SettingsPanel.SLIDE_STEP_MAX, SettingsPanel.SLIDE_STEP_STEP = 10, 80, 2
 
+SettingsPanel.KEY_MODES = {
+	{ value = "hold", label = "Hold", tooltip = "The list shows while you hold the key. Left-click a row to use it." },
+	{ value = "press", label = "Press once", tooltip = "Press the key to open the list; it stays open. Right-click a row to use it. Left-click anywhere, Escape or the key again closes it." },
+}
+
 SettingsPanel.SELECT_MODES = {
 	{ value = "free", label = "Free cursor", tooltip = "Point at a row and click it." },
 	{ value = "slide", label = "Slide select", tooltip = "Move the mouse up or down to light a row, then click anywhere to use it." },
@@ -19,7 +24,7 @@ SettingsPanel.SELECT_MODES = {
 
 -- Tooltip of the "How to use" header: the whole list behaviour, for players who look for it.
 SettingsPanel.HOW_TO = table.concat({
-	"Hold your key to show the list; release it to close without using anything.",
+	"Hold your key to show the list; release it to close without using anything. (Key behaviour: Press once keeps it open; then right-click uses, and a left-click, Escape or the key closes it.)",
 	"The strongest item opens under the cursor, the rest follow below.",
 	"Click a row, or press 1-9, to use it.",
 	"Tabs: point at All, Food or Drink to filter. The mouse wheel changes tab anywhere while the list is open.",
@@ -46,16 +51,22 @@ function SettingsPanel.Register(db)
 	local label = _G["BINDING_NAME_" .. SettingsPanel.BINDING]
 	layout:AddInitializer(CreateSettingsButtonInitializer(label, "Set keybind", OpenKeybindings,
 		"Opens Keybindings. Hold the key to show the list; release it to close.", false))
-	local modeRow
-	if Settings.CreateDropdown then
-		local mode = Settings.RegisterAddOnSetting(category, "ConsumableWheel_SelectMode", "selectMode", db,
-			Settings.VarType.String, "Selection", ns.Options.DEFAULTS.selectMode)
+	local function Dropdown(variable, key, name, modes, tooltip)
+		local setting = Settings.RegisterAddOnSetting(category, variable, key, db, Settings.VarType.String, name,
+			ns.Options.DEFAULTS[key])
 		local function Options()
 			local container = Settings.CreateControlTextContainer()
-			for _, m in ipairs(SettingsPanel.SELECT_MODES) do container:Add(m.value, m.label, m.tooltip) end
+			for _, m in ipairs(modes) do container:Add(m.value, m.label, m.tooltip) end
 			return container:GetData()
 		end
-		modeRow = Settings.CreateDropdown(category, mode, Options,
+		return Settings.CreateDropdown(category, setting, Options, tooltip)
+	end
+
+	local modeRow
+	if Settings.CreateDropdown then
+		Dropdown("ConsumableWheel_KeyMode", "keyMode", "Key behaviour", SettingsPanel.KEY_MODES,
+			"Hold: the list shows while you hold the key.\n\nPress once: a press opens the list and it stays open; right-click uses, and a left-click anywhere, Escape or the key again closes it.")
+		modeRow = Dropdown("ConsumableWheel_SelectMode", "selectMode", "Selection", SettingsPanel.SELECT_MODES,
 			"Free cursor: point at a row and click it.\n\nSlide select: move the mouse up or down to light a row, then click anywhere to use it. Release the key to cancel.")
 	end
 

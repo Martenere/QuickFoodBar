@@ -54,9 +54,13 @@ function App.Close()
 	App.view:Hide()
 end
 
--- Hold the key to show the wheel; release it to hide.
+-- Key behaviour (Options "keyMode"): "hold" shows the list while the key is held; "press" opens it
+-- on one press and closes it on the next.
 function App.OnBinding(keystate)
-	if keystate == "up" then
+	if ns.Options.Get("keyMode") == "press" then
+		if keystate == "up" then return end
+		if App.view:IsShown() then App.Close() else App.Open() end
+	elseif keystate == "up" then
 		App.Close()
 	else
 		App.Open()

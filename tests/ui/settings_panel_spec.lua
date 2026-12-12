@@ -55,6 +55,13 @@ local function Row(panel, kind)
 	end
 end
 
+-- The row bound to saved option `key`.
+local function RowFor(panel, key)
+	for _, row in ipairs(panel.rows) do
+		if row.setting and row.setting.key == key then return row end
+	end
+end
+
 local function Uninstall()
 	Settings, CreateSettingsButtonInitializer, CreateKeybindingEntryInitializer = nil, nil, nil
 	CreateSettingsListSectionHeaderInitializer = nil
@@ -96,7 +103,7 @@ describe("SettingsPanel.Register", function()
 	it("adds a Selection dropdown: Free cursor or Slide select, Free cursor by default", function()
 		local panel = InstallSettings()
 		SettingsPanel.Register(db)
-		local row = Row(panel, "dropdown")
+		local row = RowFor(panel, "selectMode")
 		assert.equals("dropdown", row.kind)
 		assert.equals("selectMode", row.setting.key)
 		assert.equals("String", row.setting.varType)
@@ -119,12 +126,26 @@ describe("SettingsPanel.Register", function()
 		Uninstall()
 	end)
 
+	it("adds a Key behaviour dropdown under the keybind button: Hold or Press once, Hold by default", function()
+		local panel = InstallSettings()
+		SettingsPanel.Register(db)
+		local row = RowFor(panel, "keyMode")
+		local button = Row(panel, "button")
+		for i, r in ipairs(panel.rows) do
+			if r == button then assert.is_true(panel.rows[i + 1] == row) end
+		end
+		assert.equals("dropdown", row.kind)
+		assert.equals("hold", row.setting.default)
+		assert.same({ { value = "hold", label = "Hold" }, { value = "press", label = "Press once" } }, row.options())
+		Uninstall()
+	end)
+
 	it("enables Slide distance only while Selection is Slide select", function()
 		local panel = InstallSettings()
 		local saved = { fullEffectText = false, selectMode = "free", slideStep = 32 }
 		SettingsPanel.Register(saved)
 		local slider = Row(panel, "slider")
-		assert.is_true(slider.parent == Row(panel, "dropdown"))
+		assert.is_true(slider.parent == RowFor(panel, "selectMode"))
 		assert.is_false(slider.enabled())
 		saved.selectMode = "slide"
 		assert.is_true(slider.enabled())
