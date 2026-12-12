@@ -1,6 +1,7 @@
--- Edit Mode box for the list's fixed position (Options "openAt" = "fixed"). While Blizzard's Edit
--- Mode is open, a blue box like Blizzard's own shows where the list opens; drag it to move it. The
--- box centre is saved as Options openX, openY: the offset from the screen centre.
+-- Edit Mode preview of the list at its fixed position (Options "openAt" = "fixed"). While
+-- Blizzard's Edit Mode is open, the list shows with fixed sample items under a blue Edit Mode box;
+-- drag the box to move it. The move is saved in Options openX, openY (offset of the first row's
+-- middle from the screen centre). Hidden when the list opens at the mouse.
 --
 -- Uses only EventRegistry's EditMode.Enter / EditMode.Exit callbacks: no Blizzard frame is changed,
 -- so Edit Mode stays untainted.
@@ -9,14 +10,33 @@ local addonName, ns = ...
 local EditModeAnchor = {}
 ns.EditModeAnchor = EditModeAnchor
 
-EditModeAnchor.WIDTH, EditModeAnchor.HEIGHT = 272, 64
-local FILL = { 0.0, 0.45, 0.9, 0.3 }
+local FILL = { 0.0, 0.45, 0.9, 0.12 }
 local EDGE = { 0.25, 0.65, 1, 0.9 }
+local CATEGORY = { key = "food", label = "Food & Drink" }
+
+-- Fixed sample items, strongest first: one of each look (bonus, health, mana).
+EditModeAnchor.SAMPLES = {
+	{ itemID = 12217, name = "Dragonbreath Chili", count = 4, detail = "Breathes fire · 10 min", kind = "food", bonus = true },
+	{ itemID = 8766, name = "Morning Glory Dew", count = 10, detail = "2934 MP (98/s)", kind = "drink", resource = "mana" },
+	{ itemID = 8952, name = "Roasted Quail", count = 20, detail = "2148 HP (72/s)", kind = "food", resource = "health" },
+	{ itemID = 2680, name = "Spiced Wolf Meat", count = 3, detail = "61 HP (4/s) · +2 Sta/Spi", kind = "food", bonus = true },
+	{ itemID = 159, name = "Refreshing Spring Water", count = 15, detail = "151 MP (8/s)", kind = "drink", resource = "mana" },
+	{ itemID = 4540, name = "Tough Hunk of Bread", count = 9, detail = "61 HP (3/s)", kind = "food", resource = "health" },
+}
+
+local function Samples()
+	for _, entry in ipairs(EditModeAnchor.SAMPLES) do
+		entry.quality = 1
+		entry.icon = entry.icon or (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(entry.itemID))
+	end
+	return EditModeAnchor.SAMPLES
+end
 
 function EditModeAnchor.Create()
+	local preview = ns.ListView.New(function() end, function() end, "ConsumableWheelPreview")
+
 	local box = CreateFrame("Frame", "ConsumableWheelEditModeBox", UIParent)
-	box:SetSize(EditModeAnchor.WIDTH, EditModeAnchor.HEIGHT)
-	box:SetFrameStrata("DIALOG")
+	box:SetFrameStrata("FULLSCREEN") -- above the preview, so it takes the drag
 	box:SetClampedToScreen(true)
 	box:SetMovable(true)
 	box:EnableMouse(true)
@@ -28,7 +48,7 @@ function EditModeAnchor.Create()
 	box.Bg:SetColorTexture(FILL[1], FILL[2], FILL[3], FILL[4])
 	ns.Chrome.Border(box, EDGE)
 	box.Label = box:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	box.Label:SetPoint("CENTER")
+	box.Label:SetPoint("BOTTOM", box, "TOP", 0, 4)
 	box.Label:SetText(addonName)
 
 	box:SetScript("OnDragStart", function(self) self:StartMoving() end)
@@ -36,32 +56,46 @@ function EditModeAnchor.Create()
 		self:StopMovingOrSizing()
 		EditModeAnchor.Save(self)
 	end)
-	EditModeAnchor.box = box
-	return box
+	EditModeAnchor.box, EditModeAnchor.preview = box, preview
+	return box, preview
 end
 
--- Put the box at the saved position.
-function EditModeAnchor.Place(box)
+-- Show the preview at the saved position, with the box over it; the preview follows the box.
+function EditModeAnchor.Show()
+	local box, preview = EditModeAnchor.box, EditModeAnchor.preview
+	preview:Render(Samples(), CATEGORY)
+	local left, top = preview:ShowPreview()
+	local frame = preview.frame
+	local w, h = frame:GetWidth(), frame:GetHeight()
+	box.start = { left + w / 2, top - h / 2 }
+	box:SetSize(w, h)
 	box:ClearAllPoints()
-	box:SetPoint("CENTER", UIParent, "CENTER", ns.Options.Get("openX"), ns.Options.Get("openY"))
+	box:SetPoint("CENTER", UIParent, "BOTTOMLEFT", box.start[1], box.start[2])
+	frame:ClearAllPoints()
+	frame:SetPoint("CENTER", box, "CENTER")
+	box:Show()
 end
 
+function EditModeAnchor.Hide()
+	EditModeAnchor.box:Hide()
+	EditModeAnchor.preview:HideNow()
+	EditModeAnchor.preview.preview = false
+end
+
+-- Save how far the box moved since it was shown.
 function EditModeAnchor.Save(box)
 	local x, y = box:GetCenter()
-	local cx, cy = UIParent:GetCenter()
-	ns.Options.db.openX = math.floor(x - cx + 0.5)
-	ns.Options.db.openY = math.floor(y - cy + 0.5)
-	EditModeAnchor.Place(box) -- anchored to the centre again, so it keeps its place on resize
+	local db = ns.Options.db
+	db.openX = math.floor(db.openX + x - box.start[1] + 0.5)
+	db.openY = math.floor(db.openY + y - box.start[2] + 0.5)
+	box.start = { x, y }
 end
 
--- Show the box in Edit Mode, only when the list opens at a fixed position.
 function EditModeAnchor.Register()
 	if not (EventRegistry and EventRegistry.RegisterCallback) then return end
-	local box = EditModeAnchor.box or EditModeAnchor.Create()
+	if not EditModeAnchor.box then EditModeAnchor.Create() end
 	EventRegistry:RegisterCallback("EditMode.Enter", function()
-		if ns.Options.Get("openAt") ~= "fixed" then return end
-		EditModeAnchor.Place(box)
-		box:Show()
+		if ns.Options.Get("openAt") == "fixed" then EditModeAnchor.Show() end
 	end, EditModeAnchor)
-	EventRegistry:RegisterCallback("EditMode.Exit", function() box:Hide() end, EditModeAnchor)
+	EventRegistry:RegisterCallback("EditMode.Exit", function() EditModeAnchor.Hide() end, EditModeAnchor)
 end

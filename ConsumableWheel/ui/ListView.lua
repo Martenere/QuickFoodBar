@@ -45,14 +45,16 @@ local GEAR_FALLBACK = "Interface\\Icons\\INV_Misc_Gear_01" -- item art; only if 
 local View = {}
 
 -- onClose: called when a click or key should close the list (after a use, or a close click).
--- onSettings: called on a gear click.
-function ListView.New(onClose, onSettings)
-	local frame = CreateFrame("Frame", "ConsumableWheelList", UIParent)
+-- onSettings: called on a gear click. name: prefix of the global frame names (default
+-- "ConsumableWheel"); a second view, like the Edit Mode preview, needs its own.
+function ListView.New(onClose, onSettings, name)
+	name = name or "ConsumableWheel"
+	local frame = CreateFrame("Frame", name .. "List", UIParent)
 	frame:SetFrameStrata("DIALOG")
 	frame:EnableMouse(false)
 	frame:Hide()
 
-	local view = { frame = frame, rows = {}, used = 0, placed = {}, tab = "all" }
+	local view = { frame = frame, name = name, rows = {}, used = 0, placed = {}, tab = "all" }
 	for k, v in pairs(View) do view[k] = v end
 
 	view.handlers = {
@@ -73,7 +75,7 @@ function ListView.New(onClose, onSettings)
 	view.empty = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 
 	-- Pick: secure button over the whole screen; set up per open in View:SetUpPick.
-	local pick = CreateFrame("Button", "ConsumableWheelPick", frame, "SecureActionButtonTemplate")
+	local pick = CreateFrame("Button", name .. "Pick", frame, "SecureActionButtonTemplate")
 	pick:SetAllPoints(UIParent)
 	pick:SetAttribute("useOnKeyDown", false)
 	pick:SetScript("PostClick", function(_, button)
@@ -85,14 +87,14 @@ function ListView.New(onClose, onSettings)
 	view.baseLevel = frame:GetFrameLevel()
 
 	-- Escape closes the list in press mode (override binding).
-	view.closeButton = CreateFrame("Button", "ConsumableWheelClose", frame)
+	view.closeButton = CreateFrame("Button", name .. "Close", frame)
 	view.closeButton:SetScript("OnClick", function() onClose() end)
 
 	-- The mouse wheel changes tab anywhere on screen while the list is open: override bindings click
 	-- these two hidden buttons (no frame of ours takes the wheel, so it always reaches the bindings).
-	view.wheelUp = CreateFrame("Button", "ConsumableWheelTabLeft", frame)
+	view.wheelUp = CreateFrame("Button", name .. "TabLeft", frame)
 	view.wheelUp:SetScript("OnClick", function() view:CycleTab(1) end)
-	view.wheelDown = CreateFrame("Button", "ConsumableWheelTabRight", frame)
+	view.wheelDown = CreateFrame("Button", name .. "TabRight", frame)
 	view.wheelDown:SetScript("OnClick", function() view:CycleTab(-1) end)
 
 	-- Gear: above the pick button, so it takes clicks in both modes.
@@ -143,7 +145,7 @@ function View:AddRow(entry, left, top, key)
 	self.used = self.used + 1
 	local row = self.rows[self.used]
 	if not row then
-		row = ns.ListRow.New(self.frame, "ConsumableWheelRow" .. self.used, self.handlers)
+		row = ns.ListRow.New(self.frame, self.name .. "Row" .. self.used, self.handlers)
 		self.rows[self.used] = row
 	end
 	row:SetEntry(entry, key)
@@ -258,7 +260,7 @@ end
 -- Escape closes.
 function View:BindKeys()
 	ClearOverrideBindings(self.frame)
-	if not self:IsShown() then return end
+	if not self:IsShown() or self.preview then return end
 	SetOverrideBindingClick(self.frame, true, "MOUSEWHEELUP", self.wheelUp:GetName(), "LeftButton")
 	SetOverrideBindingClick(self.frame, true, "MOUSEWHEELDOWN", self.wheelDown:GetName(), "LeftButton")
 	for i = 1, math.min(self.used, MAX_KEYS) do
@@ -287,10 +289,18 @@ function View:Show()
 	self:SetUpPick()
 	self.frame:Show()
 	self:Layout()
+	self:Place(ns.Options.Get("openAt") == "fixed")
+	self:SetClickable(true)
+	self:Animate(false)
+end
+
+-- Put the list at the fixed position (Options openX, openY), or under the cursor. Returns its
+-- top-left corner (UIParent units from the bottom-left).
+function View:Place(fixed)
 	local width, height = self.frame:GetWidth(), self.frame:GetHeight()
 	local screenW, screenH = UIParent:GetWidth(), UIParent:GetHeight()
 	local x, y, inset
-	if ns.Options.Get("openAt") == "fixed" then
+	if fixed then
 		x, y, inset = screenW / 2 + ns.Options.Get("openX"), screenH / 2 + ns.Options.Get("openY"), width / 2
 	else
 		local scale = UIParent:GetEffectiveScale()
@@ -300,8 +310,20 @@ function View:Show()
 	local left, top = ns.ListLayout.Place(x, y, width, height, self.anchorDepth * 2, inset, screenW, screenH)
 	self.frame:ClearAllPoints()
 	self.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
-	self:SetClickable(true)
-	self:Animate(false)
+	return left, top
+end
+
+-- Show as a still picture at the fixed position: no animation, no clicks, no keys (Edit Mode).
+-- Returns its top-left corner, as Place.
+function View:ShowPreview()
+	self.preview, self.tab, self.mode, self.press, self.closing = true, "all", "free", false, false
+	self:SetUpPick()
+	self.frame:SetAlpha(1)
+	self.frame:Show()
+	self:Layout()
+	local left, top = self:Place(true)
+	self:SetClickable(false)
+	return left, top
 end
 
 -- Fade out, then hide. Nothing takes clicks or keys while it fades.

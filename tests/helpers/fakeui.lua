@@ -97,6 +97,7 @@ function Region:GetCenter()
 	if self.center then return self.center[1], self.center[2] end
 	if self == UIParent then return self.width / 2, self.height / 2 end
 	local p = self.points[1]
+	if p and p.point == "CENTER" and p.relativePoint == "BOTTOMLEFT" then return p.x, p.y end
 	if p and p.point == "CENTER" then return UIParent.width / 2 + p.x, UIParent.height / 2 + p.y end
 end
 function Region:SetVertexColor(...) self.vertexColor = { ... } end

@@ -8,7 +8,9 @@ describe("EditModeAnchor", function()
 		FakeUI.Install()
 		callbacks = {}
 		EventRegistry = { RegisterCallback = function(_, event, fn) callbacks[event] = fn end }
-		ns = Addon.Load({ "core/Options.lua", "ui/Chrome.lua", "ui/EditModeAnchor.lua" })
+		ns = Addon.Load({ "core/Options.lua", "core/Groups.lua", "core/ListLayout.lua", "core/Tween.lua",
+			"ui/Chrome.lua", "ui/ListRow.lua", "ui/ListView.lua", "ui/EditModeAnchor.lua" })
+		ns.Player = { FullColor = function(_, normal) return normal end }
 		ns.Options.Init({ openAt = "fixed" })
 		ns.EditModeAnchor.Register()
 	end)
@@ -19,26 +21,41 @@ describe("EditModeAnchor", function()
 	end)
 
 	local function Box() return ns.EditModeAnchor.box end
+	local function Preview() return ns.EditModeAnchor.preview end
 
-	it("shows a movable box at the saved position while Edit Mode is open", function()
-		ns.Options.db.openX, ns.Options.db.openY = 40, -20
+	it("shows the list with the fixed samples under a movable box while Edit Mode is open", function()
 		callbacks["EditMode.Enter"]()
 		assert.is_true(Box():IsOwnShown())
 		assert.is_true(Box().movable)
-		local p = Box().points[1]
+		assert.is_true(Preview().frame:IsOwnShown())
+		assert.equals(6, Preview().used)
+		assert.equals("Dragonbreath Chili", Preview().rows[1].Name:GetText())
+		assert.equals(Preview().frame:GetWidth(), Box():GetWidth())
+		local p = Preview().frame.points[1]
 		assert.equals("CENTER", p.point)
-		assert.equals(40, p.x)
-		assert.equals(-20, p.y)
+		assert.is_true(p.relativeTo == Box())
 		callbacks["EditMode.Exit"]()
 		assert.is_false(Box():IsOwnShown())
+		assert.is_false(Preview().frame:IsOwnShown())
 	end)
 
-	it("saves where it is dropped, as an offset from the screen centre", function()
+	it("takes no clicks or keys, and does not touch the real list's frames", function()
 		callbacks["EditMode.Enter"]()
+		assert.is_false(Preview().rows[1]:IsMouseEnabled())
+		assert.is_false(Preview().tabs.all:IsMouseEnabled())
+		assert.same({}, FakeUI.bindings)
+		assert.equals("ConsumableWheelPreviewRow1", Preview().rows[1]:GetName())
+		assert.is_true(_G.ConsumableWheelPreviewRow1 == Preview().rows[1])
+	end)
+
+	it("saves how far the box was dragged", function()
+		ns.Options.db.openX, ns.Options.db.openY = 10, 0
+		callbacks["EditMode.Enter"]()
+		local x, y = Box():GetCenter()
 		FakeUI.Run(Box(), "OnDragStart")
-		Box().center = { 1920 / 2 - 250, 1080 / 2 + 120.4 }
+		Box().center = { x - 250, y + 120.4 }
 		FakeUI.Run(Box(), "OnDragStop")
-		assert.equals(-250, ns.Options.db.openX)
+		assert.equals(-240, ns.Options.db.openX)
 		assert.equals(120, ns.Options.db.openY)
 	end)
 
@@ -46,5 +63,6 @@ describe("EditModeAnchor", function()
 		ns.Options.db.openAt = "mouse"
 		callbacks["EditMode.Enter"]()
 		assert.is_false(Box():IsOwnShown())
+		assert.is_false(Preview().frame:IsOwnShown())
 	end)
 end)
