@@ -1,0 +1,50 @@
+local Addon = require("tests.helpers.addon")
+
+describe("Effect", function()
+	local Effect = Addon.Load({ "core/Effect.lua" }).Effect
+	local function Short(text) return Effect.Short(Effect.Parse(text)) end
+
+	it("summarizes health food", function()
+		assert.equals("61 HP", Short("Restores 61.2 health over 18 sec.  Must remain seated while eating."))
+	end)
+
+	it("summarizes drinks", function()
+		assert.equals("1345 MP", Short("Restores 1344.6 mana over 30 sec.  Must remain seated while drinking."))
+	end)
+
+	it("summarizes health and mana together", function()
+		assert.equals("2148 HP · 4410 MP", Short("Restores 2148 health and 4410 mana over 30 sec."))
+	end)
+
+	it("summarizes well fed buffs", function()
+		local text = "Restores 874.8 health over 27 sec.  Must remain seated while eating.  If you spend at least 10 seconds eating you will become well fed and gain 12 Stamina and Spirit for 15 min."
+		assert.equals("875 HP · +12 Sta/Spi", Short(text))
+	end)
+
+	it("summarizes a single stat buff", function()
+		assert.equals("+20 Str", Short("If you spend at least 10 seconds eating you will become well fed and gain 20 Strength for 15 min."))
+	end)
+
+	it("summarizes an experience bonus", function()
+		assert.equals("+10% XP", Short("Increases experience gained from killing monsters by 10% for 1 hour."))
+	end)
+
+	it("gives no summary for unknown text", function()
+		assert.is_nil(Short("Summons a friendly cat."))
+	end)
+
+	describe("Describe", function()
+		it("returns the full text when asked", function()
+			assert.equals("Restores 61.2 health over 18 sec.", Effect.Describe("Restores 61.2 health over 18 sec.", true))
+		end)
+
+		it("returns the summary by default", function()
+			assert.equals("61 HP", Effect.Describe("Restores 61.2 health over 18 sec.", false))
+		end)
+
+		it("returns nil for no text", function()
+			assert.is_nil(Effect.Describe(nil, true))
+			assert.is_nil(Effect.Describe("", false))
+		end)
+	end)
+end)

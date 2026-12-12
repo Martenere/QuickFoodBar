@@ -3,6 +3,8 @@
 	<Script file="core\Categories.lua"/>
 	<Script file="core\Inventory.lua"/>
 	<Script file="core\Wheel.lua"/>
+	<Script file="core\Effect.lua"/>
+	<Script file="core\Options.lua"/>
 	<Script file="adapters\Bags.lua"/>
 	<Script file="adapters\Player.lua"/>
 	<Script file="ui\Atlas.lua"/>
