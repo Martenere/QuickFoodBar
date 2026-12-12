@@ -7,8 +7,8 @@
 --
 -- Two selection modes (Options "selectMode"), read at each open:
 --   free   The lit row is the row under the mouse; click it to use it.
---   slide  The mouse stays visible, but the lit row follows how far it moved up or down since the
---          list opened (one row per SLIDE_STEP). A click anywhere uses the lit row: an invisible
+--   slide  The mouse is hidden (a blank cursor image), and the lit row follows how far it moved up
+--          or down since the list opened (one row per SLIDE_STEP). A click anywhere uses the lit row: an invisible
 --          secure button over the screen holds the lit row's item. Rows and tabs take no mouse; the
 --          wheel still changes tab, and the gear still takes clicks.
 --
@@ -28,6 +28,7 @@ local MAX_KEYS = 9
 local SLIDE_STEP = 20 -- mouse travel per row in slide mode
 local GEAR_SIZE = 14
 local GEAR_ICON = "Interface\\Icons\\INV_Misc_Gear_01"
+local BLANK_CURSOR = "Interface\\AddOns\\ConsumableWheel\\media\\blank" -- fully transparent
 
 local View = {}
 
@@ -247,6 +248,7 @@ function View:Hide()
 	if not self.frame:IsShown() or self.closing then return end
 	self.closing = true
 	self:SetClickable(false)
+	ResetCursor()
 	ClearOverrideBindings(self.frame)
 	self:Animate(true)
 end
@@ -255,6 +257,7 @@ end
 function View:HideNow()
 	self.anim, self.closing = nil, false
 	ClearOverrideBindings(self.frame)
+	ResetCursor()
 	self:Select(nil)
 	self.frame:Hide()
 end
@@ -290,7 +293,10 @@ function View:Step(t)
 end
 
 function View:OnUpdate()
-	if self.mode == "slide" and self:IsShown() then self:Slide() end
+	if self.mode == "slide" and self:IsShown() then
+		SetCursor(BLANK_CURSOR) -- every frame: the client puts its own cursor back on some changes
+		self:Slide()
+	end
 	if not self.anim then return end
 	local t = ns.Tween.Progress(self.anim.started, GetTime(), self.anim.duration)
 	self:Step(t)
