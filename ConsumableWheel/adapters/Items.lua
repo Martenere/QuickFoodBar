@@ -22,3 +22,24 @@ function Items.EffectText(itemID)
 		return C_Spell.GetSpellDescription(spellID)
 	end
 end
+
+-- Every tooltip line of the item, as text ("left | right" when a line has both sides). nil while
+-- the item's data is still loading (a load is requested). Secret text shows as "<secret>".
+function Items.TooltipLines(itemID)
+	local data = C_TooltipInfo and C_TooltipInfo.GetItemByID(itemID)
+	if not (data and data.lines and #data.lines > 0) then
+		C_Item.RequestLoadItemDataByID(itemID)
+		return nil
+	end
+	local function Text(t)
+		if t == nil then return nil end
+		if issecretvalue and issecretvalue(t) then return "<secret>" end
+		return t
+	end
+	local out = {}
+	for _, line in ipairs(data.lines) do
+		local left, right = Text(line.leftText) or "", Text(line.rightText)
+		out[#out + 1] = (right and right ~= "") and (left .. " | " .. right) or left
+	end
+	return out
+end

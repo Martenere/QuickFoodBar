@@ -46,15 +46,54 @@ for event, handler in pairs(handlers) do handlers[event] = Guarded(handler) end
 events:SetScript("OnEvent", function(_, event) handlers[event]() end)
 
 -- /cw dump: print class and subclass of every consumable in the bags.
+-- /cw export [itemID ...]: tooltip text of the food and drink in the bags, the spot-check items and
+-- any IDs given, in a copyable box. For checking the effect parser against the real client.
+local EXPORT_CHECK = { 4540, 159, 8766, 287964, 8952, 2680, 12217, 13724, 19696, 11951, 1401, 238638, 13810, 18269, 20062, 238641 }
+
+local function Export(msg)
+	local ids, seen = {}, {}
+	local function Add(id)
+		if id and not seen[id] then seen[id] = true; ids[#ids + 1] = id end
+	end
+	for id in msg:gmatch("%d+") do Add(tonumber(id)) end
+	for _, slot in ipairs(ns.Bags.Scan()) do
+		if ns.Categories.Matches(ns.Categories.FOOD, slot) then Add(slot.itemID) end
+	end
+	for _, id in ipairs(EXPORT_CHECK) do Add(id) end
+
+	local version, build, _, toc = GetBuildInfo()
+	local out, loading = { addonName .. " export. Client " .. tostring(version) .. " build " .. tostring(build) .. " interface " .. tostring(toc) }, 0
+	for _, id in ipairs(ids) do
+		out[#out + 1] = ""
+		out[#out + 1] = "== " .. id .. " =="
+		local lines = ns.Items.TooltipLines(id)
+		if not lines then
+			loading = loading + 1
+			out[#out + 1] = "(loading: run /cw export again)"
+		else
+			for _, line in ipairs(lines) do
+				out[#out + 1] = line
+				-- Show bytes outside ASCII (like non-breaking spaces) as \ddd, so they survive copying.
+				local escaped = line:gsub("[\128-\255]", function(c) return "\\" .. c:byte() end)
+				if escaped ~= line then out[#out + 1] = "  bytes: " .. escaped end
+			end
+		end
+	end
+	if loading > 0 then print(addonName .. ": " .. loading .. " items still loading; run /cw export again in a moment.") end
+	ns.ExportBox.Show(table.concat(out, "\n"))
+end
+
 SLASH_CONSUMABLEWHEEL1 = "/cw"
 SlashCmdList.CONSUMABLEWHEEL = function(msg)
-	if msg == "dump" then
+	if msg:match("^export") then
+		Export(msg:sub(7))
+	elseif msg == "dump" then
 		for _, slot in ipairs(ns.Bags.Scan()) do
 			if slot.classID == 0 then
 				print(addonName, slot.itemID, slot.name, "class", slot.classID, "subclass", slot.subClassID)
 			end
 		end
 	else
-		print(addonName .. ": set the key in Options > AddOns > " .. addonName .. " or Options > Keybindings. /cw dump lists consumables.")
+		print(addonName .. ": set the key in Options > AddOns > " .. addonName .. " or Options > Keybindings. /cw dump lists consumables. /cw export [itemIDs] shows tooltip texts to copy.")
 	end
 end

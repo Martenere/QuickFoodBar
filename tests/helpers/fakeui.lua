@@ -80,6 +80,13 @@ function Region:GetScript(name) return self.scripts and self.scripts[name] end
 function Region:RegisterEvent(event) self.events = self.events or {}; self.events[event] = true end
 function Region:UnregisterEvent(event) if self.events then self.events[event] = nil end end
 function Region:IsMouseOver() return self.mouseOver or false end
+-- Edit boxes and scroll frames
+function Region:SetMultiLine() end
+function Region:SetAutoFocus() end
+function Region:SetFontObject() end
+function Region:SetScrollChild(child) self.scrollChild = child end
+function Region:SetFocus() self.focused = true end
+function Region:HighlightText() self.highlighted = true end
 function Region:RegisterForClicks(...) self.clicks = { ... } end
 function Region:SetAttribute(k, v) self.attributes = self.attributes or {}; self.attributes[k] = v end
 function Region:GetAttribute(k) return self.attributes and self.attributes[k] end
@@ -137,6 +144,8 @@ function FakeUI.Install(world)
 	FakeUI.errors = {}
 	geterrorhandler = function() return function(err) table.insert(FakeUI.errors, err) end end
 	SlashCmdList = {}
+	UISpecialFrames = {}
+	GetBuildInfo = function() return "1.60.1", "12345", "Dec 1 2026", 16001 end
 	FakeUI.bindings = {}
 	SetOverrideBindingClick = function(_, _, key, name) FakeUI.bindings[key] = name end
 	ClearOverrideBindings = function() FakeUI.bindings = {} end
@@ -165,7 +174,7 @@ end
 
 function FakeUI.Uninstall()
 	CreateFrame, UIParent, CreateColor, GetCursorPosition, GetTime = nil, nil, nil, nil, nil
-	geterrorhandler, SlashCmdList = nil, nil
+	geterrorhandler, SlashCmdList, UISpecialFrames, GetBuildInfo = nil, nil, nil, nil
 	SetOverrideBindingClick, ClearOverrideBindings = nil, nil
 	print = _G.realprint or print
 end

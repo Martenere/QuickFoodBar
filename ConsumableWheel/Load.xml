@@ -15,6 +15,7 @@
 	<Script file="ui\ListRow.lua"/>
 	<Script file="ui\ListView.lua"/>
 	<Script file="ui\EditModeAnchor.lua"/>
+	<Script file="ui\ExportBox.lua"/>
 	<Script file="ui\SettingsPanel.lua"/>
 	<Script file="App.lua"/>
 	<Script file="Main.lua"/>

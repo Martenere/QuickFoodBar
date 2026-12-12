@@ -49,6 +49,21 @@ describe("Main wiring", function()
 		assert.is_false(List():IsShown())
 	end)
 
+	it("shows the bag food's tooltip text in a copyable box with /cw export", function()
+		C_TooltipInfo.GetItemByID = function(id)
+			if id == 1 then return { lines = { { leftText = "Bread" }, { leftText = "Use: Restores 73 health over 18 sec.\194\160 Must remain seated." } } } end
+			return { lines = {} }
+		end
+		C_Item.RequestLoadItemDataByID = function() end
+		SlashCmdList.CONSUMABLEWHEEL("export 42")
+		local text = ConsumableWheelExport.Edit:GetText()
+		assert.truthy(text:find("interface 16001", 1, true))
+		assert.truthy(text:find("== 42 ==\n(loading", 1, true))
+		assert.truthy(text:find("== 1 ==\nBread\nUse: Restores 73 health", 1, true))
+		assert.truthy(text:find("bytes: Use: Restores 73 health over 18 sec.\\194\\160 Must", 1, true))
+		assert.is_true(ConsumableWheelExport.Edit.highlighted)
+	end)
+
 	it("creates the saved options on login", function()
 		FakeUI.Fire("PLAYER_LOGIN")
 		assert.same({ fullEffectText = false, keyMode = "hold", openAt = "mouse", openX = 0, openY = 0, selectMode = "free", slideStep = 32 }, ConsumableWheelDB)

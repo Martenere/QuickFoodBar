@@ -10,6 +10,17 @@ describe("Items.EffectText", function()
 		FakeWoW.Uninstall()
 	end)
 
+	it("lists every tooltip line, and nil while the item loads", function()
+		FakeWoW.Install({ items = { [1] = FakeWoW.BREAD } })
+		assert.same({ "Bread", "Use: " .. FakeWoW.BREAD.effect }, Items.TooltipLines(1))
+		local requested
+		C_TooltipInfo.GetItemByID = function() return { lines = {} } end
+		C_Item.RequestLoadItemDataByID = function(id) requested = id end
+		assert.is_nil(Items.TooltipLines(1))
+		assert.equals(1, requested)
+		FakeWoW.Uninstall()
+	end)
+
 	it("returns nil for an item without a Use: line", function()
 		FakeWoW.Install({ items = { [1] = FakeWoW.POTION } })
 		assert.is_nil(Items.EffectText(1))
