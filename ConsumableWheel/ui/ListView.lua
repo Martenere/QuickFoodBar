@@ -6,6 +6,8 @@
 -- Open and render only out of combat (rows are secure buttons, see ListRow).
 --
 -- Read at each open:
+-- Open at (Options "openAt"): "mouse" puts the first row's icon under the cursor; "center" puts the
+-- first row in the middle of the screen.
 -- Key behaviour (Options "keyMode"; App opens and closes the list):
 --   hold   The list shows while the key is held.
 --   press  The list stays open. A right-click anywhere, Escape or the key again closes it without
@@ -273,7 +275,7 @@ function View:SetUpPick()
 	pick:SetAttribute("type1", slide and "item" or nil)
 end
 
--- Open on All with the first row under the cursor. Does nothing while already open.
+-- Open on All, placed by Options "openAt". Does nothing while already open.
 function View:Show()
 	if self:IsShown() then return end
 	self.tab = "all"
@@ -284,10 +286,17 @@ function View:Show()
 	self:SetUpPick()
 	self.frame:Show()
 	self:Layout()
-	local scale = UIParent:GetEffectiveScale()
-	local x, y = GetCursorPosition()
-	local left, top = ns.ListLayout.Place(x / scale, y / scale, self.frame:GetWidth(), self.frame:GetHeight(),
-		self.anchorDepth * 2, self.anchorLeft + CURSOR_INSET, UIParent:GetWidth(), UIParent:GetHeight())
+	local width, height = self.frame:GetWidth(), self.frame:GetHeight()
+	local screenW, screenH = UIParent:GetWidth(), UIParent:GetHeight()
+	local x, y, inset
+	if ns.Options.Get("openAt") == "center" then
+		x, y, inset = screenW / 2, screenH / 2, width / 2
+	else
+		local scale = UIParent:GetEffectiveScale()
+		x, y = GetCursorPosition()
+		x, y, inset = x / scale, y / scale, self.anchorLeft + CURSOR_INSET
+	end
+	local left, top = ns.ListLayout.Place(x, y, width, height, self.anchorDepth * 2, inset, screenW, screenH)
 	self.frame:ClearAllPoints()
 	self.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
 	self:SetClickable(true)

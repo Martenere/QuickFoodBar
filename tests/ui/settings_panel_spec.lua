@@ -140,6 +140,15 @@ describe("SettingsPanel.Register", function()
 		Uninstall()
 	end)
 
+	it("adds an Open at dropdown: Mouse or Screen center, Mouse by default", function()
+		local panel = InstallSettings()
+		SettingsPanel.Register(db)
+		local row = RowFor(panel, "openAt")
+		assert.equals("mouse", row.setting.default)
+		assert.same({ { value = "mouse", label = "Mouse" }, { value = "center", label = "Screen center" } }, row.options())
+		Uninstall()
+	end)
+
 	it("enables Slide distance only while Selection is Slide select", function()
 		local panel = InstallSettings()
 		local saved = { fullEffectText = false, selectMode = "free", slideStep = 32 }

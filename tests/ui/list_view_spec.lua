@@ -56,6 +56,14 @@ describe("ListView", function()
 		assert.truthy(view.rows[1].top > 0)
 	end)
 
+	it("opens in the middle of the screen with Open at: Screen center", function()
+		ns.Options.db.openAt = "center"
+		view:Show()
+		local p = view.frame.points[1]
+		assert.equals(1920 / 2, p.x + view.frame:GetWidth() / 2)
+		assert.equals(1080 / 2, p.y - view.rows[1].top - view.rows[1]:GetHeight() / 2)
+	end)
+
 	describe("tabs", function()
 		it("filter on click", function()
 			view:Show()

@@ -7,6 +7,7 @@ ns.Options = Options
 Options.DEFAULTS = {
 	fullEffectText = false, -- false: short summary under the item name; true: the whole effect text
 	keyMode = "hold", -- "hold": the list shows while the key is held; "press": a press opens or closes it
+	openAt = "mouse", -- "mouse": first row under the cursor; "center": first row in the middle of the screen
 	selectMode = "free", -- "free": the lit row is the row under the mouse; "slide": see ListView
 	slideStep = 32, -- slide mode: mouse travel (UI units) to move the lit row by one
 }
