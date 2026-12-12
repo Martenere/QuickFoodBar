@@ -11,9 +11,12 @@
 	<Script file="adapters\Bags.lua"/>
 	<Script file="adapters\Player.lua"/>
 	<Script file="adapters\Items.lua"/>
-	<Script file="ui\Theme.lua"/>
 	<Script file="ui\Chrome.lua"/>
-	<Script file="ui\ListRow.lua"/>
+	<Script file="ui\RowButton.lua"/>
+	<Script file="ui\skins\Skins.lua"/>
+	<Script file="ui\skins\Neutral.lua"/>
+	<Script file="ui\skins\Blizzlike.lua"/>
+	<Script file="ui\skins\Hypermodern.lua"/>
 	<Script file="ui\ListView.lua"/>
 	<Script file="ui\EditModeAnchor.lua"/>
 	<Script file="ui\ExportBox.lua"/>

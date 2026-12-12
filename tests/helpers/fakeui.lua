@@ -96,6 +96,10 @@ function Region:SetFrameLevel(level) self.level = level end
 function Region:GetFrameLevel() return self.level or 1 end
 function Region:SetDesaturated(d) self.desaturated = d end
 function Region:SetBlendMode(mode) self.blend = mode end
+function Region:SetMask(mask) self.mask = mask end
+function Region:SetBackdrop(b) self.backdrop = b end
+function Region:SetBackdropColor(...) self.backdropColor = { ... } end
+function Region:SetBackdropBorderColor(...) self.backdropBorderColor = { ... } end
 function Region:SetAtlas(atlas) self.atlas = atlas end
 function Region:SetMovable(m) self.movable = m end
 function Region:SetClampedToScreen(c) self.clamped = c end

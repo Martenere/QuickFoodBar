@@ -1,11 +1,8 @@
--- Small non-secure parts around the rows: 1 px borders, rounded rects and filter tabs. Colours come
--- from the active theme (see Theme).
+-- Drawing helpers for skins: 1 px borders, rounded rects and a box tab. No colours of its own.
 local _, ns = ...
 
 local Chrome = {}
 ns.Chrome = Chrome
-
-Chrome.TAB_HEIGHT = 20
 
 -- Four 1 px edge textures. Returns them; recolour with Chrome.SetBorder.
 function Chrome.Border(frame, color)
@@ -59,60 +56,46 @@ function Chrome.SetColor(textures, color)
 	for _, t in ipairs(textures) do t:SetColorTexture(color[1], color[2], color[3], 1) end
 end
 
-local Tab = {}
+local BoxTab = {}
 
--- Filter tab: "All 6". Box style (border gold when active) or underline style, by theme. Sizes
--- itself to its text. onHover (optional): called when the mouse enters.
-function Chrome.Tab(parent, onClick, onHover, theme)
+-- Filter tab in a box: "All 6". palette = { bottom, top (fill gradient, with alpha), edgeOn,
+-- edgeOff, edgeHover, textOn, textOff, height (optional, default 20) }. Sizes itself to its text.
+-- onHover (optional): called when the mouse enters. Used by skins.
+function Chrome.BoxTab(parent, onClick, onHover, palette)
 	local b = CreateFrame("Button", nil, parent)
+	b.palette = palette
 	b.Bg = b:CreateTexture(nil, "BACKGROUND")
 	b.Bg:SetAllPoints()
 	b.Bg:SetColorTexture(1, 1, 1, 1)
-	b.Edges = Chrome.Border(b, { 0, 0, 0, 0 })
-	b.Line = b:CreateTexture(nil, "ARTWORK") -- underline style
-	b.Line:SetPoint("BOTTOMLEFT", 4, 0)
-	b.Line:SetPoint("BOTTOMRIGHT", -4, 0)
-	b.Line:SetHeight(2)
+	local lo, hi = palette.bottom, palette.top
+	b.Bg:SetGradient("VERTICAL", CreateColor(lo[1], lo[2], lo[3], lo[4]), CreateColor(hi[1], hi[2], hi[3], hi[4]))
+	b.Edges = Chrome.Border(b, palette.edgeOff)
 	b.Label = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	b.Label:SetPoint("LEFT", 8, 0)
 	b.Count = b:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	b.Count:SetPoint("LEFT", b.Label, "RIGHT", 4, 0)
 	b:SetScript("OnClick", function(self) onClick(self) end)
 	b:SetScript("OnEnter", function(self)
-		if self.onHover then self.onHover(self) end
-		if not self.active then self:ShowState(true) end
+		if onHover then onHover(self) end
+		self:ShowState(true)
 	end)
 	b:SetScript("OnLeave", function(self) self:ShowState(false) end)
-	b.onHover = onHover
-	b.Label:SetPoint("LEFT", 8, 0)
-	b.Count:SetPoint("LEFT", b.Label, "RIGHT", 4, 0)
-	for k, v in pairs(Tab) do b[k] = v end
-	b:ApplyTheme(theme or ns.Theme.Get())
+	for k, v in pairs(BoxTab) do b[k] = v end
 	return b
 end
 
-function Tab:ApplyTheme(theme)
-	local t = theme.tab
-	self.theme = t
-	self.Bg:SetGradient("VERTICAL", CreateColor(t.bottom[1], t.bottom[2], t.bottom[3], t.bottom[4]),
-		CreateColor(t.top[1], t.top[2], t.top[3], t.top[4]))
-	self:ShowState(false)
-end
-
--- Border, underline and text colour for the active / hovered / idle state.
-function Tab:ShowState(hover)
-	local t, active = self.theme, self.active
-	Chrome.SetBorder(self.Edges, active and t.edgeOn or hover and t.edgeHover or t.edgeOff)
-	local line = t.underline and (active and t.lineOn or hover and t.lineHover)
-	self.Line:SetShown(line and true or false)
-	if line then self.Line:SetColorTexture(line[1], line[2], line[3], 1) end
-	local text = active and t.textOn or t.textOff
+function BoxTab:ShowState(hover)
+	local p = self.palette
+	Chrome.SetBorder(self.Edges, self.active and p.edgeOn or hover and p.edgeHover or p.edgeOff)
+	local text = self.active and p.textOn or p.textOff
 	self.Label:SetTextColor(text[1], text[2], text[3])
 end
 
-function Tab:Set(label, count, active)
+function BoxTab:Set(label, count, active)
 	self.Label:SetText(label)
 	self.Count:SetText(count and tostring(count) or "")
 	self.active = active
 	self:ShowState(false)
 	local countWidth = count and (self.Count:GetUnboundedStringWidth() + 4) or 0
-	self:SetSize(16 + self.Label:GetUnboundedStringWidth() + countWidth, Chrome.TAB_HEIGHT)
+	self:SetSize(16 + self.Label:GetUnboundedStringWidth() + countWidth, self.palette.height or 20)
 end

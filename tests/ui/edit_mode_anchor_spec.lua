@@ -9,7 +9,7 @@ describe("EditModeAnchor", function()
 		callbacks = {}
 		EventRegistry = { RegisterCallback = function(_, event, fn) callbacks[event] = fn end }
 		ns = Addon.Load({ "core/Options.lua", "core/Groups.lua", "core/ListLayout.lua", "core/Tween.lua",
-			"ui/Theme.lua", "ui/Chrome.lua", "ui/ListRow.lua", "ui/ListView.lua", "ui/EditModeAnchor.lua" })
+			"ui/Chrome.lua", "ui/RowButton.lua", "ui/skins/Skins.lua", "ui/skins/Neutral.lua", "ui/skins/Blizzlike.lua", "ui/skins/Hypermodern.lua", "ui/ListView.lua", "ui/EditModeAnchor.lua" })
 		ns.Player = { FullColor = function(_, normal) return normal end }
 		ns.Options.Init({ openAt = "fixed" })
 		ns.EditModeAnchor.Register()
@@ -44,8 +44,8 @@ describe("EditModeAnchor", function()
 		assert.is_false(Preview().rows[1]:IsMouseEnabled())
 		assert.is_false(Preview().tabs.all:IsMouseEnabled())
 		assert.same({}, FakeUI.bindings)
-		assert.equals("ConsumableWheelPreviewRow1", Preview().rows[1]:GetName())
-		assert.is_true(_G.ConsumableWheelPreviewRow1 == Preview().rows[1])
+		assert.equals("ConsumableWheelPreviewNeutralRow1", Preview().rows[1]:GetName())
+		assert.is_true(_G.ConsumableWheelPreviewNeutralRow1 == Preview().rows[1])
 	end)
 
 	it("saves how far the box was dragged", function()

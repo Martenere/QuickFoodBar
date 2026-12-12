@@ -1,9 +1,14 @@
 -- List of entries that opens with its first row under the cursor: the strongest item is the quickest
 -- pick, and the rest follow below. All / Food / Drink tabs sit above the rows and filter on hover
 -- (or click); the mouse wheel changes tab anywhere while the list is open. Every open starts on All.
--- Keys 1-9 use a row while the list is open; each row shows its key on a cap to its left. A gear at
--- the end of the tab line opens the settings (lights gold on hover). Fades and unfolds in and out.
--- Open and render only out of combat (rows are secure buttons, see ListRow).
+-- Keys 1-9 use a row while the list is open; each row shows its key. A gear at the end of the tab
+-- line opens the settings (lights up on hover). Open and render only out of combat (rows are secure
+-- buttons, see RowButton).
+--
+-- The look comes from the skin (Options "style", see skins/Skins.lua): rows, tabs, the optional
+-- panel, all sizes and the open animation. The view only uses the skin contract. Each skin gets its
+-- own rows and tabs (secure frames cannot be destroyed), made on first use; a style change shows at
+-- the next open.
 --
 -- Read at each open:
 -- Where to open (Options "openAt"): "mouse" puts the first row's icon under the cursor; "fixed"
@@ -30,14 +35,8 @@ local _, ns = ...
 local ListView = {}
 ns.ListView = ListView
 
-local GAP = 2 -- between rows
-local CURSOR_INSET = 18 -- the cursor opens this far from the first row's left edge, over the icon
-local WIDTH = 250 -- row width
-local TAB_GAP = 2
 local INTRO, OUTRO = 0.2, 0.13 -- seconds
-local FOLD = 0.25 -- rows start this share closer to the top and unfold down
 local MAX_KEYS = 9
-local GEAR_SIZE = 16
 -- Blizzard's interface gear (as on its own settings buttons); the first atlas this client has wins.
 local GEAR_ATLASES = { "QuestLog-icon-setting", "GM-icon-settings" }
 local GEAR_FALLBACK = "Interface\\Icons\\INV_Misc_Gear_01" -- item art; only if no atlas exists
@@ -54,7 +53,7 @@ function ListView.New(onClose, onSettings, name)
 	frame:EnableMouse(false)
 	frame:Hide()
 
-	local view = { frame = frame, name = name, rows = {}, used = 0, placed = {}, tab = "all" }
+	local view = { frame = frame, name = name, rows = {}, tabs = {}, parts = {}, used = 0, placed = {}, tab = "all" }
 	for k, v in pairs(View) do view[k] = v end
 
 	view.handlers = {
@@ -65,12 +64,6 @@ function ListView.New(onClose, onSettings, name)
 			if not view.closing and view.selected == row then view:Select(nil) end
 		end,
 	}
-
-	view.tabs = {}
-	for _, tab in ipairs(ns.Groups.TABS) do
-		local function choose() view:SetTab(tab.key) end
-		view.tabs[tab.key] = ns.Chrome.Tab(frame, choose, choose)
-	end
 
 	view.empty = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 
@@ -98,14 +91,13 @@ function ListView.New(onClose, onSettings, name)
 
 	-- Gear: above the pick button, so it takes clicks in both modes.
 	local gear = CreateFrame("Button", nil, frame)
-	gear:SetSize(GEAR_SIZE, GEAR_SIZE)
 	gear:SetFrameLevel(view.baseLevel + 25)
 	gear.Icon = gear:CreateTexture(nil, "ARTWORK")
 	gear.Icon:SetAllPoints()
 	ListView.SetGearArt(gear.Icon)
 	-- Hover: gold, to show it is clickable. Pressed: sink 1 px, like Blizzard buttons.
 	local function Tint(self, hover)
-		local c = hover and view.theme.gear.hover or view.theme.gear.idle
+		local c = hover and view.skin.gear.hover or view.skin.gear.idle
 		self.Icon:SetVertexColor(c[1], c[2], c[3])
 	end
 	gear:SetScript("OnEnter", function(self) Tint(self, true) end)
@@ -122,17 +114,33 @@ function ListView.New(onClose, onSettings, name)
 	frame:SetScript("OnEvent", function(_, event) if event == "GLOBAL_MOUSE_DOWN" then view:OnMouseDownAnywhere() end end)
 
 	frame:SetScript("OnUpdate", function() view:OnUpdate() end)
-	view:ApplyTheme(ns.Theme.Get(ns.Options.Get("style")))
+	view:UseSkin(ns.Skins.Get(ns.Options.Get("style")))
 	return view
 end
 
--- Switch every part to `theme` (see Theme). Read at each open, so a change in the settings shows
--- the next time the list opens.
-function View:ApplyTheme(theme)
-	if theme == self.theme then return end
-	self.theme = theme
-	for _, row in ipairs(self.rows) do row:ApplyTheme(theme) end
-	for _, b in pairs(self.tabs) do b:ApplyTheme(theme) end
+-- Switch to `skin`: hide the old skin's parts, and make this skin's tabs and panel on first use.
+function View:UseSkin(skin)
+	if skin == self.skin then return end
+	local old = self.skin and self.parts[self.skin.key]
+	if old then
+		for _, row in ipairs(old.rows) do row:Hide() end
+		for _, b in pairs(old.tabs) do b:Hide() end
+		if old.panel then old.panel:Hide() end
+	end
+	self.skin = skin
+	local parts = self.parts[skin.key]
+	if not parts then
+		parts = { rows = {}, tabs = {} }
+		for _, tab in ipairs(ns.Groups.TABS) do
+			local function choose() self:SetTab(tab.key) end
+			parts.tabs[tab.key] = skin.NewTab(self.frame, choose, choose)
+		end
+		parts.panel = skin.NewPanel and skin.NewPanel(self.frame) or nil
+		self.parts[skin.key] = parts
+	end
+	self.rows, self.tabs, self.panel = parts.rows, parts.tabs, parts.panel
+	local size = skin.metrics.gearSize
+	self.gear:SetSize(size, size)
 	self.gear:Tint(false)
 end
 
@@ -164,34 +172,35 @@ function View:AddRow(entry, left, top, key)
 	self.used = self.used + 1
 	local row = self.rows[self.used]
 	if not row then
-		row = ns.ListRow.New(self.frame, self.name .. "Row" .. self.used, self.handlers, self.theme)
+		row = self.skin.NewRow(self.frame, self.name .. self.skin.label .. "Row" .. self.used, self.handlers)
 		self.rows[self.used] = row
 	end
 	row:SetEntry(entry, key)
 	row:SetRightClickCloses(self.press)
-	-- The gap below a row, and its key cap, belong to it: no click falls through to the world.
-	row:SetHitRectInsets(key and -ns.ListRow.KEY_SPACE or 0, 0, 0, -GAP)
-	row.height = row:Fit(WIDTH)
+	-- The gap below a row, and a key cap outside it, belong to it: no click falls through to the world.
+	local m = self.skin.metrics
+	row:SetHitRectInsets(key and m.keyOutside and -m.keySpace or 0, 0, 0, -m.rowGap)
+	row.height = row:Fit(m.rowWidth)
 	row:SetSelected(false)
 	row:EnableMouse(self:PointerTakesMouse())
 	self:Put(row, left, top)
 	return row
 end
 
--- Tabs in a line from `left`; returns the depth below them.
+-- Tabs in a line from `left`, the gear above the rows' right edge; returns the depth below them.
 function View:AddTabs(top, left)
+	local m = self.skin.metrics
 	local counts = ns.Groups.Counts(self.entries or {})
 	local x = left
 	for _, tab in ipairs(ns.Groups.TABS) do
 		local b = self.tabs[tab.key]
 		b:Set(tab.label, counts[tab.key], self.tab == tab.key)
-		self:Put(b, x, top)
-		x = x + b:GetWidth() + TAB_GAP
+		self:Put(b, x, top + (m.tabHeight - b:GetHeight()) / 2)
+		x = x + b:GetWidth() + m.tabGap
 	end
-	-- Gear above the rows' right edge.
 	self.gear:EnableMouse(not self.closing)
-	self:Put(self.gear, left + WIDTH - GEAR_SIZE - 2, top + (ns.Chrome.TAB_HEIGHT - GEAR_SIZE) / 2)
-	return top + ns.Chrome.TAB_HEIGHT + 3
+	self:Put(self.gear, left + m.rowWidth - m.gearSize - 2, top + (m.tabHeight - m.gearSize) / 2)
+	return top + m.tabHeight + m.tabsGap
 end
 
 -- Rows and tabs take the mouse only in free mode, and not while the list fades out.
@@ -205,23 +214,29 @@ function View:Layout()
 	self.empty:Hide()
 
 	local entries = self.entries or {}
-	-- Room on the left for the key caps.
-	local left = ns.ListRow.KEY_SPACE
-	local depth = self:AddTabs(0, left)
+	local m = self.skin.metrics
+	local label = self.category and self.category.label or "items"
+	if self.panel then
+		self.panel:SetTitle(label)
+		self.panel:Show()
+	end
+	-- Room on the left for key caps outside the rows; the title line above the tabs.
+	local left = m.inset + (m.keyOutside and m.keySpace or 0)
+	local depth = self:AddTabs(m.inset + m.titleHeight, left)
 	local first
 	for i, entry in ipairs(ns.Groups.Filter(entries, self.tab)) do
 		local row = self:AddRow(entry, left, depth, i <= MAX_KEYS and tostring(i) or nil)
 		first = first or row
-		depth = depth + row.height + GAP
+		depth = depth + row.height + m.rowGap
 	end
 	if not first then
-		self.empty:SetText(#entries == 0 and "No " .. (self.category and self.category.label or "items") or "Nothing here")
+		self.empty:SetText(#entries == 0 and "No " .. label or "Nothing here")
 		self:Put(self.empty, left + 4, depth + 4)
 		depth = depth + 24
 	end
 	for i = self.used + 1, #self.rows do self.rows[i]:Hide() end
 
-	self.frame:SetSize(left + WIDTH, depth)
+	self.frame:SetSize(left + m.rowWidth + m.inset, depth + m.inset)
 	-- The cursor goes over the first row's icon, at its middle.
 	self.anchorLeft = left
 	self.anchorDepth = first and (first.top + first:GetHeight() / 2) or depth / 2
@@ -249,12 +264,13 @@ function View:Slide()
 	self:Select(self.rows[math.max(1, math.min(self.used, 1 + steps))])
 end
 
--- k: 0..1, how far the list has unfolded from the top.
+-- k: 0..1, how far the open animation has come (the skin's fold and slide).
 function View:PlaceAll(k)
-	local scale = 1 - FOLD * (1 - k)
+	local m = self.skin.metrics
+	local scale, dx = 1 - m.fold * (1 - k), m.slideX * (1 - k)
 	for _, region in ipairs(self.placed) do
 		region:ClearAllPoints()
-		region:SetPoint("TOPLEFT", self.frame, "TOPLEFT", region.left, -region.top * scale)
+		region:SetPoint("TOPLEFT", self.frame, "TOPLEFT", region.left + dx, -region.top * scale)
 	end
 end
 
@@ -302,7 +318,7 @@ end
 function View:Show()
 	if self:IsShown() then return end
 	self.tab = "all"
-	self:ApplyTheme(ns.Theme.Get(ns.Options.Get("style")))
+	self:UseSkin(ns.Skins.Get(ns.Options.Get("style")))
 	self.mode = ns.Options.Get("selectMode")
 	self.slideStep = ns.Options.Get("slideStep")
 	self.press = ns.Options.Get("keyMode") == "press"
@@ -326,7 +342,7 @@ function View:Place(fixed)
 	else
 		local scale = UIParent:GetEffectiveScale()
 		x, y = GetCursorPosition()
-		x, y, inset = x / scale, y / scale, self.anchorLeft + CURSOR_INSET
+		x, y, inset = x / scale, y / scale, self.anchorLeft + self.skin.metrics.cursorInset
 	end
 	local left, top = ns.ListLayout.Place(x, y, width, height, self.anchorDepth * 2, inset, screenW, screenH)
 	self.frame:ClearAllPoints()
@@ -338,7 +354,7 @@ end
 -- Returns its top-left corner, as Place.
 function View:ShowPreview()
 	self.preview, self.tab, self.mode, self.press, self.closing = true, "all", "free", false, false
-	self:ApplyTheme(ns.Theme.Get(ns.Options.Get("style")))
+	self:UseSkin(ns.Skins.Get(ns.Options.Get("style")))
 	self:SetUpPick()
 	self.frame:SetAlpha(1)
 	self.frame:Show()

@@ -13,9 +13,9 @@ SettingsPanel.BINDING = "CONSUMABLEWHEEL_OPEN"
 SettingsPanel.SLIDE_STEP_MIN, SettingsPanel.SLIDE_STEP_MAX, SettingsPanel.SLIDE_STEP_STEP = 10, 80, 2
 
 SettingsPanel.STYLES = {
-	{ value = "blizzlike", label = "Blizzlike", tooltip = "Like Blizzard's own panels: black, silver rims, a blue highlight." },
-	{ value = "neutral", label = "Neutral", tooltip = "Dark warm brown with Blizzard gold." },
-	{ value = "hypermodern", label = "Hypermodern", tooltip = "Flat and dark with one cyan accent and underlined tabs." },
+	{ value = "blizzlike", label = "Blizzlike", tooltip = "One Blizzard panel with a title, item slot icons, action bar hotkeys and the quest log highlight." },
+	{ value = "neutral", label = "Neutral", tooltip = "Separate dark brown rows with Blizzard gold and key caps beside them." },
+	{ value = "hypermodern", label = "Hypermodern", tooltip = "Floating slim rows with round icons, effect chips and a cyan tab control." },
 }
 
 SettingsPanel.KEY_MODES = {
@@ -67,7 +67,7 @@ function SettingsPanel.Register(db)
 
 	if Settings.CreateDropdown then
 		Dropdown("ConsumableWheel_Style", "style", "Style", SettingsPanel.STYLES,
-			"Blizzlike: like Blizzard's own panels.\n\nNeutral: dark warm brown with gold.\n\nHypermodern: flat and dark with a cyan accent.")
+			"Blizzlike: one Blizzard panel, like the game's own windows.\n\nNeutral: separate dark brown rows with gold.\n\nHypermodern: floating slim rows with effect chips and a cyan accent.\n\nShows the next time the list opens.")
 	end
 
 	local fullText = Settings.RegisterAddOnSetting(category, "ConsumableWheel_FullEffectText", "fullEffectText", db,

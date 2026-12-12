@@ -1,0 +1,229 @@
+-- Hypermodern skin: no panel; slim floating rows with rounded corners, round icons, white names and
+-- the effect as small rounded chips ("72 HP", "+1 Sta", "+5% XP") on the right. A long effect text
+-- (no short parts) wraps under the name instead. The hotkey is a faint number at the far right. One
+-- cyan accent; a segmented tab control. Slides in from the left.
+local _, ns = ...
+
+local CYAN = { 0.3, 0.8, 1 }
+local ICON, PAD, GAP = 24, 5, 8
+local KEY_WIDTH = 14
+local RADIUS = 3
+local BG, BG_LIT = { 0.05, 0.05, 0.06 }, { 0.07, 0.12, 0.15 } -- opaque: see Chrome.RoundRect
+local KEY_TEXT = { 0.45, 0.45, 0.5 }
+local ICON_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask" -- round
+local CHIP_HEIGHT, CHIP_PAD, CHIP_GAP, CHIP_MAX_CHARS = 16, 5, 4, 22
+local CHIP_BG = { health = { 0.16, 0.16, 0.18 }, mana = { 0.10, 0.17, 0.27 }, bonus = { 0.08, 0.2, 0.12 } }
+local CHIP_BONUS_TEXT = CreateColor(0.45, 1, 0.55)
+local SEPARATOR = " · " -- between the parts of a short effect text
+
+local SEGMENT = { fill = { 0.09, 0.09, 0.11 }, hover = { 0.15, 0.15, 0.18 }, on = CYAN,
+	text = { 0.6, 0.6, 0.65 }, textOn = { 0.03, 0.06, 0.09 } }
+
+-- The parts of a short effect text, or nil when it is not short (then it shows as wrapped text).
+local function Chips(detail)
+	if not detail or detail == "" then return nil end
+	local parts, start = {}, 1
+	while true do
+		local i, j = detail:find(SEPARATOR, start, true)
+		local part = detail:sub(start, (i or 0) - 1)
+		if #part == 0 or #part > CHIP_MAX_CHARS then return nil end
+		parts[#parts + 1] = part
+		if not i then break end
+		start = j + 1
+	end
+	return parts
+end
+
+local function ChipKind(part)
+	if part:find(" HP", 1, true) then return "health" end
+	if part:find(" MP", 1, true) then return "mana" end
+	return "bonus"
+end
+
+local Row = {}
+
+local function NewRow(parent, name, handlers)
+	local row = ns.RowButton.New(parent, name, handlers)
+	row.Bg = ns.Chrome.RoundRect(row, RADIUS, 0, 0, BG)
+
+	row.Accent = row:CreateTexture(nil, "ARTWORK")
+	row.Accent:SetPoint("TOPLEFT", 0, -RADIUS)
+	row.Accent:SetPoint("BOTTOMLEFT", 0, RADIUS)
+	row.Accent:SetWidth(3)
+	row.Accent:SetColorTexture(CYAN[1], CYAN[2], CYAN[3], 1)
+
+	row.Icon = row:CreateTexture(nil, "ARTWORK")
+	row.Icon:SetSize(ICON, ICON)
+	row.Icon:SetPoint("TOPLEFT", PAD + 3, -PAD)
+	if row.Icon.SetMask then row.Icon:SetMask(ICON_MASK) end
+
+	row.Count = row:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+	row.Count:SetPoint("BOTTOMRIGHT", row.Icon, "BOTTOMRIGHT", 2, -2)
+
+	row.Key = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	row.Key:SetPoint("RIGHT", -6, 0)
+	row.Key:SetJustifyH("RIGHT")
+
+	row.Name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	row.Name:SetJustifyH("LEFT")
+	row.Name:SetWordWrap(false)
+	row.Name:SetMaxLines(1)
+
+	row.Detail = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	row.Detail:SetJustifyH("LEFT")
+	row.Detail:SetWordWrap(true)
+	row.Detail:SetMaxLines(0)
+
+	row.chips = {}
+	for k, v in pairs(Row) do row[k] = v end
+	row:SetSelected(false)
+	return row
+end
+
+function Row:Chip(i)
+	local chip = self.chips[i]
+	if not chip then
+		chip = CreateFrame("Frame", nil, self)
+		chip.Bg = ns.Chrome.RoundRect(chip, RADIUS, 0, 0, CHIP_BG.health)
+		chip.Text = chip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		chip.Text:SetPoint("CENTER")
+		self.chips[i] = chip
+	end
+	return chip
+end
+
+function Row:Paint(entry, key)
+	self.Icon:SetTexture(entry.icon or ns.RowButton.UNKNOWN_ICON)
+	self.Count:SetText(entry.count > 1 and entry.count or "")
+	self.Key:SetText(key or "")
+	self.Name:SetText(entry.name or "")
+	self.Name:SetTextColor(ns.RowButton.NameColor({ 1, 1, 1 }, entry.quality))
+	self.parts = Chips(entry.detail)
+	for _, chip in ipairs(self.chips) do chip:Hide() end
+	self.Detail:Hide()
+	if self.parts then
+		for i, part in ipairs(self.parts) do
+			local chip, kind = self:Chip(i), ChipKind(part)
+			chip.Text:SetText(part)
+			ns.Chrome.SetColor(chip.Bg, CHIP_BG[kind])
+			-- Health and mana chips grey out when that resource is full (the colour can be secret).
+			local color = kind == "bonus" and CHIP_BONUS_TEXT
+				or ns.Player.FullColor(kind, ns.RowButton.WHITE, ns.RowButton.GREY)
+			chip.Text:SetTextColor(color:GetRGB())
+			chip:SetSize(chip.Text:GetUnboundedStringWidth() + CHIP_PAD * 2, CHIP_HEIGHT)
+			chip:Show()
+		end
+	else
+		self.Detail:SetTextColor(ns.RowButton.DetailColor(entry):GetRGB())
+		self.detailText = entry.detail or ""
+		self.Detail:Show()
+	end
+end
+
+-- One line when the name and chips fit side by side; else the chips (or the wrapped text) go under
+-- the name.
+function Row:Fit(width)
+	local left = PAD + 3 + ICON + GAP
+	local avail = width - left - KEY_WIDTH - PAD
+	local chipsWidth = 0
+	if self.parts then
+		for i = 1, #self.parts do chipsWidth = chipsWidth + self.chips[i]:GetWidth() + (i > 1 and CHIP_GAP or 0) end
+	end
+	local nameWidth = self.Name:GetUnboundedStringWidth()
+	local minHeight = ICON + PAD * 2
+	self.Name:ClearAllPoints()
+
+	if self.parts and nameWidth + GAP + chipsWidth <= avail then
+		self.Name:SetPoint("LEFT", self, "LEFT", left, 0)
+		self.Name:SetWidth(avail - chipsWidth - GAP)
+		local x = -(PAD + KEY_WIDTH)
+		for i = #self.parts, 1, -1 do
+			local chip = self.chips[i]
+			chip:ClearAllPoints()
+			chip:SetPoint("RIGHT", self, "RIGHT", x, 0)
+			x = x - chip:GetWidth() - CHIP_GAP
+		end
+		self:SetSize(width, minHeight)
+		return minHeight
+	end
+
+	self.Name:SetPoint("TOPLEFT", self, "TOPLEFT", left, -PAD)
+	self.Name:SetWidth(avail)
+	local y = PAD + self.Name:GetStringHeight() + 4
+	if self.parts then
+		local x = left
+		for i = 1, #self.parts do
+			local chip = self.chips[i]
+			if x > left and x + chip:GetWidth() > left + avail then
+				x, y = left, y + CHIP_HEIGHT + 3
+			end
+			chip:ClearAllPoints()
+			chip:SetPoint("TOPLEFT", self, "TOPLEFT", x, -y)
+			x = x + chip:GetWidth() + CHIP_GAP
+		end
+		y = y + CHIP_HEIGHT
+	else
+		self.Detail:ClearAllPoints()
+		self.Detail:SetPoint("TOPLEFT", self, "TOPLEFT", left, -y)
+		self.Detail:SetWidth(avail)
+		self.Detail:SetText("")
+		self.Detail:SetText(self.detailText)
+		y = y + self.Detail:GetStringHeight()
+	end
+	local height = math.max(minHeight, y + PAD)
+	self:SetSize(width, height)
+	return height
+end
+
+function Row:SetSelected(selected)
+	ns.Chrome.SetColor(self.Bg, selected and BG_LIT or BG)
+	self.Accent:SetShown(selected)
+	local text = selected and CYAN or KEY_TEXT
+	self.Key:SetTextColor(text[1], text[2], text[3])
+end
+
+-- Segment of the tab control: filled cyan when active.
+local function NewTab(parent, onClick, onHover)
+	local b = CreateFrame("Button", nil, parent)
+	b.Bg = ns.Chrome.RoundRect(b, RADIUS, 0, 0, SEGMENT.fill)
+	b.Label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	b.Label:SetPoint("LEFT", 10, 0)
+	b.Count = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	b.Count:SetPoint("LEFT", b.Label, "RIGHT", 4, 0)
+	local function Show(self, hover)
+		ns.Chrome.SetColor(self.Bg, self.active and SEGMENT.on or hover and SEGMENT.hover or SEGMENT.fill)
+		local c = self.active and SEGMENT.textOn or SEGMENT.text
+		self.Label:SetTextColor(c[1], c[2], c[3])
+		self.Count:SetTextColor(c[1], c[2], c[3], 0.6)
+	end
+	b:SetScript("OnClick", function(self) onClick(self) end)
+	b:SetScript("OnEnter", function(self)
+		if onHover then onHover(self) end
+		Show(self, true)
+	end)
+	b:SetScript("OnLeave", function(self) Show(self, false) end)
+	function b:Set(label, count, active)
+		self.Label:SetText(label)
+		self.Count:SetText(count and tostring(count) or "")
+		self.active = active
+		Show(self, false)
+		local countWidth = count and (self.Count:GetUnboundedStringWidth() + 4) or 0
+		self:SetSize(20 + self.Label:GetUnboundedStringWidth() + countWidth, 22)
+	end
+	return b
+end
+
+ns.Skins.Register("hypermodern", {
+	label = "Hypermodern",
+	metrics = {
+		rowWidth = 300, rowGap = 4,
+		keySpace = 0, keyOutside = false,
+		tabHeight = 22, tabGap = 1, tabsGap = 6,
+		inset = 0, titleHeight = 0,
+		cursorInset = 20, gearSize = 16,
+		fold = 0, slideX = -14,
+	},
+	gear = { idle = { 0.55, 0.55, 0.6 }, hover = CYAN },
+	NewRow = NewRow,
+	NewTab = NewTab,
+})
