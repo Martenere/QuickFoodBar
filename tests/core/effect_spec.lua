@@ -71,4 +71,35 @@ describe("Effect", function()
 			assert.is_false(Effect.HasBonus(nil))
 		end)
 	end)
+
+	describe("Wasted", function()
+		local FOOD = "Restores 61.2 health over 18 sec."
+		local DRINK = "Restores 436.8 mana over 21 sec."
+		local BOTH = "Restores 2148 health and 4410 mana over 30 sec."
+		local BUFF = "Restores 874.8 health over 27 sec.  you will become well fed and gain 12 Stamina and Spirit for 15 min."
+
+		it("is true for food at full health", function()
+			assert.is_true(Effect.Wasted(FOOD, true, false))
+			assert.is_false(Effect.Wasted(FOOD, false, true))
+		end)
+
+		it("is true for a drink at full mana", function()
+			assert.is_true(Effect.Wasted(DRINK, false, true))
+			assert.is_false(Effect.Wasted(DRINK, true, false))
+		end)
+
+		it("needs both full for health and mana items", function()
+			assert.is_false(Effect.Wasted(BOTH, true, false))
+			assert.is_true(Effect.Wasted(BOTH, true, true))
+		end)
+
+		it("is never true for an item with a bonus", function()
+			assert.is_false(Effect.Wasted(BUFF, true, true))
+		end)
+
+		it("is false for unknown or no text", function()
+			assert.is_false(Effect.Wasted("Summons a friendly cat.", true, true))
+			assert.is_false(Effect.Wasted(nil, true, true))
+		end)
+	end)
 end)

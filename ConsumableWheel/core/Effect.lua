@@ -66,6 +66,15 @@ function Effect.HasBonus(text)
 	return effect.buff ~= nil or effect.xp ~= nil
 end
 
+-- Using the item now does nothing: it only restores health and/or mana, and those are full.
+-- Items with a bonus are never wasted: the buff still counts.
+function Effect.Wasted(text, healthFull, manaFull)
+	if not text or text == "" or Effect.HasBonus(text) then return false end
+	local effect = Effect.Parse(text)
+	if not (effect.health or effect.mana) then return false end
+	return (effect.health == nil or healthFull) and (effect.mana == nil or manaFull)
+end
+
 -- Text to show under the item: the full effect text, or its summary.
 function Effect.Describe(text, full)
 	if not text or text == "" then return nil end

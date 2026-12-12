@@ -1,5 +1,6 @@
 -- One list row: dark background, icon with stack count, name in gold (or its item quality colour
--- above common), effect text in white, or tooltip green when it gives a bonus (stats, experience). The row under the cursor gets a gold bar and a gold
+-- above common), effect text in white, tooltip green when it gives a bonus (stats, experience), or
+-- grey when it would be wasted (health/mana already full). The row under the cursor gets a gold bar and a gold
 -- glow that fades out to the right.
 --
 -- The row is a secure action button: a left-click, on release, uses the item. Change rows only out
@@ -20,6 +21,7 @@ local GLOW_ALPHA = 0.28 -- at the left edge; fades to 0 at the right
 local ACCENT_WIDTH = 2
 local GREEN = GREEN_FONT_COLOR or { r = 0.1, g = 1, b = 0.1 }
 local WHITE = HIGHLIGHT_FONT_COLOR or { r = 1, g = 1, b = 1 }
+local GREY = GRAY_FONT_COLOR or { r = 0.5, g = 0.5, b = 0.5 }
 local GOLD = NORMAL_FONT_COLOR or { r = 1, g = 0.82, b = 0 }
 local COMMON = 1
 local UNKNOWN_ICON = 134400
@@ -96,7 +98,7 @@ function Row:SetEntry(entry)
 	self.Count:SetText(entry.count > 1 and entry.count or "")
 	self.Name:SetText(entry.name or "")
 	self.Name:SetTextColor(NameColor(entry.quality))
-	local color = entry.bonus and GREEN or WHITE
+	local color = entry.wasted and GREY or entry.bonus and GREEN or WHITE
 	self.Detail:SetTextColor(color.r, color.g, color.b)
 	self.detailText = entry.detail or ""
 	self.Detail:SetText(self.detailText)
