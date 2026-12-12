@@ -15,7 +15,7 @@ Effect
   restores   Restore[]  in text order
   buffs      Buff[]     in text order
   xp         { percent, source = "kills" | <words>, seconds = n|nil } | nil
-  procs      { { text = "belch flame at enemies struck in melee", seconds = 600 } } (may be empty)
+  procs      { { action = "belch flame at enemies struck in melee", seconds = 600 } } (may be empty)
   seated     "eating" | "drinking" | nil
   cooldown   seconds | nil
   usableIn   "Arathi Basin" | nil
