@@ -25,6 +25,13 @@ describe("Bags.Scan", function()
 		FakeWoW.Uninstall()
 	end)
 
+	it("reads the item quality", function()
+		local item = { name = "Bread", icon = 101, quality = 2, classID = 0, subClassID = 5, itemLevel = 5, minLevel = 1 }
+		FakeWoW.Install({ items = { [1] = item }, bags = { [0] = { size = 16, [1] = { itemID = 1, count = 1 } } } })
+		assert.equals(2, Bags.Scan()[1].quality)
+		FakeWoW.Uninstall()
+	end)
+
 	it("asks the client for item data it does not have yet", function()
 		local item = { name = "Bread", icon = 101, classID = 0, subClassID = 5, uncached = true }
 		FakeWoW.Install({ items = { [1] = item }, bags = { [0] = { size = 16, [1] = { itemID = 1, count = 1 } } } })

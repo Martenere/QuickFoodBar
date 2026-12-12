@@ -4,7 +4,7 @@ local _, ns = ...
 local Bags = {}
 ns.Bags = Bags
 
--- Slot: { itemID, count, name, icon, classID, subClassID, itemLevel, minLevel }
+-- Slot: { itemID, count, name, icon, quality, classID, subClassID, itemLevel, minLevel }
 -- itemLevel and minLevel are nil until the client has the item data; Scan asks for it then.
 function Bags.Scan()
 	local slots = {}
@@ -20,6 +20,7 @@ function Bags.Scan()
 					count = info.stackCount or 1,
 					name = info.itemName,
 					icon = info.iconFileID or icon,
+					quality = info.quality,
 					classID = classID,
 					subClassID = subClassID,
 					itemLevel = itemLevel,

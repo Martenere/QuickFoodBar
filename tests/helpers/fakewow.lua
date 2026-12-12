@@ -2,7 +2,7 @@
 --
 -- FakeWoW.Install({
 --   level = 60,
---   items = { [itemID] = { name, icon, classID, subClassID, itemLevel, minLevel, effect, uncached } },
+--   items = { [itemID] = { name, icon, quality, classID, subClassID, itemLevel, minLevel, effect, uncached } },
 --   bags  = { [bagID] = { size = 16, [slot] = { itemID, count } } },
 -- })
 -- An item with uncached = true has no GetItemInfo data yet. effect: its "Use:" text.
@@ -37,7 +37,7 @@ function FakeWoW.Install(world)
 			local content = bags[bag] and bags[bag][slot]
 			if not content then return nil end
 			local item = items[content.itemID]
-			return { itemID = content.itemID, stackCount = content.count, itemName = item.name, iconFileID = item.icon }
+			return { itemID = content.itemID, stackCount = content.count, itemName = item.name, iconFileID = item.icon, quality = item.quality }
 		end,
 	}
 

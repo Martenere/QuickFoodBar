@@ -17,6 +17,12 @@ describe("Inventory.Collect", function()
 		assert.same({ { itemID = 1, count = 2, name = "Bread", icon = 10 } }, Collect({ potion, food(1, 2, "Bread") }, FOOD))
 	end)
 
+	it("keeps the item quality", function()
+		local slot = food(1, 1, "Bread")
+		slot.quality = 2
+		assert.equals(2, Collect({ slot }, FOOD)[1].quality)
+	end)
+
 	it("sums stacks of the same item", function()
 		local entries = Collect({ food(1, 20, "Bread"), food(1, 5, "Bread") }, FOOD)
 		assert.equals(1, #entries)

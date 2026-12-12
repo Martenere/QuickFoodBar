@@ -1,7 +1,7 @@
 -- Turn bag slots into wheel entries. Pure Lua: no WoW API.
 --
--- Slot:  { itemID, count, name, icon, classID, subClassID, itemLevel, minLevel }
--- Entry: { itemID, count, name, icon, itemLevel }
+-- Slot:  { itemID, count, name, icon, quality, classID, subClassID, itemLevel, minLevel }
+-- Entry: { itemID, count, name, icon, quality, itemLevel }
 local _, ns = ...
 
 local Inventory = {}
@@ -36,7 +36,10 @@ function Inventory.Collect(slots, category, playerLevel)
 				entry.name = entry.name or slot.name
 				entry.itemLevel = entry.itemLevel or slot.itemLevel
 			else
-				entry = { itemID = slot.itemID, count = slot.count, name = slot.name, icon = slot.icon, itemLevel = slot.itemLevel }
+				entry = {
+					itemID = slot.itemID, count = slot.count, name = slot.name, icon = slot.icon,
+					quality = slot.quality, itemLevel = slot.itemLevel,
+				}
 				byID[slot.itemID] = entry
 				entries[#entries + 1] = entry
 			end
