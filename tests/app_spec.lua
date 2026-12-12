@@ -24,16 +24,14 @@ describe("App.Entries", function()
 		FakeWoW.Uninstall()
 	end)
 
-	it("marks health food as wasted at full health", function()
+	it("names the resource that must be full for the item to be wasted", function()
 		FakeWoW.Install({
-			health = { 100, 100 },
 			items = { [1] = FakeWoW.BREAD, [2] = FakeWoW.WATER },
 			bags = { [0] = { size = 16, [1] = { itemID = 1, count = 1 }, [2] = { itemID = 2, count = 1 } } },
 		})
 		local entries = ns.App.Entries()
-		assert.equals("Water", entries[1].name)
-		assert.is_false(entries[1].wasted)
-		assert.is_true(entries[2].wasted)
+		assert.equals("mana", entries[1].resource)
+		assert.equals("health", entries[2].resource)
 		FakeWoW.Uninstall()
 	end)
 end)

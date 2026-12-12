@@ -15,7 +15,8 @@ function App.Init(view)
 end
 
 -- Usable items in the category, strongest first, each with `detail` (its effect text, short or full)
--- `bonus` (the effect gives more than health or mana) and `wasted` (health/mana are already full).
+-- `bonus` (the effect gives more than health or mana) and `resource` ("health", "mana" or "both":
+-- what must be full for the item to be wasted; the view asks the client, as health can be secret).
 -- Notes whether some item data is still loading.
 function App.Entries()
 	local slots = ns.Bags.Scan()
@@ -28,12 +29,11 @@ function App.Entries()
 	end
 	local entries = ns.Inventory.Collect(slots, App.category, ns.Player.Level())
 	local full = ns.Options.Get("fullEffectText")
-	local healthFull, manaFull = ns.Player.HealthFull(), ns.Player.ManaFull()
 	for _, entry in ipairs(entries) do
 		local text = ns.Items.EffectText(entry.itemID)
 		entry.detail = ns.Effect.Describe(text, full)
 		entry.bonus = ns.Effect.HasBonus(text)
-		entry.wasted = ns.Effect.Wasted(text, healthFull, manaFull)
+		entry.resource = ns.Effect.Resource(text)
 	end
 	return entries
 end

@@ -2,11 +2,27 @@
 --
 -- FakeWoW.Install({
 --   level = 60, combat = false, health = { 100, 100 }, mana = { 50, 100 },  -- { current, max }
+--   secretMana = false,
 --   items = { [itemID] = { name, icon, quality, classID, subClassID, itemLevel, minLevel, effect, uncached } },
 --   bags  = { [bagID] = { size = 16, [slot] = { itemID, count } } },
 -- })
 -- An item with uncached = true has no GetItemInfo data yet. effect: its "Use:" text.
+--
+-- Like the Forever client, current health is a secret value: comparing or reading it raises an error.
+-- Mana is readable unless secretMana = true. Colour curves (C_CurveUtil) and UnitHealthPercent /
+-- UnitPowerPercent evaluate secret values the way the client does.
 local FakeWoW = {}
+
+-- A secret value: any comparison or arithmetic raises the client's error.
+local function SecretError()
+	error("attempt to compare a secret number value", 2)
+end
+local SECRET = { __lt = SecretError, __le = SecretError, __eq = SecretError, __add = SecretError, __sub = SecretError,
+	__mul = SecretError, __div = SecretError, __tostring = function() return "<secret number>" end }
+
+function FakeWoW.Secret(value)
+	return setmetatable({ value = value }, SECRET)
+end
 
 function FakeWoW.Install(world)
 	local items, bags = world.items or {}, world.bags or {}
@@ -27,10 +43,39 @@ function FakeWoW.Install(world)
 	InCombatLockdown = function() return world.combat or false end
 
 	local health, mana = world.health or { 50, 100 }, world.mana or { 50, 100 }
-	UnitHealth = function() return health[1] end
+	UnitHealth = function() return FakeWoW.Secret(health[1]) end
 	UnitHealthMax = function() return health[2] end
-	UnitPower = function(_, powerType) assert(powerType == 0); return mana[1] end
+	UnitPower = function(_, powerType)
+		assert(powerType == 0)
+		return world.secretMana and FakeWoW.Secret(mana[1]) or mana[1]
+	end
 	UnitPowerMax = function(_, powerType) assert(powerType == 0); return mana[2] end
+	issecretvalue = function(v) return getmetatable(v) == SECRET end
+
+	Enum = { PowerType = { Mana = 0 }, LuaCurveType = { Step = 1 } }
+	C_CurveUtil = {
+		CreateColorCurve = function()
+			local curve = { points = {} }
+			function curve:SetType(t) self.type = t end
+			function curve:AddPoint(x, color) table.insert(self.points, { x = x, color = color }) end
+			-- Step: the colour of the last point at or below x.
+			function curve:Evaluate(x)
+				local color
+				for _, p in ipairs(self.points) do if x >= p.x then color = p.color end end
+				return color
+			end
+			return curve
+		end,
+	}
+	local function Percent(pair) return pair[2] == 0 and 0 or pair[1] / pair[2] end
+	UnitHealthPercent = function(unit, _, curve)
+		assert(unit == "player")
+		return curve:Evaluate(Percent(health))
+	end
+	UnitPowerPercent = function(unit, powerType, _, curve)
+		assert(unit == "player" and powerType == 0)
+		return curve:Evaluate(Percent(mana))
+	end
 
 	UnitLevel = function(unit)
 		assert(unit == "player")
@@ -70,6 +115,7 @@ function FakeWoW.Uninstall()
 	NUM_BAG_SLOTS, C_Container, C_Item, UnitLevel = nil, nil, nil, nil
 	C_TooltipInfo, ITEM_SPELL_TRIGGER_ONUSE, InCombatLockdown = nil, nil, nil
 	UnitHealth, UnitHealthMax, UnitPower, UnitPowerMax = nil, nil, nil, nil
+	issecretvalue, Enum, C_CurveUtil, UnitHealthPercent, UnitPowerPercent = nil, nil, nil, nil, nil
 end
 
 -- Shared fixture data.
