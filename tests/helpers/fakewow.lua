@@ -2,10 +2,10 @@
 --
 -- FakeWoW.Install({
 --   level = 60,
---   items = { [itemID] = { name, icon, classID, subClassID, itemLevel, minLevel, uncached } },
+--   items = { [itemID] = { name, icon, classID, subClassID, itemLevel, minLevel, effect, uncached } },
 --   bags  = { [bagID] = { size = 16, [slot] = { itemID, count } } },
 -- })
--- An item with uncached = true has no GetItemInfo data yet.
+-- An item with uncached = true has no GetItemInfo data yet. effect: its "Use:" text.
 local FakeWoW = {}
 
 function FakeWoW.Install(world)
@@ -13,6 +13,16 @@ function FakeWoW.Install(world)
 	FakeWoW.requested = {}
 
 	NUM_BAG_SLOTS = 4
+	ITEM_SPELL_TRIGGER_ONUSE = "Use:"
+
+	C_TooltipInfo = {
+		GetItemByID = function(itemID)
+			local item = items[itemID]
+			local lines = { { leftText = item.name } }
+			if item.effect then lines[2] = { leftText = "Use: " .. item.effect } end
+			return { lines = lines }
+		end,
+	}
 
 	UnitLevel = function(unit)
 		assert(unit == "player")
@@ -41,6 +51,7 @@ function FakeWoW.Install(world)
 			if item.uncached then return nil end
 			return item.name, "link", 1, item.itemLevel, item.minLevel
 		end,
+		GetItemSpell = function() return nil end,
 		RequestLoadItemDataByID = function(itemID)
 			table.insert(FakeWoW.requested, itemID)
 		end,
@@ -49,11 +60,18 @@ end
 
 function FakeWoW.Uninstall()
 	NUM_BAG_SLOTS, C_Container, C_Item, UnitLevel = nil, nil, nil, nil
+	C_TooltipInfo, ITEM_SPELL_TRIGGER_ONUSE = nil, nil
 end
 
 -- Shared fixture data.
-FakeWoW.BREAD = { name = "Bread", icon = 101, classID = 0, subClassID = 5, itemLevel = 5, minLevel = 1 }
-FakeWoW.WATER = { name = "Water", icon = 102, classID = 0, subClassID = 5, itemLevel = 15, minLevel = 5 }
+FakeWoW.BREAD = {
+	name = "Bread", icon = 101, classID = 0, subClassID = 5, itemLevel = 5, minLevel = 1,
+	effect = "Restores 61.2 health over 18 sec.  Must remain seated while eating.",
+}
+FakeWoW.WATER = {
+	name = "Water", icon = 102, classID = 0, subClassID = 5, itemLevel = 15, minLevel = 5,
+	effect = "Restores 436.8 mana over 21 sec.  Must remain seated while drinking.",
+}
 FakeWoW.POTION = { name = "Potion", icon = 103, classID = 0, subClassID = 1, itemLevel = 10, minLevel = 1 }
 FakeWoW.FEAST = { name = "Feast", icon = 104, classID = 0, subClassID = 5, itemLevel = 55, minLevel = 45 }
 

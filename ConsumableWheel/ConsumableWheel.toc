@@ -3,5 +3,6 @@
 ## Notes: Radial menu for consumables.
 ## Author: Marten Elfving
 ## Version: @project-version@
+## SavedVariables: ConsumableWheelDB
 
 Load.xml

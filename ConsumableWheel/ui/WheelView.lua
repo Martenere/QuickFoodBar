@@ -52,7 +52,7 @@ function View:Render(entries, category)
 			end
 			button.baseX, button.baseY = positions[i].x, positions[i].y
 			button.angle = ns.Wheel.Angle(i, count)
-			button:SetEntry(entries[i], nameWidth)
+			button:SetEntry(entries[i], nameWidth, ns.Options.Get("fullEffectText"))
 			button:SetSelected(false)
 			button:Place(button.baseX, button.baseY)
 			button:Show()

@@ -42,6 +42,18 @@ describe("food wheel", function()
 		assert.equals("food", view.category.key)
 	end)
 
+	it("shows a short effect summary under each item by default", function()
+		ns.App.OnBinding("down")
+		assert.equals("437 MP", view.entries[1].detail)
+		assert.equals("61 HP", view.entries[2].detail)
+	end)
+
+	it("shows the full effect text when the option is on", function()
+		ns.Options.Init({ fullEffectText = true })
+		ns.App.OnBinding("down")
+		assert.equals(FakeWoW.WATER.effect, view.entries[1].detail)
+	end)
+
 	it("hides food above the player level", function()
 		ns.App.OnBinding("down")
 		for _, entry in ipairs(view.entries) do

@@ -14,8 +14,15 @@ local function OpenKeybindings()
 	Settings.OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID)
 end
 
-function SettingsPanel.Register()
+-- db: the saved options table (see core/Options.lua).
+function SettingsPanel.Register(db)
 	local category, layout = Settings.RegisterVerticalLayoutCategory(addonName)
+
+	local fullText = Settings.RegisterAddOnSetting(category, "ConsumableWheel_FullEffectText", "fullEffectText", db,
+		Settings.VarType.Boolean, "Show full effect text", ns.Options.DEFAULTS.fullEffectText)
+	Settings.CreateCheckbox(category, fullText,
+		"Off: a short summary under each item, like \"875 HP · +12 Sta/Spi\". On: the whole effect text.")
+
 	local label = _G["BINDING_NAME_" .. SettingsPanel.BINDING]
 	layout:AddInitializer(CreateSettingsButtonInitializer(label, "Set keybind", OpenKeybindings, nil, false))
 	Settings.RegisterAddOnCategory(category)

@@ -12,8 +12,11 @@ function ConsumableWheel_OnBinding(keystate)
 end
 
 local handlers = {
-	-- Bindings.xml is loaded by now, so the settings row can find the binding.
-	PLAYER_LOGIN = function() ns.SettingsPanel.Register() end,
+	-- Saved variables and Bindings.xml are loaded by now.
+	PLAYER_LOGIN = function()
+		ConsumableWheelDB = ns.Options.Init(ConsumableWheelDB)
+		ns.SettingsPanel.Register(ConsumableWheelDB)
+	end,
 	BAG_UPDATE_DELAYED = function() ns.App.OnBagsChanged() end,
 	GET_ITEM_INFO_RECEIVED = function() ns.App.OnItemDataLoaded() end,
 }

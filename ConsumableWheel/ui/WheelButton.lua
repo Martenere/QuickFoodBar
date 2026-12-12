@@ -1,4 +1,4 @@
--- One wheel slot: round icon with a rim, stack count, and the item name under it.
+-- One wheel slot: round icon with a rim, stack count, and the item name and effect under it.
 -- Adapted from FlareUI's radial buttons (MIT, see LICENSES/FlareUI.txt).
 local _, ns = ...
 
@@ -12,6 +12,8 @@ local IDLE_SCALE = 0.88 -- the selected button is full size
 local NAME_GAP = 3
 local NAME_COLOR = { 0.85, 0.85, 0.85 }
 local NAME_ALPHA_IDLE, NAME_ALPHA_SELECTED = 0.6, 1
+local DETAIL_COLOR = { 0.45, 0.85, 0.45 } -- muted tooltip green
+local DETAIL_MAX_LINES_FULL = 6
 local BORDER_COLOR = { 0.50, 0.38, 0.21 } -- bronze
 local CIRCLE_MASK = "CircleMaskScalable"
 local UNKNOWN_ICON = 134400
@@ -81,18 +83,27 @@ function WheelButton.New(parent)
 	button.Name:SetWordWrap(false)
 	button.Name:SetMaxLines(1)
 
+	button.Detail = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	button.Detail:SetPoint("TOP", button.Name, "BOTTOM", 0, -1)
+	button.Detail:SetTextColor(DETAIL_COLOR[1], DETAIL_COLOR[2], DETAIL_COLOR[3])
+
 	for k, v in pairs(Button) do button[k] = v end
 	button:SetSelected(false)
 	return button
 end
 
--- nameWidth: room for the name; longer names end in "...".
-function Button:SetEntry(entry, nameWidth)
+-- nameWidth: room for the name and detail; longer names end in "...".
+-- full: the detail is the whole effect text, wrapped; else one line.
+function Button:SetEntry(entry, nameWidth, full)
 	self.itemID = entry.itemID
 	self.Icon:SetTexture(entry.icon or UNKNOWN_ICON)
 	self.Count:SetText(entry.count > 1 and entry.count or "")
 	self.Name:SetWidth(nameWidth)
 	self.Name:SetText(entry.name or "")
+	self.Detail:SetWidth(nameWidth)
+	self.Detail:SetWordWrap(full)
+	self.Detail:SetMaxLines(full and DETAIL_MAX_LINES_FULL or 1)
+	self.Detail:SetText(entry.detail or "")
 end
 
 -- Place the button center at (x, y) from the parent center. Offsets are in the button's own
@@ -107,5 +118,6 @@ end
 function Button:SetSelected(selected)
 	self:SetScale(selected and 1 or IDLE_SCALE)
 	self.Name:SetAlpha(selected and NAME_ALPHA_SELECTED or NAME_ALPHA_IDLE)
+	self.Detail:SetAlpha(selected and NAME_ALPHA_SELECTED or NAME_ALPHA_IDLE)
 	if self.x then self:Place(self.x, self.y) end
 end

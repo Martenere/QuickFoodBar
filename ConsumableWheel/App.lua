@@ -12,7 +12,8 @@ function App.Init(view)
 	App.view = view
 end
 
--- Usable items in the category, strongest first. Notes whether some item data is still loading.
+-- Usable items in the category, strongest first, each with `detail`: its effect text, short or full.
+-- Notes whether some item data is still loading.
 function App.Entries()
 	local slots = ns.Bags.Scan()
 	App.waiting = false
@@ -22,7 +23,12 @@ function App.Entries()
 			break
 		end
 	end
-	return ns.Inventory.Collect(slots, App.category, ns.Player.Level())
+	local entries = ns.Inventory.Collect(slots, App.category, ns.Player.Level())
+	local full = ns.Options.Get("fullEffectText")
+	for _, entry in ipairs(entries) do
+		entry.detail = ns.Effect.Describe(ns.Items.EffectText(entry.itemID), full)
+	end
+	return entries
 end
 
 function App.Refresh()
