@@ -84,6 +84,20 @@ describe("skin contract", function()
 				assert.truthy(long > row:Fit(skin.metrics.rowWidth)) -- long text grows the row
 			end)
 
+			if key == "hypermodern" then
+				it("always puts the effect chips under the name", function()
+					local row = Row()
+					for _, entry in ipairs({ ENTRY, BONUS }) do
+						row:SetEntry(entry, nil)
+						row:Fit(skin.metrics.rowWidth)
+						local name, chip = row.Name.points[1], row.chips[1].points[1]
+						assert.equals("TOPLEFT", name.point)
+						assert.equals("TOPLEFT", chip.point)
+						assert.truthy(chip.y < name.y) -- lower on screen
+					end
+				end)
+			end
+
 			it("lights and unlights a row", function()
 				local row = Row()
 				row:SetEntry(ENTRY, "2")

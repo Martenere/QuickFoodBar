@@ -1,6 +1,6 @@
 -- Hypermodern skin: no panel; slim floating see-through rows (clearer to the right) with rounded
--- corners, round icons, white names and the effect as small rounded chips ("72 HP", "+1 Sta",
--- "+5% XP") on the right. A long effect text (no short parts) wraps under the name instead. The hotkey is a faint number at the far right. One
+-- corners, round icons, white names and, always under the name, the effect as small rounded chips
+-- ("72 HP", "+1 Sta", "+5% XP"). A long effect text (no short parts) wraps there instead. The hotkey is a faint number at the far right. One
 -- cyan accent; a segmented tab control. Slides in from the left.
 local _, ns = ...
 
@@ -122,33 +122,12 @@ function Row:Paint(entry, key)
 	end
 end
 
--- One line when the name and chips fit side by side; else the chips (or the wrapped text) go under
--- the name.
+-- The name on top; the chips (wrapping onto more lines when needed) or the wrapped text under it.
 function Row:Fit(width)
 	local left = PAD + 3 + ICON + GAP
 	local avail = width - left - KEY_WIDTH - PAD
-	local chipsWidth = 0
-	if self.parts then
-		for i = 1, #self.parts do chipsWidth = chipsWidth + self.chips[i]:GetWidth() + (i > 1 and CHIP_GAP or 0) end
-	end
-	local nameWidth = self.Name:GetUnboundedStringWidth()
 	local minHeight = ICON + PAD * 2
 	self.Name:ClearAllPoints()
-
-	if self.parts and nameWidth + GAP + chipsWidth <= avail then
-		self.Name:SetPoint("LEFT", self, "LEFT", left, 0)
-		self.Name:SetWidth(avail - chipsWidth - GAP)
-		local x = -(PAD + KEY_WIDTH)
-		for i = #self.parts, 1, -1 do
-			local chip = self.chips[i]
-			chip:ClearAllPoints()
-			chip:SetPoint("RIGHT", self, "RIGHT", x, 0)
-			x = x - chip:GetWidth() - CHIP_GAP
-		end
-		self:SetSize(width, minHeight)
-		return minHeight
-	end
-
 	self.Name:SetPoint("TOPLEFT", self, "TOPLEFT", left, -PAD)
 	self.Name:SetWidth(avail)
 	local y = PAD + self.Name:GetStringHeight() + 4
