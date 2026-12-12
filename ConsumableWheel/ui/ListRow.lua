@@ -147,18 +147,9 @@ function Row:Fit(width)
 	return height
 end
 
--- right: the right button uses the item and a left click does nothing secure (Press once); else
--- the left button uses it.
-function Row:SetUseButton(right)
-	if right then
-		self:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-		self:SetAttribute("type1", nil)
-		self:SetAttribute("type2", "item")
-	else
-		self:RegisterForClicks("LeftButtonUp")
-		self:SetAttribute("type1", "item")
-		self:SetAttribute("type2", nil)
-	end
+-- rightCloses: also take right-clicks, which use nothing (the view closes the list on them).
+function Row:SetRightClickCloses(rightCloses)
+	if rightCloses then self:RegisterForClicks("LeftButtonUp", "RightButtonUp") else self:RegisterForClicks("LeftButtonUp") end
 end
 
 function Row:SetSelected(selected)

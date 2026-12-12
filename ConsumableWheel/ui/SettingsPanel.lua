@@ -13,8 +13,8 @@ SettingsPanel.BINDING = "CONSUMABLEWHEEL_OPEN"
 SettingsPanel.SLIDE_STEP_MIN, SettingsPanel.SLIDE_STEP_MAX, SettingsPanel.SLIDE_STEP_STEP = 10, 80, 2
 
 SettingsPanel.KEY_MODES = {
-	{ value = "hold", label = "Hold", tooltip = "The list shows while you hold the key. Left-click a row to use it." },
-	{ value = "press", label = "Press once", tooltip = "Press the key to open the list; it stays open. Right-click a row to use it. Left-click anywhere, Escape or the key again closes it." },
+	{ value = "hold", label = "Hold", tooltip = "The list shows while you hold the key." },
+	{ value = "press", label = "Press once", tooltip = "Press the key to open the list; it stays open. Right-click anywhere, Escape or the key again closes it." },
 }
 
 SettingsPanel.SELECT_MODES = {
@@ -24,7 +24,7 @@ SettingsPanel.SELECT_MODES = {
 
 -- Tooltip of the "How to use" header: the whole list behaviour, for players who look for it.
 SettingsPanel.HOW_TO = table.concat({
-	"Hold your key to show the list; release it to close without using anything. (Key behaviour: Press once keeps it open; then right-click uses, and a left-click, Escape or the key closes it.)",
+	"Hold your key to show the list; release it to close without using anything. (Key behaviour: Press once keeps it open; then a right-click, Escape or the key closes it.)",
 	"The strongest item opens under the cursor, the rest follow below.",
 	"Click a row, or press 1-9, to use it.",
 	"Tabs: point at All, Food or Drink to filter. The mouse wheel changes tab anywhere while the list is open.",
@@ -65,7 +65,7 @@ function SettingsPanel.Register(db)
 	local modeRow
 	if Settings.CreateDropdown then
 		Dropdown("ConsumableWheel_KeyMode", "keyMode", "Key behaviour", SettingsPanel.KEY_MODES,
-			"Hold: the list shows while you hold the key.\n\nPress once: a press opens the list and it stays open; right-click uses, and a left-click anywhere, Escape or the key again closes it.")
+			"Hold: the list shows while you hold the key.\n\nPress once: a press opens the list and it stays open; a right-click anywhere, Escape or the key again closes it. Left-click uses in both.")
 		modeRow = Dropdown("ConsumableWheel_SelectMode", "selectMode", "Selection", SettingsPanel.SELECT_MODES,
 			"Free cursor: point at a row and click it.\n\nSlide select: move the mouse up or down to light a row, then click anywhere to use it. Release the key to cancel.")
 	end

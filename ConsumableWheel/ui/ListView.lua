@@ -7,16 +7,17 @@
 --
 -- Read at each open:
 -- Key behaviour (Options "keyMode"; App opens and closes the list):
---   hold   Left-click uses.
---   press  The list stays open. Right-click uses (as in the bags); a left-click anywhere, Escape or
---          the key again closes it without using anything.
+--   hold   The list shows while the key is held.
+--   press  The list stays open. A right-click anywhere, Escape or the key again closes it without
+--          using anything.
+-- Left-click always uses (as abilities do).
 -- Selection (Options "selectMode"):
 --   free   The lit row is the row under the mouse; click it to use it.
 --   slide  The lit row follows how far the mouse moved up or down since the list opened (one row
 --          per Options "slideStep"); a click anywhere uses it. Rows and tabs take no mouse.
 -- The "pick" button, an invisible secure button over the screen, takes clicks outside the rows: in
--- slide mode it holds the lit row's item (above the rows); in press + free mode it only closes
--- (below the rows). The gear stays above it.
+-- slide mode it holds the lit row's item (above the rows); in press + free mode it only closes on a
+-- right-click (below the rows). The gear stays above it.
 --
 -- View: { Render(entries, category), Show(), Hide(), HideNow(), IsShown(): boolean }
 local _, ns = ...
@@ -52,7 +53,7 @@ function ListView.New(onClose, onSettings)
 	for k, v in pairs(View) do view[k] = v end
 
 	view.handlers = {
-		OnClick = function() onClose() end, -- used (or, in press mode, a left-click that closes)
+		OnClick = function() onClose() end, -- used (or, in press mode, a right-click that closes)
 		OnEnter = function(row) view:Select(row) end,
 		-- The released row stays lit while the list fades out.
 		OnLeave = function(row)
@@ -73,8 +74,8 @@ function ListView.New(onClose, onSettings)
 	pick:SetAllPoints(UIParent)
 	pick:SetAttribute("useOnKeyDown", false)
 	pick:SetScript("PostClick", function(_, button)
-		-- In press + free mode a right-click outside the rows does nothing.
-		if not (view.press and view.mode ~= "slide" and button == "RightButton") then onClose() end
+		-- In press + free mode a left-click outside the rows does nothing.
+		if not (view.press and view.mode ~= "slide" and button == "LeftButton") then onClose() end
 	end)
 	pick:Hide()
 	view.pick = pick
@@ -143,7 +144,7 @@ function View:AddRow(entry, left, top, key)
 		self.rows[self.used] = row
 	end
 	row:SetEntry(entry, key)
-	row:SetUseButton(self.press)
+	row:SetRightClickCloses(self.press)
 	-- The gap below a row, and its key cap, belong to it: no click falls through to the world.
 	row:SetHitRectInsets(key and -ns.ListRow.KEY_SPACE or 0, 0, 0, -GAP)
 	row.height = row:Fit(WIDTH)
@@ -257,9 +258,8 @@ function View:BindKeys()
 	if not self:IsShown() then return end
 	SetOverrideBindingClick(self.frame, true, "MOUSEWHEELUP", self.wheelUp:GetName(), "LeftButton")
 	SetOverrideBindingClick(self.frame, true, "MOUSEWHEELDOWN", self.wheelDown:GetName(), "LeftButton")
-	local use = self.press and "RightButton" or "LeftButton"
 	for i = 1, math.min(self.used, MAX_KEYS) do
-		SetOverrideBindingClick(self.frame, true, tostring(i), self.rows[i]:GetName(), use)
+		SetOverrideBindingClick(self.frame, true, tostring(i), self.rows[i]:GetName(), "LeftButton")
 	end
 	if self.press then SetOverrideBindingClick(self.frame, true, "ESCAPE", self.closeButton:GetName(), "LeftButton") end
 end
@@ -270,8 +270,7 @@ function View:SetUpPick()
 	pick:SetShown(slide or press)
 	pick:SetFrameLevel(self.baseLevel + (slide and 20 or 0))
 	if press then pick:RegisterForClicks("LeftButtonUp", "RightButtonUp") else pick:RegisterForClicks("LeftButtonUp") end
-	pick:SetAttribute("type1", (slide and not press) and "item" or nil)
-	pick:SetAttribute("type2", (slide and press) and "item" or nil)
+	pick:SetAttribute("type1", slide and "item" or nil)
 end
 
 -- Open on All with the first row under the cursor. Does nothing while already open.
