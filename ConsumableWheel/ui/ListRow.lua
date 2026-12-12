@@ -1,5 +1,5 @@
--- One list row in Blizzard's list style: icon with stack count, name in item quality colour,
--- effect text in tooltip green. The row under the cursor gets the quest-log highlight.
+-- One list row in Blizzard's panel style: icon with stack count, name in gold (or its item quality
+-- colour above common), effect text in tooltip green. The row under the cursor gets a gold highlight.
 local _, ns = ...
 
 local ListRow = {}
@@ -12,7 +12,10 @@ ListRow.COLUMN_GAP = 8
 ListRow.DETAIL_MIN, ListRow.DETAIL_MAX = 80, 260 -- effect column; longer text wraps
 
 local HIGHLIGHT = "Interface\\QuestFrame\\UI-QuestTitleHighlight"
+local HIGHLIGHT_COLOR = { 1, 0.82, 0 } -- gold
 local GREEN = GREEN_FONT_COLOR or { r = 0.1, g = 1, b = 0.1 }
+local GOLD = NORMAL_FONT_COLOR or { r = 1, g = 0.82, b = 0 }
+local COMMON = 1
 local UNKNOWN_ICON = 134400
 
 local Row = {}
@@ -21,8 +24,10 @@ function ListRow.Width(detailWidth)
 	return ListRow.PAD * 2 + ListRow.ICON + ListRow.COLUMN_GAP * 2 + ListRow.NAME_WIDTH + detailWidth
 end
 
-local function QualityColor(quality)
-	if quality and C_Item.GetItemQualityColor then
+-- Common items in Blizzard's gold; other qualities in their own colour.
+local function NameColor(quality)
+	if quality == nil or quality == COMMON then return GOLD.r, GOLD.g, GOLD.b end
+	if C_Item.GetItemQualityColor then
 		local r, g, b = C_Item.GetItemQualityColor(quality)
 		if r then return r, g, b end
 	end
@@ -37,6 +42,7 @@ function ListRow.New(parent)
 	row.Highlight:SetAllPoints()
 	row.Highlight:SetTexture(HIGHLIGHT)
 	row.Highlight:SetBlendMode("ADD")
+	row.Highlight:SetVertexColor(HIGHLIGHT_COLOR[1], HIGHLIGHT_COLOR[2], HIGHLIGHT_COLOR[3])
 
 	row.Icon = row:CreateTexture(nil, "ARTWORK")
 	row.Icon:SetSize(icon, icon)
@@ -67,7 +73,7 @@ function Row:SetEntry(entry)
 	self.Icon:SetTexture(entry.icon or UNKNOWN_ICON)
 	self.Count:SetText(entry.count > 1 and entry.count or "")
 	self.Name:SetText(entry.name or "")
-	self.Name:SetTextColor(QualityColor(entry.quality))
+	self.Name:SetTextColor(NameColor(entry.quality))
 	self.Detail:SetWordWrap(false)
 	self.Detail:SetWidth(0)
 	self.Detail:SetText(entry.detail or "")
