@@ -1,9 +1,9 @@
 -- List of entries that opens with its first row under the cursor: the strongest item is the quickest
 -- pick, and the rest follow below. Dark separate rows, gold title and accents (FlareUI darkness,
 -- Blizzard gold). Lights the row under the cursor; fades and unfolds in and out.
--- Display only: no actions yet.
+-- A left-click on a row uses its item (see ListRow). Open and render only out of combat.
 --
--- View: { Render(entries, category), Show(), Hide(), IsShown(): boolean }
+-- View: { Render(entries, category), Show(), Hide(), HideNow(), IsShown(): boolean }
 local _, ns = ...
 
 local ListView = {}
@@ -18,13 +18,14 @@ local FOLD = 0.25 -- rows start this share closer to the top and unfold down
 
 local View = {}
 
-function ListView.New()
+-- onUse: called after the player clicks a row.
+function ListView.New(onUse)
 	local frame = CreateFrame("Frame", "ConsumableWheelList", UIParent)
 	frame:SetFrameStrata("DIALOG")
 	frame:EnableMouse(false) -- the cursor is polled, not caught
 	frame:Hide()
 
-	local view = { frame = frame, rows = {}, tops = {}, heights = {}, count = 0, width = 0 }
+	local view = { frame = frame, rows = {}, tops = {}, heights = {}, count = 0, width = 0, onUse = onUse }
 	for k, v in pairs(View) do view[k] = v end
 
 	view.header = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -41,7 +42,7 @@ function View:Render(entries, category)
 		local row = self.rows[i]
 		if i <= count then
 			if not row then
-				row = ns.ListRow.New(self.frame)
+				row = ns.ListRow.New(self.frame, self.onUse)
 				self.rows[i] = row
 			end
 			textWidths[i] = row:SetEntry(entries[i])
@@ -98,6 +99,12 @@ function View:Hide()
 	if not self.frame:IsShown() or self.closing then return end
 	self.closing = true
 	self:Animate(true)
+end
+
+-- Hide at once, with no animation (before combat starts).
+function View:HideNow()
+	self.anim, self.closing = nil, false
+	self.frame:Hide()
 end
 
 function View:IsShown()

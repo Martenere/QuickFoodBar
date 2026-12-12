@@ -1,6 +1,9 @@
 -- One list row: dark background, icon with stack count, name in gold (or its item quality colour
 -- above common), effect text in tooltip green. The row under the cursor gets a gold bar and a gold
 -- glow that fades out to the right.
+--
+-- The row is a secure action button: a left-click, on release, uses the item. Change rows only out
+-- of combat.
 local _, ns = ...
 
 local ListRow = {}
@@ -36,8 +39,13 @@ local function NameColor(quality)
 	return 1, 1, 1
 end
 
-function ListRow.New(parent)
-	local row = CreateFrame("Frame", nil, parent)
+-- onUse: called after a click on the row.
+function ListRow.New(parent, onUse)
+	local row = CreateFrame("Button", nil, parent, "SecureActionButtonTemplate")
+	row:RegisterForClicks("LeftButtonUp")
+	row:SetAttribute("useOnKeyDown", false) -- act on release: slide off the row to cancel
+	row:SetAttribute("type1", "item")
+	row:SetScript("PostClick", function() onUse() end)
 	local pad, icon = ListRow.PAD, ListRow.ICON
 
 	row.Bg = row:CreateTexture(nil, "BACKGROUND")
@@ -83,6 +91,7 @@ end
 
 -- Fill the row. Returns the width the effect text needs on one line.
 function Row:SetEntry(entry)
+	self:SetAttribute("item", "item:" .. entry.itemID)
 	self.Icon:SetTexture(entry.icon or UNKNOWN_ICON)
 	self.Count:SetText(entry.count > 1 and entry.count or "")
 	self.Name:SetText(entry.name or "")
