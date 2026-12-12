@@ -77,8 +77,9 @@ function Effect.Resource(text)
 end
 
 -- Text to show under the item: the full effect text, or its summary.
+-- Text the parser does not know (other languages, unusual wording) is shown in full.
 function Effect.Describe(text, full)
 	if not text or text == "" then return nil end
 	if full then return text end
-	return Effect.Short(Effect.Parse(text))
+	return Effect.Short(Effect.Parse(text)) or text
 end

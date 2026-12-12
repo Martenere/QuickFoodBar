@@ -50,7 +50,12 @@ describe("Effect", function()
 			assert.equals("61 HP (3/s)", Effect.Describe("Restores 61.2 health over 18 sec.", false))
 		end)
 
-		it("returns nil for no text", function()
+		it("returns the full text when it has no summary", function()
+			assert.equals("Summons a friendly cat.", Effect.Describe("Summons a friendly cat.", false))
+			assert.equals("Stellt 61 Gesundheit wieder her.", Effect.Describe("Stellt 61 Gesundheit wieder her.", false))
+		end)
+
+				it("returns nil for no text", function()
 			assert.is_nil(Effect.Describe(nil, true))
 			assert.is_nil(Effect.Describe("", false))
 		end)
