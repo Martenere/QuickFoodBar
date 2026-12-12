@@ -1,0 +1,28 @@
+-- Load addon files the way WoW does: each file gets (addonName, ns).
+local Addon = {}
+
+Addon.NAME = "ConsumableWheel"
+Addon.ROOT = "ConsumableWheel/"
+
+function Addon.Load(files)
+	local ns = {}
+	for _, file in ipairs(files) do
+		local chunk = assert(loadfile(Addon.ROOT .. file))
+		chunk(Addon.NAME, ns)
+	end
+	return ns
+end
+
+-- File paths listed in the TOC, with "/" separators.
+function Addon.TocFiles()
+	local files = {}
+	for line in io.lines(Addon.ROOT .. Addon.NAME .. ".toc") do
+		line = line:gsub("%s+$", "")
+		if line ~= "" and not line:match("^#") then
+			files[#files + 1] = (line:gsub("\\", "/"))
+		end
+	end
+	return files
+end
+
+return Addon
