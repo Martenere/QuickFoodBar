@@ -28,9 +28,15 @@ can stay as they are.
 Download the newest `QuickFoodBar-<version>.zip` from
 [Releases](https://github.com/Martenere/QuickFoodBar/releases).
 
-Unzip it into `World of Warcraft/_forever_/Interface/AddOns/`, so you get an
-`AddOns/QuickFoodBar` folder, and start the game. A welcome window helps you set a key or an action
-bar button. `/qfb help` shows a short overview. The settings are in Options > AddOns > QuickFoodBar.
+Unzip it into `World of Warcraft/_forever_/Interface/AddOns/`. You should get
+`AddOns/QuickFoodBar/QuickFoodBar.toc`.
+
+If you get an extra folder, such as `AddOns/QuickFoodBar-0.1.0/QuickFoodBar/`, the game does not
+see the addon. Move the inner `QuickFoodBar` folder up one level into `AddOns/`, and delete the
+empty `QuickFoodBar-0.1.0` folder.
+
+Start the game. A welcome window helps you set a key or an action bar button. `/qfb help` shows a
+short overview. The settings are in Options > AddOns > QuickFoodBar.
 
 ## Development
 
