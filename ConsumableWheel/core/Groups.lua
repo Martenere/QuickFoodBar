@@ -11,9 +11,17 @@ Groups.TABS = {
 	{ key = "drink", label = "Drink" },
 }
 
--- effect: from Effect.Parse (or nil). "drink" when it gives mana and no health, else "food".
+-- effect: from Effect.Parse (or nil). The seated clause decides ("while drinking" -> "drink",
+-- "while eating" -> "food"); without it, "drink" when it restores mana and no health; else "food".
 function Groups.Kind(effect)
-	if effect and effect.mana and not effect.health then return "drink" end
+	if not effect then return "food" end
+	if effect.seated == "drinking" then return "drink" end
+	if effect.seated == "eating" then return "food" end
+	local health, mana = false, false
+	for _, restore in ipairs(effect.restores) do
+		if restore.resource == "health" then health = true elseif restore.resource == "mana" then mana = true end
+	end
+	if mana and not health then return "drink" end
 	return "food"
 end
 

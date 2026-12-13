@@ -17,25 +17,43 @@ end
 -- Usable items in the category, strongest first, each with `detail` (its effect text, short or full)
 -- `bonus` (the effect gives more than health or mana) and `resource` ("health", "mana" or "both":
 -- what must be full for the item to be wasted; the view asks the client, as health can be secret).
--- Some data is missing (item level or effect text) when App.waiting is true afterwards.
-function App.Entries()
+-- Some data is missing (item level or effect text, or effect text only partly loaded) when
+-- App.waiting is true afterwards. With the debug option debugEffectTexts, the entries are the
+-- sample texts of EffectSamples instead of the bags.
+local function BagEntries()
 	local slots = ns.Bags.Scan()
-	App.waiting = false
 	for _, slot in ipairs(slots) do
 		if ns.Categories.Matches(App.category, slot) and slot.itemLevel == nil then
 			App.waiting = true
 			break
 		end
 	end
-	local entries = ns.Inventory.Collect(slots, App.category, ns.Player.Level())
+	return ns.Inventory.Collect(slots, App.category, ns.Player.Level())
+end
+
+-- Debug option: the sample Use texts instead of the bags, each with its own text.
+local function SampleEntries()
+	local entries = {}
+	for i, sample in ipairs(ns.EffectSamples) do
+		entries[i] = { itemID = sample.itemID, count = 1, name = sample.name, quality = 1,
+			icon = ns.Items.Icon(sample.itemID), effectText = sample.text }
+	end
+	return entries
+end
+
+function App.Entries()
+	App.waiting = false
+	local entries = ns.Options.Get("debugEffectTexts") and SampleEntries() or BagEntries()
 	local full = ns.Options.Get("fullEffectText")
 	for _, entry in ipairs(entries) do
-		local text = ns.Items.EffectText(entry.itemID)
-		if text == nil then App.waiting = true end
-		entry.detail = ns.Effect.Describe(text, full)
-		entry.bonus = ns.Effect.HasBonus(text)
-		entry.resource = ns.Effect.Resource(text)
-		entry.kind = ns.Groups.Kind(text and ns.Effect.Parse(text))
+		local effect = ns.Effect.Parse(entry.effectText or ns.Items.EffectText(entry.itemID))
+		-- A partly loaded text would show half an effect: show none and wait for the rest.
+		local known = effect
+		if effect == nil or effect.partial then App.waiting, known = true, nil end
+		entry.detail = ns.Effect.Describe(known, full)
+		entry.bonus = ns.Effect.HasBonus(known)
+		entry.resource = ns.Effect.Resource(known)
+		entry.kind = ns.Groups.Kind(effect)
 	end
 	return entries
 end

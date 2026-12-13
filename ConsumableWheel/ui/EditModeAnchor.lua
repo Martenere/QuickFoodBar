@@ -14,14 +14,15 @@ local FILL = { 0.0, 0.45, 0.9, 0.12 }
 local EDGE = { 0.25, 0.65, 1, 0.9 }
 local CATEGORY = { key = "food", label = "Food & Drink" }
 
--- Fixed sample items, strongest first: one of each look (bonus, health, mana).
+-- Fixed sample items, strongest first: one of each look (bonus, health, mana). Details are what the
+-- list shows for their Use texts on the Forever client (checked by edit_mode_samples_spec.lua).
 EditModeAnchor.SAMPLES = {
-	{ itemID = 12217, name = "Dragonbreath Chili", count = 4, detail = "Breathes fire · 10 min", kind = "food", bonus = true },
-	{ itemID = 8766, name = "Morning Glory Dew", count = 10, detail = "2934 MP (98/s)", kind = "drink", resource = "mana" },
-	{ itemID = 8952, name = "Roasted Quail", count = 20, detail = "2148 HP (72/s)", kind = "food", resource = "health" },
-	{ itemID = 2680, name = "Spiced Wolf Meat", count = 3, detail = "61 HP (4/s) · +2 Sta/Spi", kind = "food", bonus = true },
-	{ itemID = 159, name = "Refreshing Spring Water", count = 15, detail = "151 MP (8/s)", kind = "drink", resource = "mana" },
-	{ itemID = 4540, name = "Tough Hunk of Bread", count = 9, detail = "61 HP (3/s)", kind = "food", resource = "health" },
+	{ itemID = 12217, name = "Dragonbreath Chili", count = 4, detail = "Belch flame at enemies struck in melee (10 min)", kind = "food", bonus = true },
+	{ itemID = 8766, name = "Morning Glory Dew", count = 10, detail = "3525 MP (118/s)", kind = "drink", resource = "mana" },
+	{ itemID = 8952, name = "Roasted Quail", count = 20, detail = "2584 HP (86/s)", kind = "food", resource = "health" },
+	{ itemID = 2680, name = "Spiced Wolf Meat", count = 3, detail = "72 HP (4/s) · +1 Agi · +5% XP", kind = "food", bonus = true },
+	{ itemID = 159, name = "Refreshing Spring Water", count = 15, detail = "191 MP (11/s)", kind = "drink", resource = "mana" },
+	{ itemID = 4540, name = "Tough Hunk of Bread", count = 9, detail = "72 HP (4/s)", kind = "food", resource = "health" },
 }
 
 local function Samples()

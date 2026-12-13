@@ -12,6 +12,7 @@ Options.DEFAULTS = {
 	openX = 0, openY = 0, -- fixed position: offset of the first row's middle from the screen centre (UI units)
 	selectMode = "free", -- "free": the lit row is the row under the mouse; "slide": see ListView
 	slideStep = 32, -- slide mode: mouse travel (UI units) to move the lit row by one
+	debugEffectTexts = false, -- true: the list shows EffectSamples instead of the bags (checks the parser)
 }
 
 -- Allowed values of the choice options.

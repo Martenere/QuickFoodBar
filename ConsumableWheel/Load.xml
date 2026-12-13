@@ -4,7 +4,12 @@
 	<Script file="core\Inventory.lua"/>
 	<Script file="core\ListLayout.lua"/>
 	<Script file="core\Tween.lua"/>
+	<Script file="core\EffectLex.lua"/>
+	<Script file="core\EffectRules.lua"/>
+	<Script file="core\EffectParser.lua"/>
+	<Script file="core\EffectFormat.lua"/>
 	<Script file="core\Effect.lua"/>
+	<Script file="core\EffectSamples.lua"/>
 	<Script file="core\Groups.lua"/>
 	<Script file="core\Options.lua"/>
 	<Script file="core\Guard.lua"/>
