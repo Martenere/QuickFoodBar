@@ -28,27 +28,21 @@ function ConsumableWheel_OnBinding(keystate)
 end
 
 -- First-use window: once per login, out of combat, a moment after login (bindings are loaded by
--- then), while the list has no key and no macro and the player did not turn it off. The debug reset
--- (Options welcomeForce) shows it once anyway.
-local welcomeChecked, welcomeForced = false, false
+-- then), while the list has no key and no macro and the player did not turn it off.
+local welcomeChecked = false
 local welcomeActions = {
 	SetKey = function() ns.SettingsPanel.OpenKeybindings() end,
 	PutOnActionBar = function() ns.SettingsPanel.PickUpActionButton() end,
 	Dismiss = function() ns.Options.db.welcomeDismissed = true end,
 }
 local function CheckWelcome()
-	if welcomeChecked or ns.Player.InCombat() then return end
+	if welcomeChecked or ns.Options.Get("welcomeDismissed") or ns.Player.InCombat() then return end
 	welcomeChecked = true
-	if ns.Options.Get("welcomeForce") then
-		ns.Options.db.welcomeForce, welcomeForced = false, true
-		ns.WelcomeBox.Show(welcomeActions)
-	elseif not ns.Options.Get("welcomeDismissed") and not ns.Setup.HasWayToOpen() then
-		ns.WelcomeBox.Show(welcomeActions)
-	end
+	if not ns.Setup.HasWayToOpen() then ns.WelcomeBox.Show(welcomeActions) end
 end
--- Close the window once a key or the macro exists (not when the debug reset forced it).
+-- Close the window once a key or the macro exists.
 local function SetupChanged()
-	if ns.WelcomeBox.IsShown() and not welcomeForced and ns.Setup.HasWayToOpen() then ns.WelcomeBox.Hide() end
+	if ns.WelcomeBox.IsShown() and ns.Setup.HasWayToOpen() then ns.WelcomeBox.Hide() end
 end
 
 local handlers = {

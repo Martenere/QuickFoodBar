@@ -18,3 +18,15 @@ end
 function Setup.HasWayToOpen()
 	return Setup.HasKey() or Setup.HasMacro()
 end
+
+-- Back to a fresh install: unbind every key of the list and delete the action bar macro (which also
+-- empties its action bar slots). Returns true, or false and the reason.
+function Setup.Reset()
+	if InCombatLockdown() then return false, "not in combat" end
+	local keys = { GetBindingKey(Setup.BINDING) }
+	for _, key in ipairs(keys) do SetBinding(key) end
+	if #keys > 0 then SaveBindings(GetCurrentBindingSet()) end
+	local index = GetMacroIndexByName(ns.ActionBar.MACRO_NAME)
+	if index ~= 0 then DeleteMacro(index) end
+	return true
+end

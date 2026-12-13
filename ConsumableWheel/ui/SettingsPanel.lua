@@ -142,9 +142,14 @@ function SettingsPanel.Register(db)
 		"On: the list shows sample items with known effect texts (one plain, then the hard wordings and two half-loaded ones) instead of your bags, to check how the effect text is read. Clicking a row still uses that item if it is in your bags. Turn off for normal use.")
 	debugLayout:AddInitializer(CreateSettingsButtonInitializer("First-use window", "Reset first time window",
 		function()
-			db.welcomeDismissed, db.welcomeForce = false, true
-			print(addonName .. ": first-use window reset. /reload to see it.")
-		end, "Shows the first-use window at the next /reload, even with a key set. Also undoes \"Don't show this again\".", false))
+			local ok, reason = ns.Setup.Reset()
+			if not ok then
+				print(addonName .. ": cannot reset (" .. reason .. ").")
+				return
+			end
+			db.welcomeDismissed = false
+			print(addonName .. ": key and action bar macro removed. /reload to see the first-use window.")
+		end, "Removes your key and action bar macro for this addon and undoes \"Don't show this again\", as on a fresh install. Then /reload.", false))
 end
 
 -- Open this addon's page in Options > AddOns.

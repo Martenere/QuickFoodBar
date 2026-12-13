@@ -205,16 +205,18 @@ describe("SettingsPanel.Register", function()
 		Uninstall()
 	end)
 
-	it("has a debug button that resets the first-use window for the next /reload", function()
+	it("has a debug button that resets to a fresh install: no key, no macro, window not turned off", function()
 		local panel = InstallSettings()
-		local saved = { welcomeDismissed = true, welcomeForce = false }
+		local saved = { welcomeDismissed = true }
+		local reset = 0
 		SettingsPanel.Register(saved)
+		ns.Setup = { Reset = function() reset = reset + 1; return true end }
 		local realPrint = print
 		print = function() end
 		ButtonRow(panel, "Reset first time window").onClick()
 		print = realPrint
+		assert.equals(1, reset)
 		assert.is_false(saved.welcomeDismissed)
-		assert.is_true(saved.welcomeForce)
 		Uninstall()
 	end)
 

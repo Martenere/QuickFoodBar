@@ -124,16 +124,6 @@ describe("Main wiring", function()
 			FakeUI.Fire("PLAYER_ENTERING_WORLD")
 			assert.is_false(Shown())
 		end)
-
-		it("shows once after the debug reset, even with a key, and undoes Don't show this again", function()
-			key = "F"
-			ConsumableWheelDB.welcomeDismissed, ConsumableWheelDB.welcomeForce = false, true
-			FakeUI.Fire("PLAYER_ENTERING_WORLD")
-			assert.is_true(Shown())
-			FakeUI.Fire("UPDATE_BINDINGS")
-			assert.is_true(Shown()) -- forced: stays until closed
-			assert.is_false(ConsumableWheelDB.welcomeForce)
-		end)
 	end)
 
 	it("creates the saved options on login", function()
