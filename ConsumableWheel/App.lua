@@ -31,16 +31,17 @@ local function BagEntries()
 	return ns.Inventory.Collect(slots, App.category, ns.Player.Level())
 end
 
--- Debug option: the most samples one open shows, so the list does not fill the screen.
-App.SAMPLES_MAX = 8
+-- Debug option: how many samples one open shows, so the list does not fill the screen.
+App.SAMPLES_MIN = 3
+App.SAMPLES_MAX = 12
 App.random = math.random
 
--- 1 to SAMPLES_MAX samples, each picked at random, in EffectSamples order.
+-- SAMPLES_MIN to SAMPLES_MAX samples, each picked at random, in EffectSamples order.
 local function PickSamples()
 	local all = ns.EffectSamples
 	local order = {}
 	for i = 1, #all do order[i] = i end
-	local count = App.random(1, math.min(App.SAMPLES_MAX, #all))
+	local count = App.random(math.min(App.SAMPLES_MIN, #all), math.min(App.SAMPLES_MAX, #all))
 	for i = 1, count do
 		local j = App.random(i, #all)
 		order[i], order[j] = order[j], order[i]

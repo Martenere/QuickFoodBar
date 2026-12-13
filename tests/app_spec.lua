@@ -113,7 +113,7 @@ describe("App.Entries", function()
 		ns.App.random = math.random
 		for _ = 1, 50 do
 			ns.App.Open()
-			assert.is_true(#rendered >= 1 and #rendered <= ns.App.SAMPLES_MAX)
+			assert.is_true(#rendered >= ns.App.SAMPLES_MIN and #rendered <= ns.App.SAMPLES_MAX)
 		end
 	end)
 end)
