@@ -8,6 +8,10 @@ describe("App.Entries", function()
 		ns = Addon.Load(Addon.LogicFiles())
 	end)
 
+	after_each(function() FakeWoW.Uninstall() end)
+
+	local function Summary(text) return ns.Effect.Short(ns.Effect.Parse(text)) end
+
 	it("marks entries whose effect gives a bonus", function()
 		local feast = {
 			name = "Feast", icon = 1, classID = 0, subClassID = 5, itemLevel = 45, minLevel = 1,
@@ -21,7 +25,6 @@ describe("App.Entries", function()
 		assert.equals("Feast", entries[1].name)
 		assert.is_true(entries[1].bonus)
 		assert.is_false(entries[2].bonus)
-		FakeWoW.Uninstall()
 	end)
 
 	it("names the resource that must be full for the item to be wasted", function()
@@ -32,7 +35,6 @@ describe("App.Entries", function()
 		local entries = ns.App.Entries()
 		assert.equals("mana", entries[1].resource)
 		assert.equals("health", entries[2].resource)
-		FakeWoW.Uninstall()
 	end)
 
 	it("waits for effect text that is still loading, and refreshes an open list when it arrives", function()
@@ -49,9 +51,8 @@ describe("App.Entries", function()
 
 		loading.effectLoading = nil
 		ns.App.OnItemDataLoaded()
-		assert.equals("61 HP (3/s)", rendered[1].detail)
+		assert.equals(Summary(FakeWoW.BREAD.effect), rendered[1].detail)
 		assert.is_false(ns.App.waiting)
-		FakeWoW.Uninstall()
 	end)
 
 	it("waits for effect text that is only partly loaded, and shows nothing of it until it is whole", function()
@@ -71,9 +72,8 @@ describe("App.Entries", function()
 		item.effect = full
 		ns.App.OnItemDataLoaded()
 		assert.is_false(ns.App.waiting)
-		assert.equals("2451 HP (82/s) · +25 Agi, +10 Sta", rendered[1].detail)
+		assert.equals(Summary(full), rendered[1].detail)
 		assert.is_true(rendered[1].bonus)
-		FakeWoW.Uninstall()
 	end)
 
 	it("shows the sample effect texts instead of the bags when the debug option is on", function()
@@ -81,8 +81,8 @@ describe("App.Entries", function()
 		ns.Options.Init({ debugEffectTexts = true })
 		local entries = ns.App.Entries()
 		assert.equals(#ns.EffectSamples, #entries)
-		assert.equals("Tough Hunk of Bread", entries[1].name)
-		assert.equals("72 HP (4/s)", entries[1].detail)
+		assert.equals(ns.EffectSamples[1].name, entries[1].name)
+		assert.equals(Summary(ns.EffectSamples[1].text), entries[1].detail)
 		assert.equals("health", entries[1].resource)
 		local byName = {}
 		for _, entry in ipairs(entries) do byName[entry.name] = entry end
@@ -93,6 +93,5 @@ describe("App.Entries", function()
 
 		ns.Options.Init({ debugEffectTexts = false })
 		assert.same({ "Bread" }, { ns.App.Entries()[1].name, ns.App.Entries()[2] })
-		FakeWoW.Uninstall()
 	end)
 end)

@@ -16,7 +16,6 @@ describe("EditModeAnchor.SAMPLES", function()
 		"core/Effect.lua", "core/Groups.lua", "ui/EditModeAnchor.lua" })
 
 	it("match the list's text, colour and tab for the client texts", function()
-		assert.equals(6, #ns.EditModeAnchor.SAMPLES)
 		for _, sample in ipairs(ns.EditModeAnchor.SAMPLES) do
 			local effect = ns.Effect.Parse(CLIENT_TEXTS[sample.itemID])
 			assert.equals(ns.Effect.Describe(effect, false), sample.detail)

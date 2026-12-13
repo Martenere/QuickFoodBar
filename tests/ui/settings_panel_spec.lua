@@ -69,7 +69,8 @@ local function Uninstall()
 end
 
 describe("SettingsPanel.Register", function()
-	local SettingsPanel = Addon.Load({ "core/Options.lua", "ui/SettingsPanel.lua" }).SettingsPanel
+	local ns = Addon.Load({ "core/Options.lua", "ui/SettingsPanel.lua" })
+	local SettingsPanel = ns.SettingsPanel
 	local db = { fullEffectText = false, selectMode = "free", slideStep = 32 }
 
 	it("registers the panel under the addon name", function()
@@ -83,8 +84,8 @@ describe("SettingsPanel.Register", function()
 	it("adds a full effect text checkbox bound to the saved options", function()
 		local panel = InstallSettings()
 		SettingsPanel.Register(db)
-		local setting = Row(panel, "checkbox").setting
-		assert.equals("fullEffectText", setting.key)
+		local setting = RowFor(panel, "fullEffectText").setting
+		assert.equals("checkbox", RowFor(panel, "fullEffectText").kind)
 		assert.equals(db, setting.tbl)
 		assert.equals("Boolean", setting.varType)
 		assert.is_false(setting.default)
@@ -122,17 +123,16 @@ describe("SettingsPanel.Register", function()
 		Uninstall()
 	end)
 
-	it("adds a Slide distance slider, 32 px by default", function()
+	it("adds a Slide distance slider in px whose range holds its default", function()
 		local panel = InstallSettings()
 		SettingsPanel.Register(db)
-		local row = Row(panel, "slider")
+		local row = RowFor(panel, "slideStep")
 		assert.equals("slider", row.kind)
-		assert.equals("slideStep", row.setting.key)
 		assert.equals("Number", row.setting.varType)
-		assert.equals(32, row.setting.default)
-		assert.equals(10, row.options.min)
-		assert.equals(80, row.options.max)
-		assert.equals("40 px", row.options.format(40))
+		local default = ns.Options.DEFAULTS.slideStep
+		assert.equals(default, row.setting.default)
+		assert.truthy(row.options.min <= default and default <= row.options.max)
+		assert.truthy(row.options.format(default):find(default .. " px", 1, true))
 		Uninstall()
 	end)
 

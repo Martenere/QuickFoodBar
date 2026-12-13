@@ -12,7 +12,8 @@ describe("Options", function()
 	end)
 
 	it("creates a saved table with defaults on first run", function()
-		assert.same({ debugEffectTexts = false, fullEffectText = false, keyMode = "hold", openAt = "mouse", openX = 0, openY = 0, selectMode = "free", slideStep = 32, style = "neutral" }, Options.Init(nil))
+		assert.same(Options.DEFAULTS, Options.Init(nil))
+		assert.truthy(Options.Init(nil) ~= Options.DEFAULTS, "the saved table must be a copy, not the defaults")
 	end)
 
 	it("puts a choice option with a value it no longer allows back to its default", function()

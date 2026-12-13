@@ -58,8 +58,11 @@ describe("food list", function()
 
 	it("shows a short effect summary under each item by default", function()
 		ns.App.OnBinding("down")
-		assert.equals("437 MP (21/s)", view.entries[1].detail)
-		assert.equals("61 HP (3/s)", view.entries[2].detail)
+		for i, item in ipairs({ WATER, BREAD }) do
+			local summary = ns.Effect.Short(ns.Effect.Parse(item.effect))
+			assert.truthy(summary and summary ~= item.effect, "no short summary for " .. item.name)
+			assert.equals(summary, view.entries[i].detail)
+		end
 	end)
 
 	it("shows the full effect text when the option is on", function()

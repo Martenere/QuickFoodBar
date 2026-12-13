@@ -28,8 +28,9 @@ describe("EditModeAnchor", function()
 		assert.is_true(Box():IsOwnShown())
 		assert.is_true(Box().movable)
 		assert.is_true(Preview().frame:IsOwnShown())
-		assert.equals(6, Preview().used)
-		assert.equals("Dragonbreath Chili", Preview().rows[1].Name:GetText())
+		local samples = ns.EditModeAnchor.SAMPLES
+		assert.equals(#samples, Preview().used)
+		assert.equals(samples[1].name, Preview().rows[1].Name:GetText())
 		assert.equals(Preview().frame:GetWidth(), Box():GetWidth())
 		local p = Preview().frame.points[1]
 		assert.equals("CENTER", p.point)

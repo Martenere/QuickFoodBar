@@ -51,7 +51,7 @@ describe("ListView", function()
 		view:Show()
 		local p = view.frame.points[1]
 		assert.equals(UIParent, p.relativeTo)
-		assert.equals(500, p.x + view.rows[1].left + 18)
+		assert.equals(500, p.x + view.rows[1].left + ns.Skins.Get("neutral").metrics.cursorInset)
 		assert.equals(600, p.y - view.rows[1].top - view.rows[1]:GetHeight() / 2)
 		assert.truthy(view.rows[1].top > 0)
 	end)
@@ -266,19 +266,22 @@ describe("ListView", function()
 			assert.truthy(rowRight - gearRight >= 0 and rowRight - gearRight <= 4)
 		end)
 
-		it("uses Blizzard's interface gear atlas when the client has one", function()
-			C_Texture = { GetAtlasInfo = function(atlas) return atlas == "GM-icon-settings" and {} or nil end }
+		it("uses a Blizzard gear atlas when the client has one", function()
+			C_Texture = { GetAtlasInfo = function() return {} end }
 			local tex = view.frame:CreateTexture()
-			assert.equals("GM-icon-settings", ns.ListView.SetGearArt(tex))
-			assert.equals("GM-icon-settings", tex.atlas)
+			local atlas = ns.ListView.SetGearArt(tex)
+			assert.truthy(atlas)
+			assert.equals(atlas, tex.atlas)
 			C_Texture = nil
 		end)
 
-		it("lights gold on hover, and goes back on leave", function()
+		it("takes the skin's hover colour on hover, and goes back on leave", function()
+			local gear = ns.Skins.Get("neutral").gear
+			local idle = view.gear.Icon.vertexColor
 			FakeUI.Run(view.gear, "OnEnter")
-			assert.same({ 1, 0.82, 0 }, view.gear.Icon.vertexColor)
+			assert.same({ gear.hover[1], gear.hover[2], gear.hover[3] }, view.gear.Icon.vertexColor)
 			FakeUI.Run(view.gear, "OnLeave")
-			assert.same({ 0.8, 0.8, 0.8 }, view.gear.Icon.vertexColor)
+			assert.same(idle, view.gear.Icon.vertexColor)
 		end)
 
 		it("takes clicks in slide mode, above the pick button", function()

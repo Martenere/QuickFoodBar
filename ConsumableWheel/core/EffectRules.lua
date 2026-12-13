@@ -119,7 +119,8 @@ Rule{
 	name = "restorePerSecond", keys = { "restores" },
 	pattern = "^Restores (.+) per second for (" .. NUM .. ") (%a+)$",
 	apply = function(effect, list, n, unit)
-		local restores = Restores(list, "per_second", Duration(n, unit))
+		local seconds = Duration(n, unit)
+		local restores = seconds and Restores(list, "per_second", seconds)
 		if not restores then return false end
 		Append(effect.restores, restores)
 		return true
@@ -127,7 +128,8 @@ Rule{
 }
 
 local function RestoreOver(effect, list, n, unit)
-	local restores = Restores(list, "over", Duration(n, unit))
+	local seconds = Duration(n, unit)
+	local restores = seconds and Restores(list, "over", seconds)
 	if not restores then return false end
 	Append(effect.restores, restores)
 	return true

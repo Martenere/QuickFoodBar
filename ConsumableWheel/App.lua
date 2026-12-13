@@ -19,7 +19,7 @@ end
 -- what must be full for the item to be wasted; the view asks the client, as health can be secret).
 -- Some data is missing (item level or effect text, or effect text only partly loaded) when
 -- App.waiting is true afterwards. With the debug option debugEffectTexts, the entries are the
--- sample texts of EffectSamples instead of the bags.
+-- sample texts of App.samples (all of EffectSamples until App.Open picks some) instead of the bags.
 local function BagEntries()
 	local slots = ns.Bags.Scan()
 	for _, slot in ipairs(slots) do
@@ -31,10 +31,32 @@ local function BagEntries()
 	return ns.Inventory.Collect(slots, App.category, ns.Player.Level())
 end
 
+-- Debug option: the most samples one open shows, so the list does not fill the screen.
+App.SAMPLES_MAX = 8
+App.random = math.random
+
+-- 1 to SAMPLES_MAX samples, each picked at random, in EffectSamples order.
+local function PickSamples()
+	local all = ns.EffectSamples
+	local order = {}
+	for i = 1, #all do order[i] = i end
+	local count = App.random(1, math.min(App.SAMPLES_MAX, #all))
+	for i = 1, count do
+		local j = App.random(i, #all)
+		order[i], order[j] = order[j], order[i]
+	end
+	local picked = {}
+	for i = 1, count do picked[i] = order[i] end
+	table.sort(picked)
+	local samples = {}
+	for i, index in ipairs(picked) do samples[i] = all[index] end
+	return samples
+end
+
 -- Debug option: the sample Use texts instead of the bags, each with its own text.
 local function SampleEntries()
 	local entries = {}
-	for i, sample in ipairs(ns.EffectSamples) do
+	for i, sample in ipairs(App.samples or ns.EffectSamples) do
 		entries[i] = { itemID = sample.itemID, count = 1, name = sample.name, quality = 1,
 			icon = ns.Items.Icon(sample.itemID), effectText = sample.text }
 	end
@@ -64,6 +86,8 @@ end
 
 function App.Open()
 	if ns.Player.InCombat() then return end
+	-- A new pick on each open only: a refresh while the list is open keeps the same samples.
+	if ns.Options.Get("debugEffectTexts") then App.samples = PickSamples() end
 	App.Refresh()
 	App.view:Show()
 end
