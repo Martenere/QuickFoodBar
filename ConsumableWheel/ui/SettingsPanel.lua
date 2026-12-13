@@ -46,6 +46,16 @@ local function OpenKeybindings()
 	Settings.OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID)
 end
 
+-- Put the action bar button's macro on the cursor, or say why not.
+local function PickUpActionButton()
+	local ok, reason = ns.ActionBar.PickUpMacro()
+	if ok then
+		print(addonName .. ": drop the macro on an action bar slot.")
+	else
+		print(addonName .. ": cannot make the action bar button (" .. reason .. ").")
+	end
+end
+
 -- db: the saved options table (see core/Options.lua).
 function SettingsPanel.Register(db)
 	local category, layout = Settings.RegisterVerticalLayoutCategory(addonName)
@@ -83,6 +93,8 @@ function SettingsPanel.Register(db)
 	if Settings.CreateDropdown then
 		Dropdown("ConsumableWheel_KeyMode", "keyMode", "Key behaviour", SettingsPanel.KEY_MODES,
 			"Hold: the list shows while you hold the key.\n\nPress once: a press opens the list and it stays open; a click outside the list (it still reaches the world), a right-click on a row, Escape or the key again closes it. Left-click on a row uses it in both.")
+		layout:AddInitializer(CreateSettingsButtonInitializer("Action bar button", "Put on action bar", PickUpActionButton,
+			"Puts a ConsumableWheel macro on your cursor: drop it on an action bar slot. Pressing the slot opens the list next to it; pressing it again closes it. Uses one account macro slot.", false))
 		Dropdown("ConsumableWheel_OpenAt", "openAt", "Where to open menu?", SettingsPanel.OPEN_AT,
 			"Mouse: the strongest item opens under the cursor.\n\nFixed position: the list opens at one place, the middle of the screen until you move it. To move it, open Edit Mode (Game Menu > Edit Mode) and drag the ConsumableWheel box.")
 		modeRow = Dropdown("ConsumableWheel_SelectMode", "selectMode", "Selection", SettingsPanel.SELECT_MODES,

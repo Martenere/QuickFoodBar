@@ -39,4 +39,27 @@ describe("ListLayout", function()
 			assert.equals(1080, top)
 		end)
 	end)
+
+	describe("Beside", function()
+		local bar = { centerX = 960, top = 100, bottom = 40 }
+
+		it("opens centred on the button, just above its bar", function()
+			local left, top = ListLayout.Beside(bar, 300, 200, 6, 1920, 1080)
+			assert.equals(810, left)
+			assert.equals(306, top) -- bottom edge at 106: 6 above the bar
+		end)
+
+		it("opens below the bar when there is no room above", function()
+			local high = { centerX = 960, top = 1060, bottom = 1000 }
+			local _, top = ListLayout.Beside(high, 300, 200, 6, 1920, 1080)
+			assert.equals(994, top)
+		end)
+
+		it("stays on the screen at the edges", function()
+			local left = ListLayout.Beside({ centerX = 20, top = 100, bottom = 40 }, 300, 200, 6, 1920, 1080)
+			assert.equals(0, left)
+			left = ListLayout.Beside({ centerX = 1910, top = 100, bottom = 40 }, 300, 200, 6, 1920, 1080)
+			assert.equals(1620, left)
+		end)
+	end)
 end)

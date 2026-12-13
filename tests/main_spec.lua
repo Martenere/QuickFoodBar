@@ -64,6 +64,15 @@ describe("Main wiring", function()
 		assert.is_true(ConsumableWheelExport.Edit.highlighted)
 	end)
 
+	it("opens on /cw toggle (the action bar macro), and closes on the next", function()
+		ns.ActionBar.Anchor = function() return nil end
+		SlashCmdList.CONSUMABLEWHEEL("toggle")
+		assert.is_true(List():IsShown())
+		assert.is_true(List().press)
+		SlashCmdList.CONSUMABLEWHEEL("toggle")
+		assert.is_false(List():IsShown())
+	end)
+
 	it("creates the saved options on login", function()
 		FakeUI.Fire("PLAYER_LOGIN")
 		assert.same(ns.Options.DEFAULTS, ConsumableWheelDB)

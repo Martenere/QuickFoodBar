@@ -170,6 +170,25 @@ describe("SettingsPanel.Register", function()
 		Uninstall()
 	end)
 
+	it("adds a button that puts the action bar macro on the cursor", function()
+		local panel = InstallSettings()
+		SettingsPanel.Register(db)
+		local button
+		for _, row in ipairs(panel.rows) do
+			if row.kind == "button" and row.text == "Put on action bar" then button = row end
+		end
+		assert.truthy(button)
+		local picked, said = false, nil
+		ns.ActionBar = { PickUpMacro = function() picked = true; return true end }
+		local realPrint = print
+		print = function(text) said = text end
+		button.onClick()
+		print = realPrint
+		assert.is_true(picked)
+		assert.truthy(said:find("action bar slot", 1, true))
+		Uninstall()
+	end)
+
 	it("enables Slide distance only while Selection is Slide select", function()
 		local panel = InstallSettings()
 		local saved = { fullEffectText = false, selectMode = "free", slideStep = 32 }

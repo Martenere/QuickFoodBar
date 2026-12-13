@@ -84,8 +84,12 @@ local function Export(msg)
 end
 
 SLASH_CONSUMABLEWHEEL1 = "/cw"
+local toggle = Guarded(function() ns.App.Toggle() end)
+
 SlashCmdList.CONSUMABLEWHEEL = function(msg)
-	if msg:match("^export") then
+	if msg == "toggle" then
+		toggle() -- the action bar button's macro
+	elseif msg:match("^export") then
 		Export(msg:sub(7))
 	elseif msg == "dump" then
 		for _, slot in ipairs(ns.Bags.Scan()) do

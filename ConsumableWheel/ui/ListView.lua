@@ -314,19 +314,22 @@ function View:SetUpPick()
 	pick:SetAttribute("type1", slide and "item" or nil)
 end
 
--- Open on All, placed by Options "openAt". Does nothing while already open.
-function View:Show()
+-- Open on All, placed by Options "openAt", or next to opts.anchor (an action bar button, see
+-- ActionBar.Anchor). opts.press: stay open as in press mode. Does nothing while already open.
+function View:Show(opts)
 	if self:IsShown() then return end
+	opts = opts or {}
+	self.anchor = opts.anchor
 	self.tab = "all"
 	self:UseSkin(ns.Skins.Get(ns.Options.Get("style")))
 	self.mode = ns.Options.Get("selectMode")
 	self.slideStep = ns.Options.Get("slideStep")
-	self.press = ns.Options.Get("keyMode") == "press"
+	self.press = opts.press or ns.Options.Get("keyMode") == "press"
 	self.closing = false
 	self:SetUpPick()
 	self.frame:Show()
 	self:Layout()
-	self:Place(ns.Options.Get("openAt") == "fixed")
+	if self.anchor then self:PlaceBeside(self.anchor) else self:Place(ns.Options.Get("openAt") == "fixed") end
 	self:SetClickable(true)
 	self:Animate(false)
 end
@@ -350,10 +353,19 @@ function View:Place(fixed)
 	return left, top
 end
 
+local BESIDE_GAP = 6 -- between the list and an action bar
+
+function View:PlaceBeside(anchor)
+	local left, top = ns.ListLayout.Beside(anchor, self.frame:GetWidth(), self.frame:GetHeight(), BESIDE_GAP,
+		UIParent:GetWidth(), UIParent:GetHeight())
+	self.frame:ClearAllPoints()
+	self.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+end
+
 -- Show as a still picture at the fixed position: no animation, no clicks, no keys (Edit Mode).
 -- Returns its top-left corner, as Place.
 function View:ShowPreview()
-	self.preview, self.tab, self.mode, self.press, self.closing = true, "all", "free", false, false
+	self.preview, self.tab, self.mode, self.press, self.closing, self.anchor = true, "all", "free", false, false, nil
 	self:UseSkin(ns.Skins.Get(ns.Options.Get("style")))
 	self:SetUpPick()
 	self.frame:SetAlpha(1)
@@ -395,7 +407,10 @@ end
 -- Press + free mode: close on a mouse press that is not over the list (tabs, gear, rows and the
 -- gaps between them all count as the list).
 function View:OnMouseDownAnywhere()
-	if self:IsShown() and not self.frame:IsMouseOver() then self.onClose() end
+	if not self:IsShown() or self.frame:IsMouseOver() then return end
+	-- A click on the action bar button that opened the list is its toggle: let the macro close it.
+	if self.anchor and self.anchor.frame and self.anchor.frame:IsMouseOver() then return end
+	self.onClose()
 end
 
 function View:IsShown()

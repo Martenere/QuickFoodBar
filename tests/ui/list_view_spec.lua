@@ -70,6 +70,41 @@ describe("ListView", function()
 		assert.equals(1080 / 2 + 100, p.y - view.rows[1].top - view.rows[1]:GetHeight() / 2)
 	end)
 
+	describe("opened from the action bar button", function()
+		local anchor
+
+		before_each(function()
+			anchor = { frame = CreateFrame("Button", nil, UIParent), centerX = 960, top = 100, bottom = 40 }
+		end)
+
+		it("opens just above the button's bar, centred on the button", function()
+			view:Show({ anchor = anchor, press = true })
+			local p = view.frame.points[1]
+			assert.equals(960, p.x + view.frame:GetWidth() / 2)
+			assert.equals(106, p.y - view.frame:GetHeight())
+		end)
+
+		it("stays open like press mode, and leaves a click on the button to the macro", function()
+			view.watchClicks = true
+			view:Show({ anchor = anchor, press = true })
+			assert.equals("ConsumableWheelClose", FakeUI.bindings.ESCAPE)
+			anchor.frame.mouseOver = true
+			FakeUI.Fire("GLOBAL_MOUSE_DOWN", "LeftButton")
+			assert.equals(0, used)
+			anchor.frame.mouseOver = false
+			FakeUI.Fire("GLOBAL_MOUSE_DOWN", "LeftButton")
+			assert.equals(1, used)
+		end)
+
+		it("forgets the button on the next normal open", function()
+			view:Show({ anchor = anchor, press = true })
+			view:HideNow()
+			view:Show()
+			assert.is_nil(view.anchor)
+			assert.is_nil(FakeUI.bindings.ESCAPE)
+		end)
+	end)
+
 	describe("tabs", function()
 		it("filter on click", function()
 			view:Show()

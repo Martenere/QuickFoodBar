@@ -85,12 +85,23 @@ function App.Refresh()
 	App.view:Render(App.Entries(), App.category)
 end
 
-function App.Open()
+-- opts (optional): { anchor (see ActionBar.Anchor), press (stay open like Key behaviour Press once) }.
+function App.Open(opts)
 	if ns.Player.InCombat() then return end
 	-- A new pick on each open only: a refresh while the list is open keeps the same samples.
 	if ns.Options.Get("debugEffectTexts") then App.samples = PickSamples() end
 	App.Refresh()
-	App.view:Show()
+	App.view:Show(opts)
+end
+
+-- The action bar button (macro "/cw toggle"): open next to the button, or close. It always stays
+-- open until closed, as with Key behaviour Press once: a slot cannot tell press from release.
+function App.Toggle()
+	if App.view:IsShown() then
+		App.Close()
+	else
+		App.Open({ anchor = ns.ActionBar.Anchor(), press = true })
+	end
 end
 
 function App.Close()
