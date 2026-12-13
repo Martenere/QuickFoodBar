@@ -55,10 +55,12 @@ symlinked addon folders. Set `WOW_ADDONS=...` to change the target. `scripts/scr
 
 ## Thanks
 
-To [FlareUI](https://github.com/malkkav/FlareUI) by Malkkav
-([CurseForge](https://www.curseforge.com/wow/addons/flareui)). Its radial menu was the starting
-point and inspiration for this addon. The first versions were a wheel built on that code (MIT
-licensed) before it became a list.
+- [FlareUI](https://github.com/malkkav/FlareUI) by Malkkav
+  ([CurseForge](https://www.curseforge.com/wow/addons/flareui)). Its radial menu was the starting
+  point and inspiration for this addon. The first versions were a wheel built on that code (MIT
+  licensed) before it became a list.
+- [wow-ui-sim](https://github.com/Osso/wow-ui-sim) by Osso. It runs the addon outside the game, so
+  the screenshots of the styles above are made without opening WoW.
 
 ## License
 
