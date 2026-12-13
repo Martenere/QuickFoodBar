@@ -60,7 +60,14 @@ local function NewRow(parent, name, handlers)
 	row.Icon:SetSize(ICON, ICON)
 	row.Icon:SetPoint("TOPLEFT", PAD + 3, -PAD)
 	row.Icon:SetTexCoord(0.1, 0.9, 0.1, 0.9) -- crop the light frame drawn into icon art
-	if row.Icon.SetMask then row.Icon:SetMask(ICON_MASK) end
+	-- Round: a separate mask texture over the icon. (Texture:SetMask would follow the crop above and
+	-- distort the icon.)
+	if row.CreateMaskTexture then
+		row.IconMask = row:CreateMaskTexture()
+		row.IconMask:SetTexture(ICON_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+		row.IconMask:SetAllPoints(row.Icon)
+		row.Icon:AddMaskTexture(row.IconMask)
+	end
 
 	row.Count = row:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
 	row.Count:SetPoint("BOTTOMRIGHT", row.Icon, "BOTTOMRIGHT", 2, -2)

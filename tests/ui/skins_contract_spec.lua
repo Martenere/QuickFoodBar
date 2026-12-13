@@ -85,6 +85,13 @@ describe("skin contract", function()
 			end)
 
 			if key == "hypermodern" then
+				it("rounds icons with a separate mask texture, so the icon crop cannot distort it", function()
+					local row = Row()
+					assert.equals(1, #row.Icon.masks)
+					assert.is_true(row.Icon.masks[1] == row.IconMask)
+					assert.is_nil(row.Icon.mask)
+				end)
+
 				it("always puts the effect chips under the name", function()
 					local row = Row()
 					for _, entry in ipairs({ ENTRY, BONUS }) do

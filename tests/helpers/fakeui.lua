@@ -98,6 +98,8 @@ function Region:GetFrameLevel() return self.level or 1 end
 function Region:SetDesaturated(d) self.desaturated = d end
 function Region:SetBlendMode(mode) self.blend = mode end
 function Region:SetMask(mask) self.mask = mask end
+function Region:CreateMaskTexture() return New("MaskTexture", self) end
+function Region:AddMaskTexture(mask) self.masks = self.masks or {}; table.insert(self.masks, mask) end
 function Region:SetBackdrop(b) self.backdrop = b end
 function Region:SetBackdropColor(...) self.backdropColor = { ... } end
 function Region:SetBackdropBorderColor(...) self.backdropBorderColor = { ... } end
