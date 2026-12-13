@@ -25,8 +25,10 @@ can stay as they are.
 
 ## Install
 
-Copy the `QuickFoodBar` folder into `World of Warcraft/_forever_/Interface/AddOns/` and start the
-game. A welcome window helps you set a key or an action bar button. `/qfb help` shows a short
+Download the newest `QuickFoodBar-<version>.zip` from
+[Releases](https://github.com/Martenere/QuickFoodBar/releases). Unzip it into
+`World of Warcraft/_forever_/Interface/AddOns/`, so you get an `AddOns/QuickFoodBar` folder, and
+start the game. A welcome window helps you set a key or an action bar button. `/qfb help` shows a short
 overview. The settings are in Options > AddOns > QuickFoodBar.
 
 ## Development
