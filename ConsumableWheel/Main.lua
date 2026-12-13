@@ -2,7 +2,7 @@
 local addonName, ns = ...
 
 BINDING_HEADER_CONSUMABLEWHEEL = addonName
-BINDING_NAME_CONSUMABLEWHEEL_OPEN = "Show consumables (hold)"
+BINDING_NAME_CONSUMABLEWHEEL_OPEN = "Show consumables"
 
 -- Every entry point runs through Guard: an error shows one line in chat (and goes to the error
 -- handler, so BugSack gets it) instead of silently doing nothing.
