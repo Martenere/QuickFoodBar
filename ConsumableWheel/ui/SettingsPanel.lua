@@ -30,7 +30,7 @@ SettingsPanel.OPEN_AT = {
 
 SettingsPanel.SELECT_MODES = {
 	{ value = "free", label = "Free cursor", tooltip = "Point at a row and click it." },
-	{ value = "slide", label = "Slide select", tooltip = "Move the mouse up or down to light a row, then click anywhere to use it." },
+	{ value = "slide", label = "Slide select", tooltip = "Move the mouse up or down to highlight an item. Click anywhere on screen to use the highlighted item." },
 }
 
 -- Tooltip of the "How to use" header: the whole list behaviour, for players who look for it.
@@ -100,7 +100,7 @@ function SettingsPanel.Register(db)
 	-- Pick an item.
 	Header("Pick an item")
 	local modeRow = Dropdown("ConsumableWheel_SelectMode", "selectMode", "Selection", SettingsPanel.SELECT_MODES,
-		"Free cursor: point at a row and click it.\n\nSlide select: move the mouse up or down to light a row, then click anywhere to use it. Release the key to cancel.")
+		"Free cursor: point at a row and click it.\n\nSlide select: move the mouse up or down to highlight an item. Click anywhere on screen to use the highlighted item. Release the key to cancel.")
 	if Settings.CreateSlider then
 		local step = Settings.RegisterAddOnSetting(category, "ConsumableWheel_SlideStep", "slideStep", db,
 			Settings.VarType.Number, "Slide distance", ns.Options.DEFAULTS.slideStep)
