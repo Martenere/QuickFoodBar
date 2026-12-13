@@ -5,7 +5,7 @@
 --
 -- Uses only EventRegistry's EditMode.Enter / EditMode.Exit callbacks: no Blizzard frame is changed,
 -- so Edit Mode stays untainted.
-local addonName, ns = ...
+local _, ns = ...
 
 local EditModeAnchor = {}
 ns.EditModeAnchor = EditModeAnchor
@@ -50,7 +50,7 @@ function EditModeAnchor.Create()
 	ns.Chrome.Border(box, EDGE)
 	box.Label = box:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	box.Label:SetPoint("BOTTOM", box, "TOP", 0, 4)
-	box.Label:SetText(addonName)
+	box.Label:SetText(ns.TITLE)
 
 	box:SetScript("OnDragStart", function(self) self:StartMoving() end)
 	box:SetScript("OnDragStop", function(self)

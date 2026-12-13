@@ -1,5 +1,5 @@
 -- A window with selectable text, for copying data out of the game: Ctrl+A, Ctrl+C. Escape closes it.
-local addonName, ns = ...
+local _, ns = ...
 
 local ExportBox = {}
 ns.ExportBox = ExportBox
@@ -16,7 +16,7 @@ local function Create()
 	f:SetScript("OnDragStop", f.StopMovingOrSizing)
 	f.Title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	f.Title:SetPoint("TOP", 0, -5)
-	f.Title:SetText(addonName .. " export: Ctrl+A, then Ctrl+C")
+	f.Title:SetText(ns.TITLE .. " export: Ctrl+A, then Ctrl+C")
 
 	local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
 	scroll:SetPoint("TOPLEFT", 12, -30)

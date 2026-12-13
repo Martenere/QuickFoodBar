@@ -3,7 +3,7 @@
 -- The keybind row is a button that opens Blizzard's Keybindings page. Never use
 -- CreateKeybindingEntryInitializer here: from addon code it taints the settings list, and then
 -- Keybindings cannot change keys in combat (found by LFGForever on this client).
-local addonName, ns = ...
+local _, ns = ...
 
 local SettingsPanel = {}
 ns.SettingsPanel = SettingsPanel
@@ -51,9 +51,9 @@ local OpenKeybindings = SettingsPanel.OpenKeybindings
 function SettingsPanel.PickUpActionButton()
 	local ok, reason = ns.ActionBar.PickUpMacro()
 	if ok then
-		print(addonName .. ": drop the macro on an action bar slot.")
+		print(ns.TITLE .. ": drop the macro on an action bar slot.")
 	else
-		print(addonName .. ": cannot make the action bar button (" .. reason .. ").")
+		print(ns.TITLE .. ": cannot make the action bar button (" .. reason .. ").")
 	end
 end
 local PickUpActionButton = SettingsPanel.PickUpActionButton
@@ -62,7 +62,7 @@ local PickUpActionButton = SettingsPanel.PickUpActionButton
 function SettingsPanel.Register(db)
 	-- Pages: the main page (what everyone needs), then Advanced and Debug as its children. A page is
 	-- { category, layout }. On clients without sub-pages, the children become headings on the main page.
-	local mainCategory, mainLayout = Settings.RegisterVerticalLayoutCategory(addonName)
+	local mainCategory, mainLayout = Settings.RegisterVerticalLayoutCategory(ns.TITLE)
 	local main = { category = mainCategory, layout = mainLayout }
 
 	-- Section heading; `tooltip` shows when hovered (on clients that support it).
@@ -155,11 +155,11 @@ function SettingsPanel.Register(db)
 		function()
 			local ok, reason = ns.Setup.Reset()
 			if not ok then
-				print(addonName .. ": cannot reset (" .. reason .. ").")
+				print(ns.TITLE .. ": cannot reset (" .. reason .. ").")
 				return
 			end
 			db.welcomeDismissed = false
-			print(addonName .. ": key and action bar macro removed. /reload to see the first-use window.")
+			print(ns.TITLE .. ": key and action bar macro removed. /reload to see the first-use window.")
 		end, "Removes your key and action bar macro for this addon and undoes \"Don't show this again\", as on a fresh install. Then /reload.", false))
 end
 

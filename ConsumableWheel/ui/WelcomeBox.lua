@@ -1,6 +1,6 @@
 -- First-use window: shown at login while the list has no way to open (no key, no action bar macro),
 -- unless the player ticked "Don't show this again". Two buttons do the setup.
-local addonName, ns = ...
+local _, ns = ...
 
 local WelcomeBox = {}
 ns.WelcomeBox = WelcomeBox
@@ -20,12 +20,12 @@ local function Create(actions)
 	f:SetScript("OnDragStop", f.StopMovingOrSizing)
 	f.Title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	f.Title:SetPoint("TOP", 0, -5)
-	f.Title:SetText(addonName)
+	f.Title:SetText(ns.TITLE)
 
 	f.Text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	f.Text:SetPoint("TOP", 0, -36)
 	f.Text:SetWidth(WIDTH - 40)
-	f.Text:SetText(addonName .. " needs a way to open.\nSet a key, or put its button on an action bar.")
+	f.Text:SetText(ns.TITLE .. " needs a way to open.\nSet a key, or put its button on an action bar.")
 
 	local function Button(label, x, onClick)
 		local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")

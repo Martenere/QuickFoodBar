@@ -1,6 +1,7 @@
-# ConsumableWheel
+# QuickFoodBar
 
-WoW addon for the WoW Forever client (`## Interface: 16001`).
+WoW addon for the WoW Forever client (`## Interface: 16001`). Shown in game as QuickFoodBar; the
+folder and internal IDs are still `ConsumableWheel`.
 
 ## Layout
 

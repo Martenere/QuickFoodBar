@@ -1,6 +1,6 @@
 ## Interface: 16001
-## Title: ConsumableWheel
-## Notes: Radial menu for consumables.
+## Title: QuickFoodBar
+## Notes: The food and drink in your bags, one key away.
 ## Author: Marten Elfving
 ## Version: @project-version@
 ## SavedVariables: ConsumableWheelDB

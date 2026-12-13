@@ -1,13 +1,13 @@
 -- WoW entry points: keybind, events and slash command. Loaded last.
-local addonName, ns = ...
+local _, ns = ...
 
-BINDING_HEADER_CONSUMABLEWHEEL = addonName
+BINDING_HEADER_CONSUMABLEWHEEL = ns.TITLE
 BINDING_NAME_CONSUMABLEWHEEL_OPEN = "Show consumables"
 
 -- Every entry point runs through Guard: an error shows one line in chat (and goes to the error
 -- handler, so BugSack gets it) instead of silently doing nothing.
 local function Report(err)
-	print("|cffff5555" .. addonName .. " error:|r " .. tostring(err))
+	print("|cffff5555" .. ns.TITLE .. " error:|r " .. tostring(err))
 	geterrorhandler()(err)
 end
 local function Guarded(fn)
@@ -83,7 +83,7 @@ local function Export(msg)
 	for _, id in ipairs(EXPORT_CHECK) do Add(id) end
 
 	local version, build, _, toc = GetBuildInfo()
-	local out, loading = { addonName .. " export. Client " .. tostring(version) .. " build " .. tostring(build) .. " interface " .. tostring(toc) }, 0
+	local out, loading = { ns.TITLE .. " export. Client " .. tostring(version) .. " build " .. tostring(build) .. " interface " .. tostring(toc) }, 0
 	for _, id in ipairs(ids) do
 		out[#out + 1] = ""
 		out[#out + 1] = "== " .. id .. " =="
@@ -100,11 +100,12 @@ local function Export(msg)
 			end
 		end
 	end
-	if loading > 0 then print(addonName .. ": " .. loading .. " items still loading; run /cw export again in a moment.") end
+	if loading > 0 then print(ns.TITLE .. ": " .. loading .. " items still loading; run /cw export again in a moment.") end
 	ns.ExportBox.Show(table.concat(out, "\n"))
 end
 
 SLASH_CONSUMABLEWHEEL1 = "/cw"
+SLASH_CONSUMABLEWHEEL2 = "/qfb"
 local toggle = Guarded(function() ns.App.Toggle() end)
 
 SlashCmdList.CONSUMABLEWHEEL = function(msg)
@@ -117,10 +118,10 @@ SlashCmdList.CONSUMABLEWHEEL = function(msg)
 	elseif msg == "dump" then
 		for _, slot in ipairs(ns.Bags.Scan()) do
 			if slot.classID == 0 then
-				print(addonName, slot.itemID, slot.name, "class", slot.classID, "subclass", slot.subClassID)
+				print(ns.TITLE, slot.itemID, slot.name, "class", slot.classID, "subclass", slot.subClassID)
 			end
 		end
 	else
-		print(addonName .. ": set the key in Options > AddOns > " .. addonName .. " or Options > Keybindings. /cw help shows a quick overview. /cw dump lists consumables. /cw export [itemIDs] shows tooltip texts to copy.")
+		print(ns.TITLE .. ": set the key in Options > AddOns > " .. ns.TITLE .. " or Options > Keybindings. /cw help shows a quick overview. /cw dump lists consumables. /cw export [itemIDs] shows tooltip texts to copy.")
 	end
 end

@@ -97,14 +97,14 @@ local function Uninstall()
 end
 
 describe("SettingsPanel.Register", function()
-	local ns = Addon.Load({ "core/Options.lua", "ui/SettingsPanel.lua" })
+	local ns = Addon.Load({ "adapters/AddOn.lua", "core/Options.lua", "ui/SettingsPanel.lua" })
 	local SettingsPanel = ns.SettingsPanel
 	local db = { fullEffectText = false, selectMode = "free", slideStep = 32 }
 
 	it("registers the panel under the addon name", function()
 		local panel = InstallSettings()
 		SettingsPanel.Register(db)
-		assert.equals("ConsumableWheel", panel.name)
+		assert.equals(ns.TITLE, panel.name)
 		assert.is_true(panel.registered)
 		Uninstall()
 	end)

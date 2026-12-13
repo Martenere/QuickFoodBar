@@ -1,7 +1,7 @@
 -- A small window with the quick overview of how the list works. Opened from the settings ("Quick
 -- overview" button) or with /cw help; sits beside the settings window when it is open. Escape closes
 -- it.
-local addonName, ns = ...
+local _, ns = ...
 
 local HelpBox = {}
 ns.HelpBox = HelpBox
@@ -19,7 +19,7 @@ local function Create()
 	f:SetScript("OnDragStop", f.StopMovingOrSizing)
 	f.Title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	f.Title:SetPoint("TOP", 0, -5)
-	f.Title:SetText(addonName .. ": quick overview")
+	f.Title:SetText(ns.TITLE .. ": quick overview")
 	f.Text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	f.Text:SetPoint("TOPLEFT", 16, -34)
 	f.Text:SetWidth(WIDTH - 32)
