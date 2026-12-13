@@ -13,33 +13,32 @@ SettingsPanel.BINDING = "CONSUMABLEWHEEL_OPEN"
 SettingsPanel.SLIDE_STEP_MIN, SettingsPanel.SLIDE_STEP_MAX, SettingsPanel.SLIDE_STEP_STEP = 10, 80, 2
 
 SettingsPanel.STYLES = {
-	{ value = "blizzlike", label = "Blizzlike", tooltip = "One Blizzard panel with a title, item slot icons, action bar hotkeys and the quest log highlight." },
-	{ value = "neutral", label = "Neutral", tooltip = "Separate dark brown rows with Blizzard gold and key caps beside them." },
-	{ value = "hypermodern", label = "Hypermodern", tooltip = "Floating slim rows with round icons, effect chips and a cyan tab control." },
+	{ value = "blizzlike", label = "Blizzlike", tooltip = "A classic Blizzard panel." },
+	{ value = "neutral", label = "Neutral", tooltip = "Dark rows with gold accents." },
+	{ value = "hypermodern", label = "Hypermodern", tooltip = "Flat, see-through rows with effect chips." },
 }
 
 SettingsPanel.KEY_MODES = {
-	{ value = "hold", label = "Hold", tooltip = "The list shows while you hold the key." },
-	{ value = "press", label = "Press once", tooltip = "Press the key to open the list; it stays open. A click outside the list (it still reaches the world), a right-click on a row, Escape or the key again closes it." },
+	{ value = "hold", label = "Hold", tooltip = "Open while you hold the key." },
+	{ value = "press", label = "Press once", tooltip = "Press to open. Press again, click outside or Esc to close." },
 }
 
 SettingsPanel.OPEN_AT = {
-	{ value = "mouse", label = "Mouse", tooltip = "The strongest item opens under the cursor." },
-	{ value = "fixed", label = "Fixed position", tooltip = "The list opens at one place: the middle of the screen until you move it in Edit Mode." },
+	{ value = "mouse", label = "Mouse", tooltip = "Opens at your cursor." },
+	{ value = "fixed", label = "Fixed position", tooltip = "Opens at a set spot. Move it in Edit Mode." },
 }
 
 SettingsPanel.SELECT_MODES = {
 	{ value = "free", label = "Free cursor", tooltip = "Point at a row and click it." },
-	{ value = "slide", label = "Slide select", tooltip = "Move the mouse up or down to light a row, then click anywhere to use it." },
+	{ value = "slide", label = "Slide select", tooltip = "Move the mouse up or down to pick, then click." },
 }
 
 -- Tooltip of the "How to use" header: the whole list behaviour, for players who look for it.
 SettingsPanel.HOW_TO = table.concat({
-	"Hold your key to show the list; release it to close without using anything. (Key behaviour: Press once keeps it open; then a click outside it, Escape or the key closes it.)",
-	"The strongest item opens under the cursor (or at a fixed position, see Where to open menu); the rest follow below.",
-	"Click a row, or press 1-9, to use it.",
-	"Tabs: point at All, Food or Drink to filter. The mouse wheel changes tab anywhere while the list is open.",
-	"Every open starts on All. The gear opens this page.",
+	"Hold your key to open the list. The best item is on top.",
+	"Click a row or press 1-9 to use it.",
+	"Point at a tab to filter. The mouse wheel also switches tabs.",
+	"The gear opens these settings.",
 }, "\n\n")
 
 local function OpenKeybindings()
@@ -77,33 +76,33 @@ function SettingsPanel.Register(db)
 
 	if Settings.CreateDropdown then
 		Dropdown("ConsumableWheel_Style", "style", "Style", SettingsPanel.STYLES,
-			"Blizzlike: one Blizzard panel, like the game's own windows.\n\nNeutral: separate dark brown rows with gold.\n\nHypermodern: floating slim rows with effect chips and a cyan accent.\n\nShows the next time the list opens.")
+			"How the list looks. Applies the next time it opens.")
 	end
 
 	local fullText = Settings.RegisterAddOnSetting(category, "ConsumableWheel_FullEffectText", "fullEffectText", db,
 		Settings.VarType.Boolean, "Show full effect text", ns.Options.DEFAULTS.fullEffectText)
 	Settings.CreateCheckbox(category, fullText,
-		"Off: a short summary under each item name, like \"875 HP (32/s) · +12 Sta/Spi\". On: the whole effect text.")
+		"Show the whole effect text instead of a short summary.")
 
 	local dim = Settings.RegisterAddOnSetting(category, "ConsumableWheel_DimWhenFull", "dimWhenFull", db,
 		Settings.VarType.Boolean, "Grey out wasted food and drink", ns.Options.DEFAULTS.dimWhenFull)
 	Settings.CreateCheckbox(category, dim,
-		"Greys the name and icon of food and drink that only restores health or mana while that is already full. Food with a buff is never greyed.")
+		"Grey out food and drink that would be wasted at full health or mana.")
 
 	local label = _G["BINDING_NAME_" .. SettingsPanel.BINDING]
 	layout:AddInitializer(CreateSettingsButtonInitializer(label, "Set keybind", OpenKeybindings,
-		"Opens Keybindings. Hold the key to show the list; release it to close.", false))
+		"Set the key in Keybindings.", false))
 
 	local modeRow
 	if Settings.CreateDropdown then
 		Dropdown("ConsumableWheel_KeyMode", "keyMode", "Key behaviour", SettingsPanel.KEY_MODES,
-			"Hold: the list shows while you hold the key.\n\nPress once: a press opens the list and it stays open; a click outside the list (it still reaches the world), a right-click on a row, Escape or the key again closes it. Left-click on a row uses it in both.")
+			"How your key opens the list.")
 		layout:AddInitializer(CreateSettingsButtonInitializer("Action bar button", "Put on action bar", PickUpActionButton,
-			"Puts a ConsumableWheel macro on your cursor: drop it on an action bar slot. Pressing the slot opens the list next to it; pressing it again closes it. Uses one account macro slot.", false))
+			"Put a button on your action bar. Uses one macro slot.", false))
 		Dropdown("ConsumableWheel_OpenAt", "openAt", "Where to open menu?", SettingsPanel.OPEN_AT,
-			"Mouse: the strongest item opens under the cursor.\n\nFixed position: the list opens at one place, the middle of the screen until you move it. To move it, open Edit Mode (Game Menu > Edit Mode) and drag the ConsumableWheel box.")
+			"Where the list appears.")
 		modeRow = Dropdown("ConsumableWheel_SelectMode", "selectMode", "Selection", SettingsPanel.SELECT_MODES,
-			"Free cursor: point at a row and click it.\n\nSlide select: move the mouse up or down to light a row, then click anywhere to use it. Release the key to cancel.")
+			"How you pick a row.")
 	end
 
 	if Settings.CreateSlider then
@@ -113,7 +112,7 @@ function SettingsPanel.Register(db)
 			SettingsPanel.SLIDE_STEP_STEP)
 		options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value) return value .. " px" end)
 		local stepRow = Settings.CreateSlider(category, step, options,
-			"Slide select: how far the mouse moves to light the next row. Higher is calmer.")
+			"Mouse distance per row in Slide select. Higher is calmer.")
 		-- Indented under Selection, and greyed out unless Slide select is chosen.
 		if modeRow and stepRow then
 			stepRow:SetParentInitializer(modeRow, function() return db.selectMode == "slide" end)
@@ -126,7 +125,7 @@ function SettingsPanel.Register(db)
 	local samples = Settings.RegisterAddOnSetting(category, "ConsumableWheel_DebugEffectTexts", "debugEffectTexts", db,
 		Settings.VarType.Boolean, "Debug: sample effect texts", ns.Options.DEFAULTS.debugEffectTexts)
 	Settings.CreateCheckbox(category, samples,
-		"On: the list shows sample items with known effect texts (one plain, then the hard wordings and two half-loaded ones) instead of your bags, to check how the effect text is read. Clicking a row still uses that item if it is in your bags. Turn off for normal use.")
+		"Show sample items instead of your bags, to test effect texts.")
 
 	Settings.RegisterAddOnCategory(category)
 	SettingsPanel.category = category
