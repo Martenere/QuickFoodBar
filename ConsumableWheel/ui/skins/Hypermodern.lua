@@ -59,6 +59,7 @@ local function NewRow(parent, name, handlers)
 	row.Icon = row:CreateTexture(nil, "ARTWORK")
 	row.Icon:SetSize(ICON, ICON)
 	row.Icon:SetPoint("TOPLEFT", PAD + 3, -PAD)
+	row.Icon:SetTexCoord(0.1, 0.9, 0.1, 0.9) -- crop the light frame drawn into icon art
 	if row.Icon.SetMask then row.Icon:SetMask(ICON_MASK) end
 
 	row.Count = row:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
