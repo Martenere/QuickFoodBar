@@ -109,6 +109,8 @@ function SettingsPanel.Register(db)
 		"How the list works, in a few lines.")
 	Button(main, _G["BINDING_NAME_" .. SettingsPanel.BINDING], "Set keybind", OpenKeybindings,
 		"Opens Keybindings. Hold the key to show the list; release it to close.")
+	Dropdown(main, "ConsumableWheel_KeyMode", "keyMode", "Key behaviour", SettingsPanel.KEY_MODES,
+		"Hold: the list shows while you hold the key.\n\nPress once: a press opens the list and it stays open; a click outside the list (it still reaches the world), a right-click on a row, Escape or the key again closes it. Left-click on a row uses it in both.")
 	Button(main, "Action bar button", "Put on action bar", PickUpActionButton,
 		"Puts a ConsumableWheel macro on your cursor: drop it on an action bar slot. Pressing the slot opens the list next to it; pressing it again closes it. Uses one account macro slot.")
 	Header(main, "Look")
@@ -121,8 +123,6 @@ function SettingsPanel.Register(db)
 	-- Advanced: how the list opens and picks, and text details. Every default works without a visit.
 	local advanced = Child("Advanced")
 	Header(advanced, "Open the list")
-	Dropdown(advanced, "ConsumableWheel_KeyMode", "keyMode", "Key behaviour", SettingsPanel.KEY_MODES,
-		"Hold: the list shows while you hold the key.\n\nPress once: a press opens the list and it stays open; a click outside the list (it still reaches the world), a right-click on a row, Escape or the key again closes it. Left-click on a row uses it in both.")
 	Dropdown(advanced, "ConsumableWheel_OpenAt", "openAt", "Where to open menu?", SettingsPanel.OPEN_AT,
 		"Mouse: the strongest item opens under the cursor.\n\nFixed position: the list opens at one place, the middle of the screen until you move it. To move it, open Edit Mode (Game Menu > Edit Mode) and drag the ConsumableWheel box.")
 	Header(advanced, "Pick an item")
