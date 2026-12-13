@@ -46,8 +46,10 @@ symlinked addon folders. Set `WOW_ADDONS=...` to change the target. `scripts/scr
 
 ## Thanks
 
-To FlareUI by Malkkav. Its radial menu was the starting point and inspiration for this addon. The
-first versions were a wheel built on that code (MIT licensed) before it became a list.
+To [FlareUI](https://github.com/malkkav/FlareUI) by Malkkav
+([CurseForge](https://www.curseforge.com/wow/addons/flareui)). Its radial menu was the starting
+point and inspiration for this addon. The first versions were a wheel built on that code (MIT
+licensed) before it became a list.
 
 ## License
 
