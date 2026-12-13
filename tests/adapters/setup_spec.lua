@@ -4,7 +4,7 @@ describe("Setup", function()
 	local Setup, bound, macros, saved
 
 	before_each(function()
-		bound, macros, saved = { F = true, ["SHIFT-F"] = true }, { ConsumableWheel = 121 }, nil
+		bound, macros, saved = { F = true, ["SHIFT-F"] = true }, { QuickFoodBar = 121 }, nil
 		InCombatLockdown = function() return false end
 		GetBindingKey = function()
 			local keys = {}

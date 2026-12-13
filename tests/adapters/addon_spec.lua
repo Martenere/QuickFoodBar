@@ -9,11 +9,11 @@ describe("AddOn", function()
 	end)
 
 	it("falls back to the folder name", function()
-		assert.equals("ConsumableWheel", Addon.Load({ "adapters/AddOn.lua" }).TITLE)
+		assert.equals("QuickFoodBar", Addon.Load({ "adapters/AddOn.lua" }).TITLE)
 	end)
 
 	it("is titled QuickFoodBar in the TOC", function()
-		local toc = io.open("ConsumableWheel/ConsumableWheel.toc"):read("*a")
+		local toc = io.open("QuickFoodBar/QuickFoodBar.toc"):read("*a")
 		assert.truthy(toc:find("## Title: QuickFoodBar\n", 1, true))
 	end)
 end)

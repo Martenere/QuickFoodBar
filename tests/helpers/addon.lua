@@ -1,8 +1,8 @@
 -- Load addon files the way WoW does: each file gets (addonName, ns).
 local Addon = {}
 
-Addon.NAME = "ConsumableWheel"
-Addon.ROOT = "ConsumableWheel/"
+Addon.NAME = "QuickFoodBar"
+Addon.ROOT = "QuickFoodBar/"
 
 function Addon.Load(files)
 	local ns = {}

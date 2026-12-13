@@ -1,11 +1,11 @@
 # QuickFoodBar
 
-WoW addon for the WoW Forever client (`## Interface: 16001`). Shown in game as QuickFoodBar; the
-folder and internal IDs are still `ConsumableWheel`.
+WoW addon for the WoW Forever client (`## Interface: 16001`). Internal IDs (keybinding,
+frame names) still use `ConsumableWheel`.
 
 ## Layout
 
-- `ConsumableWheel/` — the addon. Only this folder is linked into the game.
+- `QuickFoodBar/` — the addon. Only this folder is linked into the game.
 - Everything else (editor config, docs, tooling) stays in the repo root.
 
 ## Dev setup
@@ -17,7 +17,7 @@ scripts/sync.sh          # copy once
 scripts/sync.sh --watch  # copy on every save (needs inotify-tools)
 ```
 
-Target: `_forever_/Interface/AddOns/ConsumableWheel` (override with `WOW_ADDONS=...`).
+Target: `_forever_/Interface/AddOns/QuickFoodBar` (override with `WOW_ADDONS=...`).
 
 - Edit `.lua`/`.xml` → `/reload` in game.
 - Add a new Lua file → list it in `Load.xml`, then `/reload`.

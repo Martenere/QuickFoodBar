@@ -51,7 +51,7 @@ describe("ActionBar", function()
 	end)
 
 	it("finds the action button holding the macro, and the edges of its bar", function()
-		macros.ConsumableWheel = 121
+		macros.QuickFoodBar = 121
 		local bar = CreateFrame("Frame", nil, UIParent)
 		bar.GetLeft, bar.GetRight = function() return 500 end, function() return 1400 end
 		bar.GetTop, bar.GetBottom = function() return 130 end, function() return 10 end
@@ -65,7 +65,7 @@ describe("ActionBar", function()
 	end)
 
 	it("prefers the button under the mouse when the macro is on several", function()
-		macros.ConsumableWheel = 121
+		macros.QuickFoodBar = 121
 		Button("ActionButton1", 1, 100, 20)
 		local hovered = Button("MultiBarBottomLeftButton5", 29, 700, 70)
 		hovered.mouseOver = true
@@ -75,7 +75,7 @@ describe("ActionBar", function()
 
 	it("finds nothing when the macro is on no Blizzard button", function()
 		assert.is_nil(ActionBar.Anchor())
-		macros.ConsumableWheel = 121
+		macros.QuickFoodBar = 121
 		assert.is_nil(ActionBar.Anchor())
 	end)
 end)

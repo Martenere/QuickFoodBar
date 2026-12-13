@@ -48,8 +48,8 @@ end
 local handlers = {
 	-- Saved variables and Bindings.xml are loaded by now.
 	PLAYER_LOGIN = function()
-		ConsumableWheelDB = ns.Options.Init(ConsumableWheelDB)
-		ns.SettingsPanel.Register(ConsumableWheelDB)
+		QuickFoodBarDB = ns.Options.Init(QuickFoodBarDB)
+		ns.SettingsPanel.Register(QuickFoodBarDB)
 		ns.EditModeAnchor.Register()
 	end,
 	BAG_UPDATE_DELAYED = function() ns.App.OnBagsChanged() end,

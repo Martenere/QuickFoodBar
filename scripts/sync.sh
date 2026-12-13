@@ -4,8 +4,8 @@
 # Usage: scripts/sync.sh          # sync once
 #        scripts/sync.sh --watch  # sync on every change (needs inotify-tools)
 set -euo pipefail
-SRC="$(cd "$(dirname "$0")/.." && pwd)/ConsumableWheel/"
-DEST="${WOW_ADDONS:-$HOME/Games/battlenet/drive_c/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns}/ConsumableWheel/"
+SRC="$(cd "$(dirname "$0")/.." && pwd)/QuickFoodBar/"
+DEST="${WOW_ADDONS:-$HOME/Games/battlenet/drive_c/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns}/QuickFoodBar/"
 
 sync() { rsync -a --delete "$SRC" "$DEST" && echo "synced $(date +%T)"; }
 

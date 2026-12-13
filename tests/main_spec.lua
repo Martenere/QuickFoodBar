@@ -20,14 +20,14 @@ describe("Main wiring", function()
 			RegisterAddOnCategory = function() end,
 		}
 		CreateSettingsButtonInitializer = function() return {} end
-		ConsumableWheelDB = nil
+		QuickFoodBarDB = nil
 		ns = Addon.Load(Addon.LoadFiles())
 	end)
 
 	after_each(function()
 		FakeUI.Uninstall()
 		FakeWoW.Uninstall()
-		Settings, CreateSettingsButtonInitializer, ConsumableWheelDB = nil, nil, nil
+		Settings, CreateSettingsButtonInitializer, QuickFoodBarDB = nil, nil, nil
 	end)
 
 	local function List() return ns.App.view end
@@ -116,11 +116,11 @@ describe("Main wiring", function()
 			FakeUI.Fire("PLAYER_ENTERING_WORLD")
 			ConsumableWheelWelcome.DontShow:SetChecked(true)
 			ConsumableWheelWelcome:Hide()
-			assert.is_true(ConsumableWheelDB.welcomeDismissed)
+			assert.is_true(QuickFoodBarDB.welcomeDismissed)
 		end)
 
 		it("does not show after Don't show this again", function()
-			ConsumableWheelDB.welcomeDismissed = true
+			QuickFoodBarDB.welcomeDismissed = true
 			FakeUI.Fire("PLAYER_ENTERING_WORLD")
 			assert.is_false(Shown())
 		end)
@@ -128,7 +128,7 @@ describe("Main wiring", function()
 
 	it("creates the saved options on login", function()
 		FakeUI.Fire("PLAYER_LOGIN")
-		assert.same(ns.Options.DEFAULTS, ConsumableWheelDB)
+		assert.same(ns.Options.DEFAULTS, QuickFoodBarDB)
 	end)
 
 	it("closes the list at once when combat starts", function()

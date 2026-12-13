@@ -3,6 +3,6 @@
 ## Notes: The food and drink in your bags, one key away.
 ## Author: Marten Elfving
 ## Version: @project-version@
-## SavedVariables: ConsumableWheelDB
+## SavedVariables: QuickFoodBarDB
 
 Load.xml
