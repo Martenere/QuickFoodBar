@@ -1,30 +1,33 @@
 # QuickFoodBar
 
-The food and drink in your bags, one key away. An addon for the WoW Forever client.
+A small addon for the WoW Forever client. Hold a key, and the food and drink in your bags show up
+in a list at the mouse. Click one, or press 1-9, to eat or drink it.
 
 ![QuickFoodBar in the Blizzlike, Neutral and Modern styles](screens/summary.png)
 
-## What it does
+## Why
 
-Hold a key and a list of your food and drink opens at the mouse, the best item first. Click an item
-or press 1-9 to eat or drink it. Let go of the key to close the list.
+I made this for myself. While leveling I got tired of dragging new food and drink onto my action
+bars every time I picked up something better. This lists whatever is in my bags instead, so the bars
+can stay as they are.
 
-- **Reads the effects for you.** Each row shows what the item does in short: health and mana, per
-  second, and buffs such as `+10 Sta` or `+5% XP`.
-- **Greys out wasted items.** Food or drink that only restores health or mana is dimmed while that
-  is full.
-- **Filter by tab.** All, Food or Drink. Point at a tab or scroll the mouse wheel.
-- **Open it your way.** Hold the key, or press once to keep the list open. Or put a button on your
-  action bar instead of a key. The list opens at the mouse, or at a fixed spot that you move in
+## How it works
+
+- Hold the key to open the list. Let go to close it. You can also set it to open on one press, or
+  put a button on your action bar instead of using a key.
+- The list opens at the mouse, best item first. It can also open at a fixed spot, which you move in
   Edit Mode.
-- **Three styles.** Blizzlike (with dialog, tooltip and action bar variants), Neutral, and Modern
-  (with an accent colour you choose).
+- Each row shows a short version of the item's effect: health and mana, per second, and buffs such
+  as `+10 Sta` or `+5% XP`.
+- Food or drink that only restores health or mana is greyed out while that is full.
+- Tabs for All, Food and Drink. Point at a tab or scroll the mouse wheel to change.
+- Three styles: Blizzlike (with a few variants), Neutral and Modern.
 
 ## Install
 
-Copy the `QuickFoodBar` folder into `World of Warcraft/_forever_/Interface/AddOns/`, then start
-the game. A welcome window helps you set a key or an action bar button. Type `/qfb help` for a
-quick overview, or open Options > AddOns > QuickFoodBar for the settings.
+Copy the `QuickFoodBar` folder into `World of Warcraft/_forever_/Interface/AddOns/` and start the
+game. A welcome window helps you set a key or an action bar button. `/qfb help` shows a short
+overview. The settings are in Options > AddOns > QuickFoodBar.
 
 ## Development
 
@@ -37,9 +40,14 @@ scripts/sync.sh --watch                  # copy the addon into the game on every
 scripts/screens.sh                       # screenshot the styles out of game (needs Docker)
 ```
 
-`scripts/sync.sh` copies the folder instead of a symlink, because WoW under Proton skips symlinked
-addon folders. Set `WOW_ADDONS=...` to change the target. `scripts/screens.sh` uses
-[wow-ui-sim](https://github.com/Osso/wow-ui-sim); see the script for its settings.
+`scripts/sync.sh` copies the folder instead of using a symlink, because WoW under Proton skips
+symlinked addon folders. Set `WOW_ADDONS=...` to change the target. `scripts/screens.sh` uses
+[wow-ui-sim](https://github.com/Osso/wow-ui-sim).
+
+## Thanks
+
+To FlareUI by Malkkav. Its radial menu was the starting point and inspiration for this addon. The
+first versions were a wheel built on that code (MIT licensed) before it became a list.
 
 ## License
 
