@@ -39,8 +39,8 @@ SettingsPanel.KEY_MODES = {
 }
 
 SettingsPanel.OPEN_AT = {
-	{ value = "mouse", label = "Mouse", tooltip = "The strongest item opens under the cursor." },
-	{ value = "fixed", label = "Fixed position", tooltip = "The list opens at one place: the middle of the screen until you move it in Edit Mode." },
+	{ value = "mouse", label = "Follow the mouse", tooltip = "The strongest item opens under the cursor." },
+	{ value = "fixed", label = "Fixed spot", tooltip = "The list opens at one spot: the middle of the screen until you move it in Edit Mode." },
 }
 
 SettingsPanel.SELECT_MODES = {
@@ -50,11 +50,13 @@ SettingsPanel.SELECT_MODES = {
 
 -- The quick overview (HelpBox): the whole list behaviour, for players who look for it.
 SettingsPanel.HOW_TO = {
-	"Hold your key to show the list; release it to close without using anything. (Key behaviour: Press once keeps it open; then a click outside it, Escape or the key closes it.)",
-	"The strongest item opens under the cursor (or at a fixed position, see Where to open menu); the rest follow below.",
-	"Click a row, or press 1-9, to use it.",
-	"Tabs: point at All, Food or Drink to filter. The mouse wheel changes tab anywhere while the list is open.",
-	"Every open starts on All. The gear opens this page.",
+	"Hold your key to open the list. Let go to close it.",
+	"Or put a button on your action bar: Settings > Put on action bar.",
+	"Your best food or drink opens right under your mouse. For a fixed spot instead, set List position on screen in Settings > Advanced.",
+	"Click an item, or press 1-9, to eat or drink it.",
+	"Point at All, Food or Drink to filter. Or scroll the mouse wheel.",
+	"Click the gear for settings.",
+	"Rather tap than hold? Set Key behaviour to Press once.",
 }
 
 function SettingsPanel.OpenKeybindings()
@@ -144,8 +146,8 @@ function SettingsPanel.Register(db)
 	-- Advanced: how the list opens and picks, and text details. Every default works without a visit.
 	local advanced = Child("Advanced")
 	Header(advanced, "Open the list")
-	Dropdown(advanced, "QuickFoodBar_OpenAt", "openAt", "Where to open menu?", SettingsPanel.OPEN_AT,
-		"Mouse: the strongest item opens under the cursor.\n\nFixed position: the list opens at one place, the middle of the screen until you move it. To move it, open Edit Mode (Game Menu > Edit Mode) and drag the QuickFoodBar box.")
+	Dropdown(advanced, "QuickFoodBar_OpenAt", "openAt", "List position on screen", SettingsPanel.OPEN_AT,
+		"Follow the mouse: the strongest item opens under the cursor.\n\nFixed spot: the list opens at one spot, the middle of the screen until you move it. To move it, open Edit Mode (Game Menu > Edit Mode) and drag the QuickFoodBar box.")
 	Header(advanced, "Pick an item")
 	local modeRow = Dropdown(advanced, "QuickFoodBar_SelectMode", "selectMode", "Selection", SettingsPanel.SELECT_MODES,
 		"Free cursor: point at a row and click it.\n\nSlide select: move the mouse up or down to highlight an item. Click anywhere on screen to use the highlighted item. Release the key to cancel.")
@@ -168,16 +170,18 @@ function SettingsPanel.Register(db)
 	Checkbox(advanced, "QuickFoodBar_DimWhenFull", "dimWhenFull", "Grey out wasted food and drink",
 		"Grey out food and drink that would be wasted at full health or mana.")
 
-	Header(advanced, "Blizzlike")
-	local variantRow = Dropdown(advanced, "QuickFoodBar_BlizzlikeVariant", "blizzlikeVariant", "Blizzlike look",
+	-- Style: options of one style each, greyed out unless that style is chosen.
+	local style = Child("Style")
+	Header(style, "Blizzlike")
+	local variantRow = Dropdown(style, "QuickFoodBar_BlizzlikeVariant", "blizzlikeVariant", "Blizzlike look",
 		SettingsPanel.BLIZZLIKE_VARIANTS, "Which Blizzard window the Blizzlike style looks like. Only for the Blizzlike style.\n\nShows the next time the list opens.")
 	-- Greyed out unless Style is Blizzlike.
 	if variantRow and variantRow.AddModifyPredicate then
 		variantRow:AddModifyPredicate(function() return db.style == "blizzlike" end)
 	end
 
-	Header(advanced, "Hypermodern")
-	local accentRow = Dropdown(advanced, "QuickFoodBar_AccentColor", "accentColor", "Accent colour", SettingsPanel.ACCENTS,
+	Header(style, "Hypermodern")
+	local accentRow = Dropdown(style, "QuickFoodBar_AccentColor", "accentColor", "Accent colour", SettingsPanel.ACCENTS,
 		"The Hypermodern highlight colour: the hovered row, the active tab and the hotkey. Only for the Hypermodern style.\n\nShows the next time the list opens.")
 	-- The accent choice, also on the open page.
 	local function SetAccent(choice)
@@ -191,7 +195,7 @@ function SettingsPanel.Register(db)
 		db.accentCustom = ns.Options.Hex(color)
 		SetAccent("custom")
 	end
-	local pickRow = Button(advanced, "Custom colour", "Pick colour", function()
+	local pickRow = Button(style, "Custom colour", "Pick colour", function()
 		local choice, code = db.accentColor, db.accentCustom
 		SettingsPanel.PickColor(ns.Options.Accent(), SetCustom, function()
 			db.accentCustom = code

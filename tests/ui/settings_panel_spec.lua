@@ -176,13 +176,13 @@ describe("SettingsPanel.Register", function()
 		Uninstall()
 	end)
 
-	it("adds a Where to open menu? dropdown: Mouse or Fixed position, Mouse by default", function()
+	it("adds a List position on screen dropdown: Follow the mouse or Fixed spot, Follow the mouse by default", function()
 		local panel = InstallSettings()
 		SettingsPanel.Register(db)
 		local row = RowFor(panel, "openAt")
-		assert.equals("Where to open menu?", row.setting.label)
+		assert.equals("List position on screen", row.setting.label)
 		assert.equals("mouse", row.setting.default)
-		assert.same({ { value = "mouse", label = "Mouse" }, { value = "fixed", label = "Fixed position" } }, row.options())
+		assert.same({ { value = "mouse", label = "Follow the mouse" }, { value = "fixed", label = "Fixed spot" } }, row.options())
 		Uninstall()
 	end)
 
@@ -336,15 +336,18 @@ describe("SettingsPanel.Register", function()
 		Uninstall()
 	end)
 
-	it("keeps only the essentials on the main page, with Advanced and Debug as its children", function()
+	it("keeps only the essentials on the main page, with Advanced, Style and Debug as its children", function()
 		local panel = InstallSettings()
 		local pages = WithPages()
 		SettingsPanel.Register(db)
 		assert.same({ "# Open the list", "Show", "Set keybind", "keyMode", "Put on action bar", "# Look", "style" }, Order(panel.rows))
 		assert.is_true(pages.Advanced.parent == panel)
 		assert.same({ "# Open the list", "openAt", "# Pick an item", "selectMode", "slideStep",
-			"# Text", "fullEffectText", "dimWhenFull", "# Blizzlike", "blizzlikeVariant", "# Hypermodern", "accentColor", "Pick colour" },
+			"# Text", "fullEffectText", "dimWhenFull" },
 			Order(pages.Advanced.rows))
+		assert.is_true(pages.Style.parent == panel)
+		assert.same({ "# Blizzlike", "blizzlikeVariant", "# Hypermodern", "accentColor", "Pick colour" },
+			Order(pages.Style.rows))
 		assert.is_true(pages.Debug.parent == panel)
 		assert.same({ "debugEffectTexts", "Reset first time window" }, Order(pages.Debug.rows))
 		Uninstall()

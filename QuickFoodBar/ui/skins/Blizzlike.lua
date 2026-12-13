@@ -3,7 +3,7 @@
 -- sit in Blizzard's item slot border with the hotkey in grey at the top right, as on action bars.
 -- Boxed tabs with silver rims. Opens with a quick fade.
 --
--- Variants (Options "blizzlikeVariant", set in Settings > Advanced > Blizzlike look; see
+-- Variants (Options "blizzlikeVariant", set in Settings > Style > Blizzlike look; see
 -- Skins.ForStyle): each one changes a few parts of the look toward the client's own windows. Same
 -- sizes in all of them.
 local _, ns = ...
