@@ -12,6 +12,7 @@ local SLOT_SCALE = 64 / 37 -- the item slot art is 64 px with a 37 px hole
 local SLOT = "Interface\\Buttons\\UI-Quickslot2"
 local HIGHLIGHT = "Interface\\QuestFrame\\UI-QuestTitleHighlight"
 local DIVIDER = { 1, 1, 1, 0.08 }
+local BORDER = { 0.55, 0.55, 0.55, 1 } -- the tooltip border art is bright; dimmed
 local KEY_TEXT, KEY_TEXT_LIT = { 0.6, 0.6, 0.6 }, { 1, 1, 1 }
 
 local TAB = {
@@ -110,7 +111,7 @@ local function NewPanel(frame)
 	panel:SetFrameLevel(frame:GetFrameLevel())
 	panel:SetBackdrop(BACKDROP)
 	panel:SetBackdropColor(0, 0, 0, 0.85)
-	panel:SetBackdropBorderColor(1, 1, 1, 1)
+	panel:SetBackdropBorderColor(BORDER[1], BORDER[2], BORDER[3], BORDER[4])
 	panel.Title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	panel.Title:SetPoint("TOPLEFT", 12, -9)
 	function panel:SetTitle(text) self.Title:SetText(text) end

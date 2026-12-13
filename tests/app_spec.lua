@@ -94,4 +94,26 @@ describe("App.Entries", function()
 		ns.Options.Init({ debugEffectTexts = false })
 		assert.same({ "Bread" }, { ns.App.Entries()[1].name, ns.App.Entries()[2] })
 	end)
+	it("shows a random few samples on each open, and keeps them while the list is open", function()
+		local rendered
+		ns.App.Init({ Render = function(_, entries) rendered = entries end, Show = function() end, IsShown = function() return true end })
+		FakeWoW.Install({ items = {}, bags = { [0] = { size = 16 } } })
+		ns.Options.Init({ debugEffectTexts = true })
+
+		local picks = { 3, 5, 2, 9 } -- count 3, then swap in samples 5, 2 and 9
+		ns.App.random = function(low) return table.remove(picks, 1) or low end
+		ns.App.Open()
+		assert.same({ ns.EffectSamples[2].name, ns.EffectSamples[5].name, ns.EffectSamples[9].name },
+			{ rendered[1].name, rendered[2].name, rendered[3].name })
+		assert.equals(3, #rendered)
+
+		ns.App.OnItemDataLoaded()
+		assert.equals(3, #rendered)
+
+		ns.App.random = math.random
+		for _ = 1, 50 do
+			ns.App.Open()
+			assert.is_true(#rendered >= 1 and #rendered <= ns.App.SAMPLES_MAX)
+		end
+	end)
 end)
