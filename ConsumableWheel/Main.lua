@@ -87,7 +87,9 @@ SLASH_CONSUMABLEWHEEL1 = "/cw"
 local toggle = Guarded(function() ns.App.Toggle() end)
 
 SlashCmdList.CONSUMABLEWHEEL = function(msg)
-	if msg == "toggle" then
+	if msg == "help" then
+		ns.HelpBox.Show(ns.SettingsPanel.HOW_TO)
+	elseif msg == "toggle" then
 		toggle() -- the action bar button's macro
 	elseif msg:match("^export") then
 		Export(msg:sub(7))
@@ -98,6 +100,6 @@ SlashCmdList.CONSUMABLEWHEEL = function(msg)
 			end
 		end
 	else
-		print(addonName .. ": set the key in Options > AddOns > " .. addonName .. " or Options > Keybindings. /cw dump lists consumables. /cw export [itemIDs] shows tooltip texts to copy.")
+		print(addonName .. ": set the key in Options > AddOns > " .. addonName .. " or Options > Keybindings. /cw help shows a quick overview. /cw dump lists consumables. /cw export [itemIDs] shows tooltip texts to copy.")
 	end
 end

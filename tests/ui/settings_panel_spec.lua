@@ -55,6 +55,13 @@ local function Row(panel, kind)
 	end
 end
 
+-- The button row whose button reads `text`.
+local function ButtonRow(panel, text)
+	for _, row in ipairs(panel.rows) do
+		if row.kind == "button" and row.text == text then return row end
+	end
+end
+
 -- The row bound to saved option `key`.
 local function RowFor(panel, key)
 	for _, row in ipairs(panel.rows) do
@@ -105,8 +112,8 @@ describe("SettingsPanel.Register", function()
 	it("adds a button that opens Keybindings, never Blizzard's key row", function()
 		local panel = InstallSettings()
 		SettingsPanel.Register(db)
-		assert.equals("Show consumables", Row(panel, "button").label)
-		Row(panel, "button").onClick()
+		assert.equals("Show consumables", ButtonRow(panel, "Set keybind").label)
+		ButtonRow(panel, "Set keybind").onClick()
 		assert.equals(42, panel.opened)
 		Uninstall()
 	end)
@@ -140,7 +147,7 @@ describe("SettingsPanel.Register", function()
 		local panel = InstallSettings()
 		SettingsPanel.Register(db)
 		local row = RowFor(panel, "keyMode")
-		local button = Row(panel, "button")
+		local button = ButtonRow(panel, "Set keybind")
 		for i, r in ipairs(panel.rows) do
 			if r == button then assert.is_true(panel.rows[i + 1] == row) end
 		end
@@ -210,14 +217,21 @@ describe("SettingsPanel.Register", function()
 		Uninstall()
 	end)
 
-	it("starts with an Open the list heading whose tooltip explains the list, wheel and keys", function()
+	it("starts with Open the list and a Quick overview button that toggles the help window", function()
 		local panel = InstallSettings()
 		SettingsPanel.Register(db)
-		local header = panel.rows[1]
-		assert.equals("header", header.kind)
-		assert.equals("Open the list", header.name)
-		assert.truthy(header.tooltip:find("mouse wheel", 1, true))
-		assert.truthy(header.tooltip:find("1-9", 1, true))
+		assert.equals("header", panel.rows[1].kind)
+		assert.equals("Open the list", panel.rows[1].name)
+		assert.is_nil(panel.rows[1].tooltip) -- the help is behind the button now
+		local quick = panel.rows[2]
+		assert.equals("Quick overview", quick.label)
+		local shown
+		ns.HelpBox = { Toggle = function(lines) shown = lines end }
+		quick.onClick()
+		assert.is_true(shown == SettingsPanel.HOW_TO)
+		local text = table.concat(shown, " ")
+		assert.truthy(text:find("mouse wheel", 1, true))
+		assert.truthy(text:find("1-9", 1, true))
 		Uninstall()
 	end)
 
@@ -228,7 +242,7 @@ describe("SettingsPanel.Register", function()
 		for _, row in ipairs(panel.rows) do
 			order[#order + 1] = row.kind == "header" and ("# " .. row.name) or (row.setting and row.setting.key or row.text)
 		end
-		assert.same({ "# Open the list", "Set keybind", "keyMode", "Put on action bar", "openAt",
+		assert.same({ "# Open the list", "Show", "Set keybind", "keyMode", "Put on action bar", "openAt",
 			"# Pick an item", "selectMode", "slideStep",
 			"# Look", "style", "fullEffectText", "dimWhenFull",
 			"# Debug", "debugEffectTexts" }, order)

@@ -73,6 +73,12 @@ describe("Main wiring", function()
 		assert.is_false(List():IsShown())
 	end)
 
+	it("shows the quick overview with /cw help", function()
+		SlashCmdList.CONSUMABLEWHEEL("help")
+		assert.is_true(ConsumableWheelHelp:IsOwnShown())
+		assert.truthy(ConsumableWheelHelp.Text:GetText():find("1-9", 1, true))
+	end)
+
 	it("creates the saved options on login", function()
 		FakeUI.Fire("PLAYER_LOGIN")
 		assert.same(ns.Options.DEFAULTS, ConsumableWheelDB)

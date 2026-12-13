@@ -22,6 +22,7 @@
     "SlashCmdList",
     "NUM_BAG_SLOTS",
     "UISpecialFrames",
-    "ActionButton3"
+    "ActionButton3",
+    "SettingsPanel"
   ]
 }

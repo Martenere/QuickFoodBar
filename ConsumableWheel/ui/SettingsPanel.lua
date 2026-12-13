@@ -33,14 +33,14 @@ SettingsPanel.SELECT_MODES = {
 	{ value = "slide", label = "Slide select", tooltip = "Move the mouse up or down to highlight an item. Click anywhere on screen to use the highlighted item." },
 }
 
--- Tooltip of the "How to use" header: the whole list behaviour, for players who look for it.
-SettingsPanel.HOW_TO = table.concat({
+-- The quick overview (HelpBox): the whole list behaviour, for players who look for it.
+SettingsPanel.HOW_TO = {
 	"Hold your key to show the list; release it to close without using anything. (Key behaviour: Press once keeps it open; then a click outside it, Escape or the key closes it.)",
 	"The strongest item opens under the cursor (or at a fixed position, see Where to open menu); the rest follow below.",
 	"Click a row, or press 1-9, to use it.",
 	"Tabs: point at All, Food or Drink to filter. The mouse wheel changes tab anywhere while the list is open.",
 	"Every open starts on All. The gear opens this page.",
-}, "\n\n")
+}
 
 local function OpenKeybindings()
 	Settings.OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID)
@@ -86,7 +86,9 @@ function SettingsPanel.Register(db)
 	end
 
 	-- Open the list: without a key or the action bar button the addon does nothing, so this comes first.
-	Header("Open the list", SettingsPanel.HOW_TO)
+	Header("Open the list")
+	layout:AddInitializer(CreateSettingsButtonInitializer("Quick overview", "Show",
+		function() ns.HelpBox.Toggle(SettingsPanel.HOW_TO) end, "How the list works, in a few lines.", false))
 	local label = _G["BINDING_NAME_" .. SettingsPanel.BINDING]
 	layout:AddInitializer(CreateSettingsButtonInitializer(label, "Set keybind", OpenKeybindings,
 		"Opens Keybindings. Hold the key to show the list; release it to close.", false))
