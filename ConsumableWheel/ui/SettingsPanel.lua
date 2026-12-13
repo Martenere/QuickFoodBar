@@ -60,11 +60,15 @@ end
 function SettingsPanel.Register(db)
 	local category, layout = Settings.RegisterVerticalLayoutCategory(addonName)
 
-	if CreateSettingsListSectionHeaderInitializer then
-		layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("How to use", SettingsPanel.HOW_TO))
+	-- Section heading; `tooltip` shows when hovered (on clients that support it).
+	local function Header(name, tooltip)
+		if CreateSettingsListSectionHeaderInitializer then
+			layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(name, tooltip))
+		end
 	end
 
 	local function Dropdown(variable, key, name, modes, tooltip)
+		if not Settings.CreateDropdown then return nil end
 		local setting = Settings.RegisterAddOnSetting(category, variable, key, db, Settings.VarType.String, name,
 			ns.Options.DEFAULTS[key])
 		local function Options()
@@ -75,37 +79,28 @@ function SettingsPanel.Register(db)
 		return Settings.CreateDropdown(category, setting, Options, tooltip)
 	end
 
-	if Settings.CreateDropdown then
-		Dropdown("ConsumableWheel_Style", "style", "Style", SettingsPanel.STYLES,
-			"Blizzlike: one Blizzard panel, like the game's own windows.\n\nNeutral: separate dark brown rows with gold.\n\nHypermodern: floating slim rows with effect chips and a cyan accent.\n\nShows the next time the list opens.")
+	local function Checkbox(target, variable, key, name, tooltip)
+		local setting = Settings.RegisterAddOnSetting(target, variable, key, db, Settings.VarType.Boolean, name,
+			ns.Options.DEFAULTS[key])
+		return Settings.CreateCheckbox(target, setting, tooltip)
 	end
 
-	local fullText = Settings.RegisterAddOnSetting(category, "ConsumableWheel_FullEffectText", "fullEffectText", db,
-		Settings.VarType.Boolean, "Show full effect text", ns.Options.DEFAULTS.fullEffectText)
-	Settings.CreateCheckbox(category, fullText,
-		"Off: a short summary under each item name, like \"875 HP (32/s) · +12 Sta/Spi\". On: the whole effect text.")
-
-	local dim = Settings.RegisterAddOnSetting(category, "ConsumableWheel_DimWhenFull", "dimWhenFull", db,
-		Settings.VarType.Boolean, "Grey out wasted food and drink", ns.Options.DEFAULTS.dimWhenFull)
-	Settings.CreateCheckbox(category, dim,
-		"Grey out food and drink that would be wasted at full health or mana.")
-
+	-- Open the list: without a key or the action bar button the addon does nothing, so this comes first.
+	Header("Open the list", SettingsPanel.HOW_TO)
 	local label = _G["BINDING_NAME_" .. SettingsPanel.BINDING]
 	layout:AddInitializer(CreateSettingsButtonInitializer(label, "Set keybind", OpenKeybindings,
 		"Opens Keybindings. Hold the key to show the list; release it to close.", false))
+	Dropdown("ConsumableWheel_KeyMode", "keyMode", "Key behaviour", SettingsPanel.KEY_MODES,
+		"Hold: the list shows while you hold the key.\n\nPress once: a press opens the list and it stays open; a click outside the list (it still reaches the world), a right-click on a row, Escape or the key again closes it. Left-click on a row uses it in both.")
+	layout:AddInitializer(CreateSettingsButtonInitializer("Action bar button", "Put on action bar", PickUpActionButton,
+		"Puts a ConsumableWheel macro on your cursor: drop it on an action bar slot. Pressing the slot opens the list next to it; pressing it again closes it. Uses one account macro slot.", false))
+	Dropdown("ConsumableWheel_OpenAt", "openAt", "Where to open menu?", SettingsPanel.OPEN_AT,
+		"Mouse: the strongest item opens under the cursor.\n\nFixed position: the list opens at one place, the middle of the screen until you move it. To move it, open Edit Mode (Game Menu > Edit Mode) and drag the ConsumableWheel box.")
 
-	local modeRow
-	if Settings.CreateDropdown then
-		Dropdown("ConsumableWheel_KeyMode", "keyMode", "Key behaviour", SettingsPanel.KEY_MODES,
-			"Hold: the list shows while you hold the key.\n\nPress once: a press opens the list and it stays open; a click outside the list (it still reaches the world), a right-click on a row, Escape or the key again closes it. Left-click on a row uses it in both.")
-		layout:AddInitializer(CreateSettingsButtonInitializer("Action bar button", "Put on action bar", PickUpActionButton,
-			"Puts a ConsumableWheel macro on your cursor: drop it on an action bar slot. Pressing the slot opens the list next to it; pressing it again closes it. Uses one account macro slot.", false))
-		Dropdown("ConsumableWheel_OpenAt", "openAt", "Where to open menu?", SettingsPanel.OPEN_AT,
-			"Mouse: the strongest item opens under the cursor.\n\nFixed position: the list opens at one place, the middle of the screen until you move it. To move it, open Edit Mode (Game Menu > Edit Mode) and drag the ConsumableWheel box.")
-		modeRow = Dropdown("ConsumableWheel_SelectMode", "selectMode", "Selection", SettingsPanel.SELECT_MODES,
-			"Free cursor: point at a row and click it.\n\nSlide select: move the mouse up or down to light a row, then click anywhere to use it. Release the key to cancel.")
-	end
-
+	-- Pick an item.
+	Header("Pick an item")
+	local modeRow = Dropdown("ConsumableWheel_SelectMode", "selectMode", "Selection", SettingsPanel.SELECT_MODES,
+		"Free cursor: point at a row and click it.\n\nSlide select: move the mouse up or down to light a row, then click anywhere to use it. Release the key to cancel.")
 	if Settings.CreateSlider then
 		local step = Settings.RegisterAddOnSetting(category, "ConsumableWheel_SlideStep", "slideStep", db,
 			Settings.VarType.Number, "Slide distance", ns.Options.DEFAULTS.slideStep)
@@ -120,16 +115,27 @@ function SettingsPanel.Register(db)
 		end
 	end
 
-	if CreateSettingsListSectionHeaderInitializer then
-		layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Debug"))
-	end
-	local samples = Settings.RegisterAddOnSetting(category, "ConsumableWheel_DebugEffectTexts", "debugEffectTexts", db,
-		Settings.VarType.Boolean, "Debug: sample effect texts", ns.Options.DEFAULTS.debugEffectTexts)
-	Settings.CreateCheckbox(category, samples,
-		"On: the list shows sample items with known effect texts (one plain, then the hard wordings and two half-loaded ones) instead of your bags, to check how the effect text is read. Clicking a row still uses that item if it is in your bags. Turn off for normal use.")
+	-- Look.
+	Header("Look")
+	Dropdown("ConsumableWheel_Style", "style", "Style", SettingsPanel.STYLES,
+		"Blizzlike: one Blizzard panel, like the game's own windows.\n\nNeutral: separate dark brown rows with gold.\n\nHypermodern: floating slim rows with effect chips and a cyan accent.\n\nShows the next time the list opens.")
+	Checkbox(category, "ConsumableWheel_FullEffectText", "fullEffectText", "Show full effect text",
+		"Off: a short summary under each item name, like \"875 HP (32/s) · +12 Sta/Spi\". On: the whole effect text.")
+	Checkbox(category, "ConsumableWheel_DimWhenFull", "dimWhenFull", "Grey out wasted food and drink",
+		"Grey out food and drink that would be wasted at full health or mana.")
 
 	Settings.RegisterAddOnCategory(category)
 	SettingsPanel.category = category
+
+	-- Debug: its own sub-page, out of the way of normal use (on the main page on older clients).
+	local debug = category
+	if Settings.RegisterVerticalLayoutSubcategory then
+		debug = Settings.RegisterVerticalLayoutSubcategory(category, "Debug")
+	else
+		Header("Debug")
+	end
+	Checkbox(debug, "ConsumableWheel_DebugEffectTexts", "debugEffectTexts", "Debug: sample effect texts",
+		"On: the list shows sample items with known effect texts (one plain, then the hard wordings and two half-loaded ones) instead of your bags, to check how the effect text is read. Clicking a row still uses that item if it is in your bags. Turn off for normal use.")
 end
 
 -- Open this addon's page in Options > AddOns.

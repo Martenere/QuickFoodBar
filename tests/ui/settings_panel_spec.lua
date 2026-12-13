@@ -210,14 +210,48 @@ describe("SettingsPanel.Register", function()
 		Uninstall()
 	end)
 
-	it("starts with a How to use header whose tooltip explains the list, wheel and keys", function()
+	it("starts with an Open the list heading whose tooltip explains the list, wheel and keys", function()
 		local panel = InstallSettings()
 		SettingsPanel.Register(db)
 		local header = panel.rows[1]
 		assert.equals("header", header.kind)
-		assert.equals("How to use", header.name)
+		assert.equals("Open the list", header.name)
 		assert.truthy(header.tooltip:find("mouse wheel", 1, true))
 		assert.truthy(header.tooltip:find("1-9", 1, true))
+		Uninstall()
+	end)
+
+	it("groups the settings: Open the list, Pick an item, Look", function()
+		local panel = InstallSettings()
+		SettingsPanel.Register(db)
+		local order = {}
+		for _, row in ipairs(panel.rows) do
+			order[#order + 1] = row.kind == "header" and ("# " .. row.name) or (row.setting and row.setting.key or row.text)
+		end
+		assert.same({ "# Open the list", "Set keybind", "keyMode", "Put on action bar", "openAt",
+			"# Pick an item", "selectMode", "slideStep",
+			"# Look", "style", "fullEffectText", "dimWhenFull",
+			"# Debug", "debugEffectTexts" }, order)
+		Uninstall()
+	end)
+
+	it("puts Debug on its own sub-page when the client has sub-pages", function()
+		local panel = InstallSettings()
+		local sub = { rows = {} }
+		Settings.RegisterVerticalLayoutSubcategory = function(parent, name)
+			sub.parent, sub.name = parent, name
+			return sub
+		end
+		local createCheckbox = Settings.CreateCheckbox
+		Settings.CreateCheckbox = function(target, setting)
+			table.insert(target == sub and sub.rows or panel.rows, { kind = "checkbox", setting = setting })
+		end
+		SettingsPanel.Register(db)
+		assert.equals("Debug", sub.name)
+		assert.is_true(sub.parent == panel)
+		assert.equals("debugEffectTexts", sub.rows[1].setting.key)
+		assert.is_nil(RowFor(panel, "debugEffectTexts"))
+		Settings.CreateCheckbox = createCheckbox
 		Uninstall()
 	end)
 
