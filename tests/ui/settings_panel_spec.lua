@@ -189,6 +189,15 @@ describe("SettingsPanel.Register", function()
 		Uninstall()
 	end)
 
+	it("adds a Grey out wasted food and drink checkbox, on by default", function()
+		local panel = InstallSettings()
+		SettingsPanel.Register(db)
+		local row = RowFor(panel, "dimWhenFull")
+		assert.equals("checkbox", row.kind)
+		assert.is_true(row.setting.default)
+		Uninstall()
+	end)
+
 	it("enables Slide distance only while Selection is Slide select", function()
 		local panel = InstallSettings()
 		local saved = { fullEffectText = false, selectMode = "free", slideStep = 32 }

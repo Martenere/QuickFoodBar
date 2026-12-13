@@ -85,11 +85,12 @@ end
 
 function Row:Paint(entry, key)
 	self.Icon:SetTexture(entry.icon or ns.RowButton.UNKNOWN_ICON)
+	self.Icon:SetVertexColor(ns.RowButton.IconTint(entry):GetRGB())
 	self.Count:SetText(entry.count > 1 and entry.count or "")
 	self.Key:SetText(key or "")
 	self.KeyCap:SetShown(key ~= nil)
 	self.Name:SetText(entry.name or "")
-	self.Name:SetTextColor(ns.RowButton.NameColor(GOLD, entry.quality))
+	self.Name:SetTextColor(ns.RowButton.NameColorObject(entry, GOLD):GetRGB())
 	self.Detail:SetTextColor(ns.RowButton.DetailColor(entry):GetRGB())
 	self.detailText = entry.detail or ""
 end

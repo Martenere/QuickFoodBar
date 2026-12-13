@@ -106,10 +106,11 @@ end
 
 function Row:Paint(entry, key)
 	self.Icon:SetTexture(entry.icon or ns.RowButton.UNKNOWN_ICON)
+	self.Icon:SetVertexColor(ns.RowButton.IconTint(entry):GetRGB())
 	self.Count:SetText(entry.count > 1 and entry.count or "")
 	self.Key:SetText(key or "")
 	self.Name:SetText(entry.name or "")
-	self.Name:SetTextColor(ns.RowButton.NameColor({ 1, 1, 1 }, entry.quality))
+	self.Name:SetTextColor(ns.RowButton.NameColorObject(entry, { 1, 1, 1 }):GetRGB())
 	self.parts = Chips(entry.detail)
 	for _, chip in ipairs(self.chips) do chip:Hide() end
 	self.Detail:Hide()

@@ -67,7 +67,7 @@ end
 function App.Entries()
 	App.waiting = false
 	local entries = ns.Options.Get("debugEffectTexts") and SampleEntries() or BagEntries()
-	local full = ns.Options.Get("fullEffectText")
+	local full, dim = ns.Options.Get("fullEffectText"), ns.Options.Get("dimWhenFull")
 	for _, entry in ipairs(entries) do
 		local effect = ns.Effect.Parse(entry.effectText or ns.Items.EffectText(entry.itemID))
 		-- A partly loaded text would show half an effect: show none and wait for the rest.
@@ -77,6 +77,7 @@ function App.Entries()
 		entry.bonus = ns.Effect.HasBonus(known)
 		entry.resource = ns.Effect.Resource(known)
 		entry.kind = ns.Groups.Kind(effect)
+		entry.dimWhenFull = dim -- the view greys name and icon while `resource` is full
 	end
 	return entries
 end

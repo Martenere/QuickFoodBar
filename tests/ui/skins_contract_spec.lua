@@ -125,6 +125,27 @@ describe("skin contract", function()
 				end)
 			end
 
+			it("greys name and icon of a health/mana-only item while that is full, if asked", function()
+				local full = false
+				ns.Player.FullColor = function(_, normal, fullColor) return full and fullColor or normal end
+				local row = Row()
+				local function Grey(c) return math.abs(c[1] - c[2]) < 0.01 and math.abs(c[2] - c[3]) < 0.01 and c[1] < 0.6 end
+				local food = { itemID = 1, name = "Bread", icon = 1, count = 1, quality = 1, detail = "72 HP",
+					resource = "health", dimWhenFull = true }
+				row:SetEntry(food, nil)
+				assert.is_false(Grey(row.Name.textColor))
+				full = true
+				row:SetEntry(food, nil)
+				assert.is_true(Grey(row.Name.textColor))
+				assert.is_true(Grey(row.Icon.vertexColor))
+				food.dimWhenFull = false
+				row:SetEntry(food, nil)
+				assert.is_false(Grey(row.Name.textColor))
+				assert.same({ 1, 1, 1 }, row.Icon.vertexColor)
+				row:SetEntry(BONUS, nil) -- food with a buff never greys
+				assert.same({ 1, 1, 1 }, row.Icon.vertexColor)
+			end)
+
 			it("lights and unlights a row", function()
 				local row = Row()
 				row:SetEntry(ENTRY, "2")

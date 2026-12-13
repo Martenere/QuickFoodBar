@@ -85,6 +85,11 @@ function SettingsPanel.Register(db)
 	Settings.CreateCheckbox(category, fullText,
 		"Off: a short summary under each item name, like \"875 HP (32/s) · +12 Sta/Spi\". On: the whole effect text.")
 
+	local dim = Settings.RegisterAddOnSetting(category, "ConsumableWheel_DimWhenFull", "dimWhenFull", db,
+		Settings.VarType.Boolean, "Grey out wasted food and drink", ns.Options.DEFAULTS.dimWhenFull)
+	Settings.CreateCheckbox(category, dim,
+		"Greys the name and icon of food and drink that only restores health or mana while that is already full. Food with a buff is never greyed.")
+
 	local label = _G["BINDING_NAME_" .. SettingsPanel.BINDING]
 	layout:AddInitializer(CreateSettingsButtonInitializer(label, "Set keybind", OpenKeybindings,
 		"Opens Keybindings. Hold the key to show the list; release it to close.", false))

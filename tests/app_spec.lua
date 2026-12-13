@@ -37,6 +37,13 @@ describe("App.Entries", function()
 		assert.equals("health", entries[2].resource)
 	end)
 
+	it("asks the view to grey wasted items unless the option is off", function()
+		FakeWoW.Install({ items = { [1] = FakeWoW.BREAD }, bags = { [0] = { size = 16, [1] = { itemID = 1, count = 1 } } } })
+		assert.is_true(ns.App.Entries()[1].dimWhenFull)
+		ns.Options.Init({ dimWhenFull = false })
+		assert.is_false(ns.App.Entries()[1].dimWhenFull)
+	end)
+
 	it("waits for effect text that is still loading, and refreshes an open list when it arrives", function()
 		local loading = {}
 		for k, v in pairs(FakeWoW.BREAD) do loading[k] = v end

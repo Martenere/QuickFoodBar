@@ -7,6 +7,7 @@ ns.Options = Options
 Options.DEFAULTS = {
 	style = "neutral", -- list look: "blizzlike", "neutral" or "hypermodern" (see ui/Theme.lua)
 	fullEffectText = false, -- false: short summary under the item name; true: the whole effect text
+	dimWhenFull = true, -- grey the name and icon of health/mana-only items while that resource is full
 	keyMode = "hold", -- "hold": the list shows while the key is held; "press": a press opens or closes it
 	openAt = "mouse", -- "mouse": first row under the cursor; "fixed": first row at openX, openY
 	openX = 0, openY = 0, -- fixed position: offset of the first row's middle from the screen centre (UI units)
