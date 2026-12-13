@@ -21,6 +21,7 @@
   "Lua.diagnostics.globals": [
     "SlashCmdList",
     "NUM_BAG_SLOTS",
-    "UISpecialFrames"
+    "UISpecialFrames",
+    "ActionButton3"
   ]
 }

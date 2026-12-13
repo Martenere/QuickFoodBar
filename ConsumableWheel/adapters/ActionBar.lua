@@ -7,7 +7,7 @@ ns.ActionBar = ActionBar
 
 ActionBar.MACRO_NAME = addonName
 ActionBar.MACRO_BODY = "/cw toggle"
-ActionBar.MACRO_ICON = "INV_Misc_Food_15" -- bread
+ActionBar.MACRO_ICON = "INV_Misc_Food_15" -- a chicken leg
 -- Blizzard's action buttons: global name prefix, 12 buttons each.
 ActionBar.BUTTONS = { "ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton", "MultiBarRightButton",
 	"MultiBarLeftButton", "MultiBar5Button", "MultiBar6Button", "MultiBar7Button" }
