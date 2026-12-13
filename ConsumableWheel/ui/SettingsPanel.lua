@@ -42,12 +42,13 @@ SettingsPanel.HOW_TO = {
 	"Every open starts on All. The gear opens this page.",
 }
 
-local function OpenKeybindings()
+function SettingsPanel.OpenKeybindings()
 	Settings.OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID)
 end
+local OpenKeybindings = SettingsPanel.OpenKeybindings
 
 -- Put the action bar button's macro on the cursor, or say why not.
-local function PickUpActionButton()
+function SettingsPanel.PickUpActionButton()
 	local ok, reason = ns.ActionBar.PickUpMacro()
 	if ok then
 		print(addonName .. ": drop the macro on an action bar slot.")
@@ -55,6 +56,7 @@ local function PickUpActionButton()
 		print(addonName .. ": cannot make the action bar button (" .. reason .. ").")
 	end
 end
+local PickUpActionButton = SettingsPanel.PickUpActionButton
 
 -- db: the saved options table (see core/Options.lua).
 function SettingsPanel.Register(db)
@@ -130,14 +132,19 @@ function SettingsPanel.Register(db)
 	SettingsPanel.category = category
 
 	-- Debug: its own sub-page, out of the way of normal use (on the main page on older clients).
-	local debug = category
+	local debug, debugLayout = category, layout
 	if Settings.RegisterVerticalLayoutSubcategory then
-		debug = Settings.RegisterVerticalLayoutSubcategory(category, "Debug")
+		debug, debugLayout = Settings.RegisterVerticalLayoutSubcategory(category, "Debug")
 	else
 		Header("Debug")
 	end
 	Checkbox(debug, "ConsumableWheel_DebugEffectTexts", "debugEffectTexts", "Debug: sample effect texts",
 		"On: the list shows sample items with known effect texts (one plain, then the hard wordings and two half-loaded ones) instead of your bags, to check how the effect text is read. Clicking a row still uses that item if it is in your bags. Turn off for normal use.")
+	debugLayout:AddInitializer(CreateSettingsButtonInitializer("First-use window", "Reset first time window",
+		function()
+			db.welcomeDismissed, db.welcomeForce = false, true
+			print(addonName .. ": first-use window reset. /reload to see it.")
+		end, "Shows the first-use window at the next /reload, even with a key set. Also undoes \"Don't show this again\".", false))
 end
 
 -- Open this addon's page in Options > AddOns.

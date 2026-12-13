@@ -18,7 +18,11 @@ end
 
 function Region:GetParent() return self.parent end
 function Region:Show() self.shown = true end
-function Region:Hide() self.shown = false end
+function Region:Hide()
+	local was = self.shown
+	self.shown = false
+	if was and self.scripts and self.scripts.OnHide then self.scripts.OnHide(self) end
+end
 function Region:SetShown(shown) self.shown = shown and true or false end
 -- Visible only when it and all its parents are shown.
 function Region:IsShown()
@@ -83,6 +87,8 @@ function Region:UnregisterEvent(event) if self.events then self.events[event] = 
 function Region:IsMouseOver() return self.mouseOver or false end
 -- Edit boxes and scroll frames
 function Region:SetMultiLine() end
+function Region:SetChecked(c) self.checked = c and true or false end
+function Region:GetChecked() return self.checked or false end
 function Region:SetAutoFocus() end
 function Region:SetFontObject() end
 function Region:SetScrollChild(child) self.scrollChild = child end
@@ -152,6 +158,7 @@ function FakeUI.Install(world)
 	FakeUI.errors = {}
 	geterrorhandler = function() return function(err) table.insert(FakeUI.errors, err) end end
 	SlashCmdList = {}
+	C_Timer = { After = function(_, fn) fn() end }
 	UISpecialFrames = {}
 	GetBuildInfo = function() return "1.60.1", "12345", "Dec 1 2026", 16001 end
 	FakeUI.bindings = {}
@@ -182,7 +189,7 @@ end
 
 function FakeUI.Uninstall()
 	CreateFrame, UIParent, CreateColor, GetCursorPosition, GetTime = nil, nil, nil, nil, nil
-	geterrorhandler, SlashCmdList, UISpecialFrames, GetBuildInfo = nil, nil, nil, nil
+	geterrorhandler, SlashCmdList, UISpecialFrames, GetBuildInfo, C_Timer = nil, nil, nil, nil, nil
 	SetOverrideBindingClick, ClearOverrideBindings = nil, nil
 	print = _G.realprint or print
 end

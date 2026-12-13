@@ -79,6 +79,63 @@ describe("Main wiring", function()
 		assert.truthy(ConsumableWheelHelp.Text:GetText():find("1-9", 1, true))
 	end)
 
+	describe("first-use window", function()
+		local key, macro
+
+		before_each(function()
+			key, macro = nil, 0
+			ConsumableWheelWelcome = nil -- a window from an earlier test
+			GetBindingKey = function() return key end
+			GetMacroIndexByName = function() return macro end
+			FakeUI.Fire("PLAYER_LOGIN")
+		end)
+
+		after_each(function() GetBindingKey, GetMacroIndexByName = nil, nil end)
+
+		local function Shown() return ConsumableWheelWelcome ~= nil and ConsumableWheelWelcome:IsOwnShown() end
+
+		it("shows at login while there is no key and no macro", function()
+			FakeUI.Fire("PLAYER_ENTERING_WORLD")
+			assert.is_true(Shown())
+		end)
+
+		it("does not show when a key or the macro exists", function()
+			key = "F"
+			FakeUI.Fire("PLAYER_ENTERING_WORLD")
+			assert.is_false(Shown())
+		end)
+
+		it("closes itself once a key is set", function()
+			FakeUI.Fire("PLAYER_ENTERING_WORLD")
+			key = "F"
+			FakeUI.Fire("UPDATE_BINDINGS")
+			assert.is_false(Shown())
+		end)
+
+		it("stays away for good when closed with Don't show this again ticked", function()
+			FakeUI.Fire("PLAYER_ENTERING_WORLD")
+			ConsumableWheelWelcome.DontShow:SetChecked(true)
+			ConsumableWheelWelcome:Hide()
+			assert.is_true(ConsumableWheelDB.welcomeDismissed)
+		end)
+
+		it("does not show after Don't show this again", function()
+			ConsumableWheelDB.welcomeDismissed = true
+			FakeUI.Fire("PLAYER_ENTERING_WORLD")
+			assert.is_false(Shown())
+		end)
+
+		it("shows once after the debug reset, even with a key, and undoes Don't show this again", function()
+			key = "F"
+			ConsumableWheelDB.welcomeDismissed, ConsumableWheelDB.welcomeForce = false, true
+			FakeUI.Fire("PLAYER_ENTERING_WORLD")
+			assert.is_true(Shown())
+			FakeUI.Fire("UPDATE_BINDINGS")
+			assert.is_true(Shown()) -- forced: stays until closed
+			assert.is_false(ConsumableWheelDB.welcomeForce)
+		end)
+	end)
+
 	it("creates the saved options on login", function()
 		FakeUI.Fire("PLAYER_LOGIN")
 		assert.same(ns.Options.DEFAULTS, ConsumableWheelDB)

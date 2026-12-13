@@ -13,6 +13,8 @@ Options.DEFAULTS = {
 	openX = 0, openY = 0, -- fixed position: offset of the first row's middle from the screen centre (UI units)
 	selectMode = "free", -- "free": the lit row is the row under the mouse; "slide": see ListView
 	slideStep = 32, -- slide mode: mouse travel (UI units) to move the lit row by one
+	welcomeDismissed = false, -- true: never show the first-use window, even with no way to open the list
+	welcomeForce = false, -- debug: show the first-use window at the next login even with a key or macro
 	debugEffectTexts = false, -- true: the list shows EffectSamples instead of the bags (checks the parser)
 }
 

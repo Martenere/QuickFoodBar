@@ -205,6 +205,19 @@ describe("SettingsPanel.Register", function()
 		Uninstall()
 	end)
 
+	it("has a debug button that resets the first-use window for the next /reload", function()
+		local panel = InstallSettings()
+		local saved = { welcomeDismissed = true, welcomeForce = false }
+		SettingsPanel.Register(saved)
+		local realPrint = print
+		print = function() end
+		ButtonRow(panel, "Reset first time window").onClick()
+		print = realPrint
+		assert.is_false(saved.welcomeDismissed)
+		assert.is_true(saved.welcomeForce)
+		Uninstall()
+	end)
+
 	it("enables Slide distance only while Selection is Slide select", function()
 		local panel = InstallSettings()
 		local saved = { fullEffectText = false, selectMode = "free", slideStep = 32 }
@@ -245,7 +258,7 @@ describe("SettingsPanel.Register", function()
 		assert.same({ "# Open the list", "Show", "Set keybind", "keyMode", "Put on action bar", "openAt",
 			"# Pick an item", "selectMode", "slideStep",
 			"# Look", "style", "fullEffectText", "dimWhenFull",
-			"# Debug", "debugEffectTexts" }, order)
+			"# Debug", "debugEffectTexts", "Reset first time window" }, order)
 		Uninstall()
 	end)
 
@@ -254,7 +267,7 @@ describe("SettingsPanel.Register", function()
 		local sub = { rows = {} }
 		Settings.RegisterVerticalLayoutSubcategory = function(parent, name)
 			sub.parent, sub.name = parent, name
-			return sub
+			return sub, { AddInitializer = function(_, row) table.insert(sub.rows, row) end }
 		end
 		local createCheckbox = Settings.CreateCheckbox
 		Settings.CreateCheckbox = function(target, setting)
@@ -264,6 +277,7 @@ describe("SettingsPanel.Register", function()
 		assert.equals("Debug", sub.name)
 		assert.is_true(sub.parent == panel)
 		assert.equals("debugEffectTexts", sub.rows[1].setting.key)
+		assert.equals("Reset first time window", sub.rows[2].text)
 		assert.is_nil(RowFor(panel, "debugEffectTexts"))
 		Settings.CreateCheckbox = createCheckbox
 		Uninstall()
