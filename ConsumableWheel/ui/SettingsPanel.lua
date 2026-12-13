@@ -60,87 +60,98 @@ local PickUpActionButton = SettingsPanel.PickUpActionButton
 
 -- db: the saved options table (see core/Options.lua).
 function SettingsPanel.Register(db)
-	local category, layout = Settings.RegisterVerticalLayoutCategory(addonName)
+	-- Pages: the main page (what everyone needs), then Advanced and Debug as its children. A page is
+	-- { category, layout }. On clients without sub-pages, the children become headings on the main page.
+	local mainCategory, mainLayout = Settings.RegisterVerticalLayoutCategory(addonName)
+	local main = { category = mainCategory, layout = mainLayout }
 
 	-- Section heading; `tooltip` shows when hovered (on clients that support it).
-	local function Header(name, tooltip)
+	local function Header(page, name, tooltip)
 		if CreateSettingsListSectionHeaderInitializer then
-			layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(name, tooltip))
+			page.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(name, tooltip))
 		end
 	end
 
-	local function Dropdown(variable, key, name, modes, tooltip)
+	local function Button(page, label, text, onClick, tooltip)
+		page.layout:AddInitializer(CreateSettingsButtonInitializer(label, text, onClick, tooltip, false))
+	end
+
+	local function Dropdown(page, variable, key, name, modes, tooltip)
 		if not Settings.CreateDropdown then return nil end
-		local setting = Settings.RegisterAddOnSetting(category, variable, key, db, Settings.VarType.String, name,
+		local setting = Settings.RegisterAddOnSetting(page.category, variable, key, db, Settings.VarType.String, name,
 			ns.Options.DEFAULTS[key])
 		local function Options()
 			local container = Settings.CreateControlTextContainer()
 			for _, m in ipairs(modes) do container:Add(m.value, m.label, m.tooltip) end
 			return container:GetData()
 		end
-		return Settings.CreateDropdown(category, setting, Options, tooltip)
+		return Settings.CreateDropdown(page.category, setting, Options, tooltip)
 	end
 
-	local function Checkbox(target, variable, key, name, tooltip)
-		local setting = Settings.RegisterAddOnSetting(target, variable, key, db, Settings.VarType.Boolean, name,
+	local function Checkbox(page, variable, key, name, tooltip)
+		local setting = Settings.RegisterAddOnSetting(page.category, variable, key, db, Settings.VarType.Boolean, name,
 			ns.Options.DEFAULTS[key])
-		return Settings.CreateCheckbox(target, setting, tooltip)
+		return Settings.CreateCheckbox(page.category, setting, tooltip)
 	end
 
-	-- Open the list: without a key or the action bar button the addon does nothing, so this comes first.
-	Header("Open the list")
-	layout:AddInitializer(CreateSettingsButtonInitializer("Quick overview", "Show",
-		function() ns.HelpBox.Toggle(SettingsPanel.HOW_TO) end, "How the list works, in a few lines.", false))
-	local label = _G["BINDING_NAME_" .. SettingsPanel.BINDING]
-	layout:AddInitializer(CreateSettingsButtonInitializer(label, "Set keybind", OpenKeybindings,
-		"Opens Keybindings. Hold the key to show the list; release it to close.", false))
-	Dropdown("ConsumableWheel_KeyMode", "keyMode", "Key behaviour", SettingsPanel.KEY_MODES,
-		"Hold: the list shows while you hold the key.\n\nPress once: a press opens the list and it stays open; a click outside the list (it still reaches the world), a right-click on a row, Escape or the key again closes it. Left-click on a row uses it in both.")
-	layout:AddInitializer(CreateSettingsButtonInitializer("Action bar button", "Put on action bar", PickUpActionButton,
-		"Puts a ConsumableWheel macro on your cursor: drop it on an action bar slot. Pressing the slot opens the list next to it; pressing it again closes it. Uses one account macro slot.", false))
-	Dropdown("ConsumableWheel_OpenAt", "openAt", "Where to open menu?", SettingsPanel.OPEN_AT,
-		"Mouse: the strongest item opens under the cursor.\n\nFixed position: the list opens at one place, the middle of the screen until you move it. To move it, open Edit Mode (Game Menu > Edit Mode) and drag the ConsumableWheel box.")
+	local function Child(name)
+		if Settings.RegisterVerticalLayoutSubcategory then
+			local category, layout = Settings.RegisterVerticalLayoutSubcategory(mainCategory, name)
+			return { category = category, layout = layout }
+		end
+		Header(main, name)
+		return main
+	end
 
-	-- Pick an item.
-	Header("Pick an item")
-	local modeRow = Dropdown("ConsumableWheel_SelectMode", "selectMode", "Selection", SettingsPanel.SELECT_MODES,
+	-- Main page. Without a key or the action bar button the addon does nothing, so that comes first.
+	Header(main, "Open the list")
+	Button(main, "Quick overview", "Show", function() ns.HelpBox.Toggle(SettingsPanel.HOW_TO) end,
+		"How the list works, in a few lines.")
+	Button(main, _G["BINDING_NAME_" .. SettingsPanel.BINDING], "Set keybind", OpenKeybindings,
+		"Opens Keybindings. Hold the key to show the list; release it to close.")
+	Button(main, "Action bar button", "Put on action bar", PickUpActionButton,
+		"Puts a ConsumableWheel macro on your cursor: drop it on an action bar slot. Pressing the slot opens the list next to it; pressing it again closes it. Uses one account macro slot.")
+	Header(main, "Look")
+	Dropdown(main, "ConsumableWheel_Style", "style", "Style", SettingsPanel.STYLES,
+		"Blizzlike: one Blizzard panel, like the game's own windows.\n\nNeutral: separate dark brown rows with gold.\n\nHypermodern: floating slim rows with effect chips and a cyan accent.\n\nShows the next time the list opens.")
+
+	Settings.RegisterAddOnCategory(mainCategory)
+	SettingsPanel.category = mainCategory
+
+	-- Advanced: how the list opens and picks, and text details. Every default works without a visit.
+	local advanced = Child("Advanced")
+	Header(advanced, "Open the list")
+	Dropdown(advanced, "ConsumableWheel_KeyMode", "keyMode", "Key behaviour", SettingsPanel.KEY_MODES,
+		"Hold: the list shows while you hold the key.\n\nPress once: a press opens the list and it stays open; a click outside the list (it still reaches the world), a right-click on a row, Escape or the key again closes it. Left-click on a row uses it in both.")
+	Dropdown(advanced, "ConsumableWheel_OpenAt", "openAt", "Where to open menu?", SettingsPanel.OPEN_AT,
+		"Mouse: the strongest item opens under the cursor.\n\nFixed position: the list opens at one place, the middle of the screen until you move it. To move it, open Edit Mode (Game Menu > Edit Mode) and drag the ConsumableWheel box.")
+	Header(advanced, "Pick an item")
+	local modeRow = Dropdown(advanced, "ConsumableWheel_SelectMode", "selectMode", "Selection", SettingsPanel.SELECT_MODES,
 		"Free cursor: point at a row and click it.\n\nSlide select: move the mouse up or down to highlight an item. Click anywhere on screen to use the highlighted item. Release the key to cancel.")
 	if Settings.CreateSlider then
-		local step = Settings.RegisterAddOnSetting(category, "ConsumableWheel_SlideStep", "slideStep", db,
+		local step = Settings.RegisterAddOnSetting(advanced.category, "ConsumableWheel_SlideStep", "slideStep", db,
 			Settings.VarType.Number, "Slide distance", ns.Options.DEFAULTS.slideStep)
 		local options = Settings.CreateSliderOptions(SettingsPanel.SLIDE_STEP_MIN, SettingsPanel.SLIDE_STEP_MAX,
 			SettingsPanel.SLIDE_STEP_STEP)
 		options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value) return value .. " px" end)
-		local stepRow = Settings.CreateSlider(category, step, options,
+		local stepRow = Settings.CreateSlider(advanced.category, step, options,
 			"Slide select: how far the mouse moves to light the next row. Higher is calmer.")
 		-- Indented under Selection, and greyed out unless Slide select is chosen.
 		if modeRow and stepRow then
 			stepRow:SetParentInitializer(modeRow, function() return db.selectMode == "slide" end)
 		end
 	end
-
-	-- Look.
-	Header("Look")
-	Dropdown("ConsumableWheel_Style", "style", "Style", SettingsPanel.STYLES,
-		"Blizzlike: one Blizzard panel, like the game's own windows.\n\nNeutral: separate dark brown rows with gold.\n\nHypermodern: floating slim rows with effect chips and a cyan accent.\n\nShows the next time the list opens.")
-	Checkbox(category, "ConsumableWheel_FullEffectText", "fullEffectText", "Show full effect text",
+	Header(advanced, "Text")
+	Checkbox(advanced, "ConsumableWheel_FullEffectText", "fullEffectText", "Show full effect text",
 		"Off: a short summary under each item name, like \"875 HP (32/s) · +12 Sta/Spi\". On: the whole effect text.")
-	Checkbox(category, "ConsumableWheel_DimWhenFull", "dimWhenFull", "Grey out wasted food and drink",
+	Checkbox(advanced, "ConsumableWheel_DimWhenFull", "dimWhenFull", "Grey out wasted food and drink",
 		"Grey out food and drink that would be wasted at full health or mana.")
 
-	Settings.RegisterAddOnCategory(category)
-	SettingsPanel.category = category
-
-	-- Debug: its own sub-page, out of the way of normal use (on the main page on older clients).
-	local debug, debugLayout = category, layout
-	if Settings.RegisterVerticalLayoutSubcategory then
-		debug, debugLayout = Settings.RegisterVerticalLayoutSubcategory(category, "Debug")
-	else
-		Header("Debug")
-	end
+	-- Debug: for checking the addon, out of the way of normal use.
+	local debug = Child("Debug")
 	Checkbox(debug, "ConsumableWheel_DebugEffectTexts", "debugEffectTexts", "Debug: sample effect texts",
 		"On: the list shows sample items with known effect texts (one plain, then the hard wordings and two half-loaded ones) instead of your bags, to check how the effect text is read. Clicking a row still uses that item if it is in your bags. Turn off for normal use.")
-	debugLayout:AddInitializer(CreateSettingsButtonInitializer("First-use window", "Reset first time window",
+	debug.layout:AddInitializer(CreateSettingsButtonInitializer("First-use window", "Reset first time window",
 		function()
 			local ok, reason = ns.Setup.Reset()
 			if not ok then

@@ -1,6 +1,7 @@
 local Addon = require("tests.helpers.addon")
 
--- Fake Settings API: records the rows added to the panel.
+-- Fake Settings API: records the rows added to the panel. Without RegisterVerticalLayoutSubcategory
+-- (an older client) every page lands on the main panel; WithPages adds sub-pages.
 local function InstallSettings()
 	local panel = { rows = {}, registered = false }
 	Settings = {
@@ -16,19 +17,19 @@ local function InstallSettings()
 		CreateSliderOptions = function(min, max, step)
 			return { min = min, max = max, step = step, SetLabelFormatter = function(o, _, fn) o.format = fn end }
 		end,
-		CreateSlider = function(_, setting, options)
+		CreateSlider = function(category, setting, options)
 			local row = { kind = "slider", setting = setting, options = options }
 			function row:SetParentInitializer(parent, enabled) self.parent, self.enabled = parent, enabled end
-			table.insert(panel.rows, row)
+			table.insert(category.rows, row)
 			return row
 		end,
 		RegisterAddOnSetting = function(_, variable, key, tbl, varType, label, default)
 			return { variable = variable, key = key, tbl = tbl, varType = varType, label = label, default = default }
 		end,
-		CreateCheckbox = function(_, setting) table.insert(panel.rows, { kind = "checkbox", setting = setting }) end,
-		CreateDropdown = function(_, setting, options)
+		CreateCheckbox = function(category, setting) table.insert(category.rows, { kind = "checkbox", setting = setting }) end,
+		CreateDropdown = function(category, setting, options)
 			local row = { kind = "dropdown", setting = setting, options = options }
-			table.insert(panel.rows, row)
+			table.insert(category.rows, row)
 			return row
 		end,
 		CreateControlTextContainer = function()
@@ -46,6 +47,26 @@ local function InstallSettings()
 	BINDING_NAME_CONSUMABLEWHEEL_OPEN = "Show consumables"
 	MinimalSliderWithSteppersMixin = { Label = { Right = "Right" } }
 	return panel
+end
+
+-- Give the fake client sub-pages; returns them by name as they are made.
+local function WithPages()
+	local pages = {}
+	Settings.RegisterVerticalLayoutSubcategory = function(parent, name)
+		local page = { rows = {}, parent = parent, name = name }
+		pages[name] = page
+		return page, { AddInitializer = function(_, row) table.insert(page.rows, row) end }
+	end
+	return pages
+end
+
+-- `# heading` or the setting key / button text of each row.
+local function Order(rows)
+	local order = {}
+	for _, row in ipairs(rows) do
+		order[#order + 1] = row.kind == "header" and ("# " .. row.name) or (row.setting and row.setting.key or row.text)
+	end
+	return order
 end
 
 -- The first row of `kind`, in panel order.
@@ -143,14 +164,10 @@ describe("SettingsPanel.Register", function()
 		Uninstall()
 	end)
 
-	it("adds a Key behaviour dropdown under the keybind button: Hold or Press once, Hold by default", function()
+	it("adds a Key behaviour dropdown: Hold or Press once, Hold by default", function()
 		local panel = InstallSettings()
 		SettingsPanel.Register(db)
 		local row = RowFor(panel, "keyMode")
-		local button = ButtonRow(panel, "Set keybind")
-		for i, r in ipairs(panel.rows) do
-			if r == button then assert.is_true(panel.rows[i + 1] == row) end
-		end
 		assert.equals("dropdown", row.kind)
 		assert.equals("hold", row.setting.default)
 		assert.same({ { value = "hold", label = "Hold" }, { value = "press", label = "Press once" } }, row.options())
@@ -250,38 +267,25 @@ describe("SettingsPanel.Register", function()
 		Uninstall()
 	end)
 
-	it("groups the settings: Open the list, Pick an item, Look", function()
+	it("keeps only the essentials on the main page, with Advanced and Debug as its children", function()
 		local panel = InstallSettings()
+		local pages = WithPages()
 		SettingsPanel.Register(db)
-		local order = {}
-		for _, row in ipairs(panel.rows) do
-			order[#order + 1] = row.kind == "header" and ("# " .. row.name) or (row.setting and row.setting.key or row.text)
-		end
-		assert.same({ "# Open the list", "Show", "Set keybind", "keyMode", "Put on action bar", "openAt",
-			"# Pick an item", "selectMode", "slideStep",
-			"# Look", "style", "fullEffectText", "dimWhenFull",
-			"# Debug", "debugEffectTexts", "Reset first time window" }, order)
+		assert.same({ "# Open the list", "Show", "Set keybind", "Put on action bar", "# Look", "style" }, Order(panel.rows))
+		assert.is_true(pages.Advanced.parent == panel)
+		assert.same({ "# Open the list", "keyMode", "openAt", "# Pick an item", "selectMode", "slideStep",
+			"# Text", "fullEffectText", "dimWhenFull" }, Order(pages.Advanced.rows))
+		assert.is_true(pages.Debug.parent == panel)
+		assert.same({ "debugEffectTexts", "Reset first time window" }, Order(pages.Debug.rows))
 		Uninstall()
 	end)
 
-	it("puts Debug on its own sub-page when the client has sub-pages", function()
+	it("puts the children under headings on the main page when the client has no sub-pages", function()
 		local panel = InstallSettings()
-		local sub = { rows = {} }
-		Settings.RegisterVerticalLayoutSubcategory = function(parent, name)
-			sub.parent, sub.name = parent, name
-			return sub, { AddInitializer = function(_, row) table.insert(sub.rows, row) end }
-		end
-		local createCheckbox = Settings.CreateCheckbox
-		Settings.CreateCheckbox = function(target, setting)
-			table.insert(target == sub and sub.rows or panel.rows, { kind = "checkbox", setting = setting })
-		end
 		SettingsPanel.Register(db)
-		assert.equals("Debug", sub.name)
-		assert.is_true(sub.parent == panel)
-		assert.equals("debugEffectTexts", sub.rows[1].setting.key)
-		assert.equals("Reset first time window", sub.rows[2].text)
-		assert.is_nil(RowFor(panel, "debugEffectTexts"))
-		Settings.CreateCheckbox = createCheckbox
+		local order = table.concat(Order(panel.rows), ",")
+		assert.truthy(order:find("# Advanced,# Open the list,keyMode", 1, true))
+		assert.truthy(order:find("# Debug,debugEffectTexts,Reset first time window", 1, true))
 		Uninstall()
 	end)
 
