@@ -18,6 +18,21 @@ SettingsPanel.STYLES = {
 	{ value = "hypermodern", label = "Hypermodern", tooltip = "Floating slim rows with round icons, effect chips and a cyan tab control." },
 }
 
+SettingsPanel.ACCENTS = {
+	{ value = "cyan", label = "Cyan" },
+	{ value = "gold", label = "Gold" },
+	{ value = "purple", label = "Purple" },
+	{ value = "custom", label = "Custom", tooltip = "The colour from Pick colour." },
+}
+
+-- Being tried out: the Blizzlike variants (see skins/Blizzlike.lua).
+SettingsPanel.BLIZZLIKE_VARIANTS = {
+	{ value = "current", label = "A: Current", tooltip = "Today's look: dimmed tooltip border, quest log highlight." },
+	{ value = "dialog", label = "B: Dialog", tooltip = "Game Menu border with the title on the gold banner." },
+	{ value = "tooltip", label = "C: Tooltip", tooltip = "Item tooltip: bright border on dark blue, no dividers." },
+	{ value = "actionbar", label = "D: Action bar", tooltip = "The main action bar: plain dark bar with a bronze edge, gold square hover on the icon." },
+}
+
 SettingsPanel.KEY_MODES = {
 	{ value = "hold", label = "Hold", tooltip = "The list shows while you hold the key." },
 	{ value = "press", label = "Press once", tooltip = "Press the key to open the list; it stays open. A click outside the list (it still reaches the world), a right-click on a row, Escape or the key again closes it." },
@@ -64,6 +79,12 @@ function SettingsPanel.Register(db)
 	-- { category, layout }. On clients without sub-pages, the children become headings on the main page.
 	local mainCategory, mainLayout = Settings.RegisterVerticalLayoutCategory(ns.TITLE)
 	local main = { category = mainCategory, layout = mainLayout }
+	local settings = {} -- every registered setting, to show the defaults after a reset
+	local function Register(category, variable, key, varType, name)
+		local setting = Settings.RegisterAddOnSetting(category, variable, key, db, varType, name, ns.Options.DEFAULTS[key])
+		settings[#settings + 1] = { setting = setting, key = key }
+		return setting
+	end
 
 	-- Section heading; `tooltip` shows when hovered (on clients that support it).
 	local function Header(page, name, tooltip)
@@ -73,13 +94,14 @@ function SettingsPanel.Register(db)
 	end
 
 	local function Button(page, label, text, onClick, tooltip)
-		page.layout:AddInitializer(CreateSettingsButtonInitializer(label, text, onClick, tooltip, false))
+		local row = CreateSettingsButtonInitializer(label, text, onClick, tooltip, false)
+		page.layout:AddInitializer(row)
+		return row
 	end
 
 	local function Dropdown(page, variable, key, name, modes, tooltip)
 		if not Settings.CreateDropdown then return nil end
-		local setting = Settings.RegisterAddOnSetting(page.category, variable, key, db, Settings.VarType.String, name,
-			ns.Options.DEFAULTS[key])
+		local setting = Register(page.category, variable, key, Settings.VarType.String, name)
 		local function Options()
 			local container = Settings.CreateControlTextContainer()
 			for _, m in ipairs(modes) do container:Add(m.value, m.label, m.tooltip) end
@@ -89,8 +111,7 @@ function SettingsPanel.Register(db)
 	end
 
 	local function Checkbox(page, variable, key, name, tooltip)
-		local setting = Settings.RegisterAddOnSetting(page.category, variable, key, db, Settings.VarType.Boolean, name,
-			ns.Options.DEFAULTS[key])
+		local setting = Register(page.category, variable, key, Settings.VarType.Boolean, name)
 		return Settings.CreateCheckbox(page.category, setting, tooltip)
 	end
 
@@ -129,8 +150,8 @@ function SettingsPanel.Register(db)
 	local modeRow = Dropdown(advanced, "ConsumableWheel_SelectMode", "selectMode", "Selection", SettingsPanel.SELECT_MODES,
 		"Free cursor: point at a row and click it.\n\nSlide select: move the mouse up or down to highlight an item. Click anywhere on screen to use the highlighted item. Release the key to cancel.")
 	if Settings.CreateSlider then
-		local step = Settings.RegisterAddOnSetting(advanced.category, "ConsumableWheel_SlideStep", "slideStep", db,
-			Settings.VarType.Number, "Slide distance", ns.Options.DEFAULTS.slideStep)
+		local step = Register(advanced.category, "ConsumableWheel_SlideStep", "slideStep", Settings.VarType.Number,
+			"Slide distance")
 		local options = Settings.CreateSliderOptions(SettingsPanel.SLIDE_STEP_MIN, SettingsPanel.SLIDE_STEP_MAX,
 			SettingsPanel.SLIDE_STEP_STEP)
 		options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value) return value .. " px" end)
@@ -147,6 +168,35 @@ function SettingsPanel.Register(db)
 	Checkbox(advanced, "ConsumableWheel_DimWhenFull", "dimWhenFull", "Grey out wasted food and drink",
 		"Grey out food and drink that would be wasted at full health or mana.")
 
+	Header(advanced, "Hypermodern")
+	local accentRow = Dropdown(advanced, "ConsumableWheel_AccentColor", "accentColor", "Accent colour", SettingsPanel.ACCENTS,
+		"The Hypermodern highlight colour: the hovered row, the active tab and the hotkey. Only for the Hypermodern style.\n\nShows the next time the list opens.")
+	-- The accent choice, also on the open page.
+	local function SetAccent(choice)
+		for _, s in ipairs(settings) do
+			if s.key == "accentColor" and s.setting.SetValue then s.setting:SetValue(choice) end
+		end
+		db.accentColor = choice
+	end
+	-- A custom colour: saved as a code, and the dropdown goes to Custom.
+	local function SetCustom(color)
+		db.accentCustom = ns.Options.Hex(color)
+		SetAccent("custom")
+	end
+	local pickRow = Button(advanced, "Custom colour", "Pick colour", function()
+		local choice, code = db.accentColor, db.accentCustom
+		SettingsPanel.PickColor(ns.Options.Accent(), SetCustom, function()
+			db.accentCustom = code
+			SetAccent(choice)
+		end)
+	end,
+		"Opens the colour picker (you can also paste a colour code there). The colour you pick becomes the Custom accent. Only for the Hypermodern style.")
+	-- Greyed out unless Style is Hypermodern.
+	local function IsHypermodern() return db.style == "hypermodern" end
+	for _, row in ipairs({ accentRow, pickRow }) do
+		if row and row.AddModifyPredicate then row:AddModifyPredicate(IsHypermodern) end
+	end
+
 	-- Debug: for checking the addon, out of the way of normal use.
 	local debug = Child("Debug")
 	Checkbox(debug, "ConsumableWheel_DebugEffectTexts", "debugEffectTexts", "Debug: sample effect texts",
@@ -158,9 +208,38 @@ function SettingsPanel.Register(db)
 				print(ns.TITLE .. ": cannot reset (" .. reason .. ").")
 				return
 			end
-			db.welcomeDismissed = false
-			print(ns.TITLE .. ": key and action bar macro removed. /reload to see the first-use window.")
-		end, "Removes your key and action bar macro for this addon and undoes \"Don't show this again\", as on a fresh install. Then /reload.", false))
+			ns.Options.Reset(db)
+			-- Also through the settings, so the Settings system saves the defaults before the reload.
+			for _, s in ipairs(settings) do
+				if s.setting.SetValue then s.setting:SetValue(db[s.key]) end
+			end
+			-- Reload, so the addon starts as on a fresh install (the first-use window shows again).
+			if ReloadUI then ReloadUI() end
+		end, "Back to a fresh install: removes your key and action bar macro for this addon, puts every setting back to its default (also the Edit Mode position) and undoes \"Don't show this again\". Then reloads the UI.", false))
+
+	-- Try out: looks being compared in game, before one is fixed in code.
+	local tryOut = Child("Try out")
+	Dropdown(tryOut, "ConsumableWheel_BlizzlikeVariant", "blizzlikeVariant", "Blizzlike variant",
+		SettingsPanel.BLIZZLIKE_VARIANTS, "Which Blizzlike look to draw when Style is Blizzlike. Shows the next time the list opens.")
+end
+
+-- The game's colour picker, starting at `color` ({ r, g, b }). onPick(color) runs as the colour
+-- changes; onCancel when the player cancels.
+function SettingsPanel.PickColor(color, onPick, onCancel)
+	local picker = ColorPickerFrame
+	if not picker then return end
+	local function Picked() onPick({ picker:GetColorRGB() }) end
+	local function Cancel() onCancel() end
+	if picker.SetupColorPickerAndShow then
+		picker:SetupColorPickerAndShow({ r = color[1], g = color[2], b = color[3], hasOpacity = false,
+			swatchFunc = Picked, cancelFunc = Cancel })
+	else
+		picker.func, picker.cancelFunc, picker.hasOpacity = Picked, Cancel, false
+		picker.previousValues = { color[1], color[2], color[3] }
+		picker:SetColorRGB(color[1], color[2], color[3])
+		picker:Hide()
+		picker:Show()
+	end
 end
 
 -- Open this addon's page in Options > AddOns.

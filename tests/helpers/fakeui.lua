@@ -81,6 +81,13 @@ function Region:SetFrameStrata(s) self.strata = s end
 function Region:EnableMouse(enabled) self.mouse = enabled end
 function Region:IsMouseEnabled() return self.mouse end
 function Region:SetScript(name, fn) self.scripts = self.scripts or {}; self.scripts[name] = fn end
+function Region:HookScript(name, fn)
+	local old = self:GetScript(name)
+	self:SetScript(name, function(...)
+		if old then old(...) end
+		fn(...)
+	end)
+end
 function Region:GetScript(name) return self.scripts and self.scripts[name] end
 function Region:RegisterEvent(event) self.events = self.events or {}; self.events[event] = true end
 function Region:UnregisterEvent(event) if self.events then self.events[event] = nil end end
@@ -124,6 +131,8 @@ function Region:GetCenter()
 	if p and p.point == "CENTER" then return UIParent.width / 2 + p.x, UIParent.height / 2 + p.y end
 end
 function Region:SetVertexColor(...) self.vertexColor = { ... } end
+function Region:LockHighlight() self.highlightLocked = true end
+function Region:UnlockHighlight() self.highlightLocked = false end
 function Region:EnableMouseWheel(enabled) self.mouseWheel = enabled end
 
 -- Run a script the way the client would, e.g. FakeUI.Run(row, "OnEnter").

@@ -6,8 +6,13 @@ ns.Setup = Setup
 
 Setup.BINDING = "CONSUMABLEWHEEL_OPEN"
 
+-- The first key bound to the list, or nil.
+function Setup.Key()
+	return GetBindingKey(Setup.BINDING)
+end
+
 function Setup.HasKey()
-	return GetBindingKey(Setup.BINDING) ~= nil
+	return Setup.Key() ~= nil
 end
 
 -- The macro exists (it may be on a bar addon's bar, which the addon cannot see, so existing counts).

@@ -25,7 +25,8 @@ EditModeAnchor.SAMPLES = {
 	{ itemID = 4540, name = "Tough Hunk of Bread", count = 9, detail = "72 HP (4/s)", kind = "food", resource = "health" },
 }
 
-local function Samples()
+-- The samples, with their icons (also the first-use window's style preview).
+function EditModeAnchor.Samples()
 	for _, entry in ipairs(EditModeAnchor.SAMPLES) do
 		entry.quality = 1
 		entry.icon = entry.icon or (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(entry.itemID))
@@ -64,7 +65,7 @@ end
 -- Show the preview at the saved position, with the box over it; the preview follows the box.
 function EditModeAnchor.Show()
 	local box, preview = EditModeAnchor.box, EditModeAnchor.preview
-	preview:Render(Samples(), CATEGORY)
+	preview:Render(EditModeAnchor.Samples(), CATEGORY)
 	local left, top = preview:ShowPreview()
 	local frame = preview.frame
 	local w, h = frame:GetWidth(), frame:GetHeight()

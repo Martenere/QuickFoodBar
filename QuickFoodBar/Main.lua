@@ -14,11 +14,19 @@ local function Guarded(fn)
 	return ns.Guard.Wrap(fn, Report)
 end
 
+-- Opening in combat: one short chat line, once per combat (reset when combat ends).
+local blockedShown = false
+local function Blocked()
+	if blockedShown then return end
+	blockedShown = true
+	print(ns.TITLE .. ": can't open in combat. WoW locks action buttons until combat ends.")
+end
+
 -- A click on a row uses the item, then the list closes. The gear closes it and opens the settings.
 ns.App.Init(ns.ListView.New(Guarded(function() ns.App.Close() end), Guarded(function()
 	ns.App.Close()
 	ns.SettingsPanel.Open()
-end)))
+end)), Blocked)
 
 local onBinding = Guarded(function(keystate) ns.App.OnBinding(keystate) end)
 
@@ -34,15 +42,20 @@ local welcomeActions = {
 	SetKey = function() ns.SettingsPanel.OpenKeybindings() end,
 	PutOnActionBar = function() ns.SettingsPanel.PickUpActionButton() end,
 	Dismiss = function() ns.Options.db.welcomeDismissed = true end,
+	Key = function() return ns.Setup.Key() end,
+	HasMacro = function() return ns.Setup.HasMacro() end,
+	Style = function() return ns.Options.Get("style") end,
+	SetStyle = function(style) ns.Options.db.style = style end,
+	CanPreview = function() return not ns.Player.InCombat() end,
 }
 local function CheckWelcome()
 	if welcomeChecked or ns.Options.Get("welcomeDismissed") or ns.Player.InCombat() then return end
 	welcomeChecked = true
 	if not ns.Setup.HasWayToOpen() then ns.WelcomeBox.Show(welcomeActions) end
 end
--- Close the window once a key or the macro exists.
+-- Show in the window what is done; it stays open until Okay, so the player can set up both.
 local function SetupChanged()
-	if ns.WelcomeBox.IsShown() and ns.Setup.HasWayToOpen() then ns.WelcomeBox.Hide() end
+	ns.WelcomeBox.Refresh()
 end
 
 local handlers = {
@@ -58,7 +71,11 @@ local handlers = {
 	UPDATE_BINDINGS = function() SetupChanged() end,
 	UPDATE_MACROS = function() SetupChanged() end,
 	-- Fires just before combat lockdown, while the secure rows can still be hidden.
-	PLAYER_REGEN_DISABLED = function() ns.App.OnCombatStart() end,
+	PLAYER_REGEN_ENABLED = function() blockedShown = false end,
+	PLAYER_REGEN_DISABLED = function()
+		ns.App.OnCombatStart()
+		ns.WelcomeBox.HidePreview()
+	end,
 }
 
 local events = CreateFrame("Frame")

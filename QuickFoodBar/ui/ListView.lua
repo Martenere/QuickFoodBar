@@ -114,7 +114,7 @@ function ListView.New(onClose, onSettings, name)
 	frame:SetScript("OnEvent", function(_, event) if event == "GLOBAL_MOUSE_DOWN" then view:OnMouseDownAnywhere() end end)
 
 	frame:SetScript("OnUpdate", function() view:OnUpdate() end)
-	view:UseSkin(ns.Skins.Get(ns.Options.Get("style")))
+	view:UseSkin(ns.Skins.ForStyle(ns.Options.Get("style")))
 	return view
 end
 
@@ -321,7 +321,7 @@ function View:Show(opts)
 	opts = opts or {}
 	self.anchor = opts.anchor
 	self.tab = "all"
-	self:UseSkin(ns.Skins.Get(ns.Options.Get("style")))
+	self:UseSkin(ns.Skins.ForStyle(ns.Options.Get("style")))
 	self.mode = ns.Options.Get("selectMode")
 	self.slideStep = ns.Options.Get("slideStep")
 	self.press = opts.press or ns.Options.Get("keyMode") == "press"
@@ -366,7 +366,7 @@ end
 -- Returns its top-left corner, as Place.
 function View:ShowPreview()
 	self.preview, self.tab, self.mode, self.press, self.closing, self.anchor = true, "all", "free", false, false, nil
-	self:UseSkin(ns.Skins.Get(ns.Options.Get("style")))
+	self:UseSkin(ns.Skins.ForStyle(ns.Options.Get("style")))
 	self:SetUpPick()
 	self.frame:SetAlpha(1)
 	self.frame:Show()

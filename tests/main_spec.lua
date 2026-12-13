@@ -90,7 +90,7 @@ describe("Main wiring", function()
 			FakeUI.Fire("PLAYER_LOGIN")
 		end)
 
-		after_each(function() GetBindingKey, GetMacroIndexByName = nil, nil end)
+		after_each(function() GetBindingKey, GetMacroIndexByName, SettingsPanel = nil, nil, nil end)
 
 		local function Shown() return ConsumableWheelWelcome ~= nil and ConsumableWheelWelcome:IsOwnShown() end
 
@@ -105,11 +105,66 @@ describe("Main wiring", function()
 			assert.is_false(Shown())
 		end)
 
-		it("closes itself once a key is set", function()
+		it("stays open once a key and the button are set, showing both, until Okay", function()
 			FakeUI.Fire("PLAYER_ENTERING_WORLD")
+			local before = ConsumableWheelWelcome.SetKey.Status:GetText()
 			key = "F"
 			FakeUI.Fire("UPDATE_BINDINGS")
+			assert.is_true(Shown())
+			assert.truthy(ConsumableWheelWelcome.SetKey.Status:GetText():find("F", 1, true))
+			assert.is_false(before == ConsumableWheelWelcome.SetKey.Status:GetText())
+			local noButton = ConsumableWheelWelcome.ActionBar.Status:GetText()
+			macro = 1
+			FakeUI.Fire("UPDATE_MACROS")
+			assert.is_true(Shown())
+			assert.is_false(noButton == ConsumableWheelWelcome.ActionBar.Status:GetText())
+			FakeUI.Run(ConsumableWheelWelcome.Okay, "OnClick")
 			assert.is_false(Shown())
+			assert.is_false(QuickFoodBarDB.welcomeDismissed)
+		end)
+
+		it("picks each style and previews the list in it, until the window closes", function()
+			FakeUI.Fire("PLAYER_ENTERING_WORLD")
+			local preview = ConsumableWheelWelcomePreviewList
+			assert.is_true(preview:IsOwnShown())
+			for _, b in ipairs(ConsumableWheelWelcome.Styles) do
+				FakeUI.Run(b, "OnClick")
+				assert.equals(b.value, QuickFoodBarDB.style)
+				assert.is_true(b.highlightLocked)
+				assert.is_true(preview:IsOwnShown())
+				for _, other in ipairs(ConsumableWheelWelcome.Styles) do
+					if other ~= b then assert.is_false(other.highlightLocked) end
+				end
+			end
+			FakeUI.Run(ConsumableWheelWelcome.Okay, "OnClick")
+			assert.is_false(preview:IsOwnShown())
+		end)
+
+		it("stays open while Set key opens the Settings page, and Escape there closes only the page", function()
+			-- The client's Settings page: opening it, and Escape on it, close every UISpecialFrames window.
+			local function CloseSpecialWindows()
+				for _, name in ipairs(UISpecialFrames) do _G[name]:Hide() end
+			end
+			local page = CreateFrame("Frame", "SettingsPanel", UIParent)
+			page:Hide()
+			Settings.OpenToCategory = function()
+				CloseSpecialWindows()
+				page:Show()
+			end
+			FakeUI.Fire("PLAYER_ENTERING_WORLD")
+			FakeUI.Run(ConsumableWheelWelcome.SetKey, "OnClick")
+			assert.is_true(Shown())
+			CloseSpecialWindows() -- Escape on the page
+			page:Hide()
+			assert.is_true(Shown())
+			CloseSpecialWindows() -- Escape again, with the page closed
+			assert.is_false(Shown())
+		end)
+
+		it("hides the preview when combat starts", function()
+			FakeUI.Fire("PLAYER_ENTERING_WORLD")
+			FakeUI.Fire("PLAYER_REGEN_DISABLED")
+			assert.is_false(ConsumableWheelWelcomePreviewList:IsOwnShown())
 		end)
 
 		it("stays away for good when closed with Don't show this again ticked", function()
@@ -129,6 +184,22 @@ describe("Main wiring", function()
 	it("creates the saved options on login", function()
 		FakeUI.Fire("PLAYER_LOGIN")
 		assert.same(ns.Options.DEFAULTS, QuickFoodBarDB)
+	end)
+
+	it("says once per combat in chat why the list does not open", function()
+		InCombatLockdown = function() return true end
+		ns.ActionBar.Anchor = function() return nil end
+		ConsumableWheel_OnBinding("down")
+		ConsumableWheel_OnBinding("up")
+		ConsumableWheel_OnBinding("down")
+		SlashCmdList.CONSUMABLEWHEEL("toggle")
+		assert.is_false(List():IsShown())
+		assert.equals(1, #FakeUI.printed)
+		assert.truthy(FakeUI.printed[1]:find("combat", 1, true))
+		FakeUI.Fire("PLAYER_REGEN_ENABLED") -- the next combat says it again, once
+		ConsumableWheel_OnBinding("down")
+		ConsumableWheel_OnBinding("down")
+		assert.equals(2, #FakeUI.printed)
 	end)
 
 	it("closes the list at once when combat starts", function()

@@ -28,7 +28,8 @@ local function InstallSettings()
 		end,
 		CreateCheckbox = function(category, setting) table.insert(category.rows, { kind = "checkbox", setting = setting }) end,
 		CreateDropdown = function(category, setting, options)
-			local row = { kind = "dropdown", setting = setting, options = options }
+			local row = { kind = "dropdown", setting = setting, options = options,
+				AddModifyPredicate = function(self, fn) self.enabled = fn end }
 			table.insert(category.rows, row)
 			return row
 		end,
@@ -38,7 +39,8 @@ local function InstallSettings()
 		end,
 	}
 	CreateSettingsButtonInitializer = function(label, text, onClick, tooltip)
-		return { kind = "button", label = label, text = text, onClick = onClick, tooltip = tooltip }
+		return { kind = "button", label = label, text = text, onClick = onClick, tooltip = tooltip,
+			AddModifyPredicate = function(self, fn) self.enabled = fn end }
 	end
 	CreateSettingsListSectionHeaderInitializer = function(name, tooltip)
 		return { kind = "header", name = name, tooltip = tooltip }
@@ -237,6 +239,58 @@ describe("SettingsPanel.Register", function()
 		Uninstall()
 	end)
 
+	it("puts every setting back to its default when reset, then reloads the UI", function()
+		local panel = InstallSettings()
+		local reloads = 0
+		ReloadUI = function() reloads = reloads + 1 end
+		local saved = ns.Options.Init({ slideStep = ns.Options.DEFAULTS.slideStep + 2, openX = 40, welcomeDismissed = true })
+		SettingsPanel.Register(saved)
+		local slider = RowFor(panel, "slideStep").setting
+		function slider:SetValue(value) self.shown = value end
+		ns.Setup = { Reset = function() return true end }
+		local realPrint = print
+		print = function() end
+		ButtonRow(panel, "Reset first time window").onClick()
+		print = realPrint
+		assert.same(ns.Options.DEFAULTS, saved)
+		assert.equals(ns.Options.DEFAULTS.slideStep, slider.shown)
+		assert.equals(1, reloads)
+		ReloadUI = nil
+		Uninstall()
+	end)
+
+	it("sets a custom accent from the colour picker, and Cancel puts the old choice back", function()
+		local panel = InstallSettings()
+		local saved = ns.Options.Init({})
+		local before = { saved.accentColor, saved.accentCustom }
+		SettingsPanel.Register(saved)
+		local picked
+		ColorPickerFrame = {
+			SetupColorPickerAndShow = function(_, info) picked = info end,
+			GetColorRGB = function() return 1, 0, 0 end,
+		}
+		ButtonRow(panel, "Pick colour").onClick()
+		picked.swatchFunc()
+		assert.equals("custom", saved.accentColor)
+		assert.same({ 1, 0, 0 }, ns.Options.ParseHex(saved.accentCustom))
+		picked.cancelFunc()
+		assert.same(before, { saved.accentColor, saved.accentCustom })
+		ColorPickerFrame = nil
+		Uninstall()
+	end)
+
+	it("enables the accent colour rows only while Style is Hypermodern", function()
+		local panel = InstallSettings()
+		local saved = ns.Options.Init({})
+		SettingsPanel.Register(saved)
+		local rows = { RowFor(panel, "accentColor"), ButtonRow(panel, "Pick colour") }
+		for _, style in ipairs(SettingsPanel.STYLES) do
+			saved.style = style.value
+			for _, row in ipairs(rows) do assert.equals(style.value == "hypermodern", row.enabled()) end
+		end
+		Uninstall()
+	end)
+
 	it("enables Slide distance only while Selection is Slide select", function()
 		local panel = InstallSettings()
 		local saved = { fullEffectText = false, selectMode = "free", slideStep = 32 }
@@ -274,7 +328,8 @@ describe("SettingsPanel.Register", function()
 		assert.same({ "# Open the list", "Show", "Set keybind", "keyMode", "Put on action bar", "# Look", "style" }, Order(panel.rows))
 		assert.is_true(pages.Advanced.parent == panel)
 		assert.same({ "# Open the list", "openAt", "# Pick an item", "selectMode", "slideStep",
-			"# Text", "fullEffectText", "dimWhenFull" }, Order(pages.Advanced.rows))
+			"# Text", "fullEffectText", "dimWhenFull", "# Hypermodern", "accentColor", "Pick colour" },
+			Order(pages.Advanced.rows))
 		assert.is_true(pages.Debug.parent == panel)
 		assert.same({ "debugEffectTexts", "Reset first time window" }, Order(pages.Debug.rows))
 		Uninstall()

@@ -10,8 +10,9 @@ ns.App = App
 
 App.category = ns.Categories.FOOD
 
-function App.Init(view)
-	App.view = view
+-- onBlocked (optional): called when the list cannot open because of combat.
+function App.Init(view, onBlocked)
+	App.view, App.onBlocked = view, onBlocked
 end
 
 -- Usable items in the category, strongest first, each with `detail` (its effect text, short or full)
@@ -88,7 +89,10 @@ end
 
 -- opts (optional): { anchor (see ActionBar.Anchor), press (stay open like Key behaviour Press once) }.
 function App.Open(opts)
-	if ns.Player.InCombat() then return end
+	if ns.Player.InCombat() then
+		if App.onBlocked then App.onBlocked() end
+		return
+	end
 	-- A new pick on each open only: a refresh while the list is open keeps the same samples.
 	if ns.Options.Get("debugEffectTexts") then App.samples = PickSamples() end
 	App.Refresh()

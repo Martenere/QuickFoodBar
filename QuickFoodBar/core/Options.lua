@@ -13,6 +13,9 @@ Options.DEFAULTS = {
 	openX = 0, openY = 0, -- fixed position: offset of the first row's middle from the screen centre (UI units)
 	selectMode = "free", -- "free": the lit row is the row under the mouse; "slide": see ListView
 	slideStep = 32, -- slide mode: mouse travel (UI units) to move the lit row by one
+	accentColor = "cyan", -- Hypermodern accent: a name in Options.ACCENTS, or "custom" (accentCustom)
+	accentCustom = "4DCCFF", -- custom accent as a colour code (RRGGBB)
+	blizzlikeVariant = "current", -- being tried out: "current", "dialog", "tooltip" or "actionbar"
 	welcomeDismissed = false, -- true: never show the first-use window, even with no way to open the list
 	debugEffectTexts = false, -- true: the list shows EffectSamples instead of the bags (checks the parser)
 }
@@ -23,6 +26,8 @@ Options.CHOICES = {
 	keyMode = { hold = true, press = true },
 	openAt = { mouse = true, fixed = true },
 	selectMode = { free = true, slide = true },
+	accentColor = { cyan = true, gold = true, purple = true, custom = true },
+	blizzlikeVariant = { current = true, dialog = true, tooltip = true, actionbar = true },
 }
 
 -- db: the saved table (nil on first run). Returns it with defaults filled in; a choice option with a
@@ -35,6 +40,42 @@ function Options.Init(db)
 	end
 	Options.db = db
 	return db
+end
+
+-- Back to a fresh install: every saved value goes, then the defaults are filled in. Changes `db` in
+-- place, so whoever holds it (the Settings page) sees the change.
+function Options.Reset(db)
+	for key in pairs(db) do db[key] = nil end
+	return Options.Init(db)
+end
+
+-- Hypermodern accent presets ({ r, g, b }, 0..1).
+Options.ACCENTS = {
+	cyan = { 0.3, 0.8, 1 },
+	gold = { 1, 0.82, 0 },
+	purple = { 0.7, 0.45, 1 },
+}
+
+-- A colour code ("#4DCCFF" or "4dccff", spaces around allowed) as { r, g, b }, or nil.
+function Options.ParseHex(text)
+	local hex = type(text) == "string" and text:match("^%s*#?(%x%x%x%x%x%x)%s*$")
+	if not hex then return nil end
+	return { tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255 }
+end
+
+-- { r, g, b } as a colour code "RRGGBB".
+function Options.Hex(color)
+	local function Byte(v) return math.floor(math.max(0, math.min(1, v)) * 255 + 0.5) end
+	return string.format("%02X%02X%02X", Byte(color[1]), Byte(color[2]), Byte(color[3]))
+end
+
+-- The Hypermodern accent colour now. A custom code that does not parse gives the default preset.
+function Options.Accent()
+	local name = Options.Get("accentColor")
+	if name == "custom" then
+		return Options.ParseHex(Options.Get("accentCustom")) or Options.ACCENTS[Options.DEFAULTS.accentColor]
+	end
+	return Options.ACCENTS[name] or Options.ACCENTS[Options.DEFAULTS.accentColor]
 end
 
 function Options.Get(key)

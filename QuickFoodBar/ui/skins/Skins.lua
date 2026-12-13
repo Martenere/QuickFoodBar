@@ -37,3 +37,10 @@ end
 function Skins.Get(key)
 	return Skins.list[key] or Skins.list[Skins.DEFAULT]
 end
+
+-- The skin to draw for the Options `style`: Blizzlike uses the variant being tried out.
+function Skins.ForStyle(style)
+	local variant = ns.Options and ns.Options.Get("blizzlikeVariant")
+	if style == "blizzlike" and variant and variant ~= "current" then return Skins.Get("blizzlike_" .. variant) end
+	return Skins.Get(style)
+end

@@ -1,16 +1,27 @@
 -- Hypermodern skin: no panel; slim floating see-through rows (clearer to the right) with rounded
 -- corners, round icons, white names and, always under the name, the effect as small rounded chips
 -- ("72 HP", "+1 Sta", "+5% XP"). A long effect text (no short parts) wraps there instead. The hotkey is a faint number at the far right. One
--- cyan accent; a segmented tab control. Slides in from the left.
+-- accent colour (cyan unless the player picks another); a segmented tab control. Slides in from the left.
 local _, ns = ...
 
-local CYAN = { 0.3, 0.8, 1 }
-local ICON, PAD, GAP = 24, 5, 8
+-- The accent colour (cyan by default) is the player's choice (Options.Accent); the hover layer and
+-- the sweep's glow are a dark and a light version of it.
+local function Accent() return ns.Options.Accent() end
+local function Mix(color, toward, share)
+	return { color[1] + (toward - color[1]) * share, color[2] + (toward - color[2]) * share,
+		color[3] + (toward - color[3]) * share }
+end
+local ICON, PAD, GAP = 32, 5, 8
+local MIN_HEIGHT = 34 -- row height with no text; the icon may fill it
 local KEY_WIDTH = 14
-local RADIUS = 3
+local RADIUS = 3 -- chips
+local ROW_RADIUS, BAR_WIDTH = 6, 3 -- row and tab corners; the lit row's accent bar along its left edge
 -- Row fill: colour, then alpha at the left and right edge.
 local BG = { color = { 0.04, 0.04, 0.05 }, left = 0.88, right = 0.3 }
-local BG_LIT = { color = { 0.06, 0.12, 0.16 }, left = 0.92, right = 0.45 }
+-- Lit row: a blue layer over the row fill. On hover it grows from the left, led by a light glow
+-- that fades out as it reaches the right edge.
+local LIT = { dark = 0.6, left = 0.35, right = 0.25 } -- accent mixed this share toward black
+local SWEEP = { duration = 0.55, light = 0.35, glowAlpha = 0.45, glowWidth = 40 } -- glow: toward white
 local KEY_TEXT = { 0.45, 0.45, 0.5 }
 local ICON_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask" -- round
 local CHIP_HEIGHT, CHIP_PAD, CHIP_GAP, CHIP_MAX_CHARS = 16, 5, 4, 22
@@ -20,7 +31,7 @@ local CHIP_BG_FULL = CreateColor(0.17, 0.17, 0.19)
 local CHIP_BONUS_TEXT = CreateColor(1, 0.84, 0.35)
 local SEPARATOR = " · " -- between the parts of a short effect text
 
-local SEGMENT = { fill = { 0.09, 0.09, 0.11 }, hover = { 0.15, 0.15, 0.18 }, on = CYAN,
+local SEGMENT = { fill = { 0.09, 0.09, 0.11 }, hover = { 0.15, 0.15, 0.18 },
 	text = { 0.6, 0.6, 0.65 }, textOn = { 0.03, 0.06, 0.09 } }
 
 -- The parts of a short effect text, or nil when it is not short (then it shows as wrapped text).
@@ -48,17 +59,16 @@ local Row = {}
 
 local function NewRow(parent, name, handlers)
 	local row = ns.RowButton.New(parent, name, handlers)
-	row.Bg = ns.Chrome.SoftRect(row, RADIUS, 0)
+	row.Bg = ns.Chrome.SoftRect(row, ROW_RADIUS, 0)
+	row.Lit = ns.Chrome.SoftRect(row, ROW_RADIUS, 1)
+	row.Glow = row:CreateTexture(nil, "BACKGROUND", nil, 2)
+	row.Glow:SetColorTexture(1, 1, 1, 1)
 
-	row.Accent = row:CreateTexture(nil, "ARTWORK")
-	row.Accent:SetPoint("TOPLEFT", 0, -RADIUS)
-	row.Accent:SetPoint("BOTTOMLEFT", 0, RADIUS)
-	row.Accent:SetWidth(3)
-	row.Accent:SetColorTexture(CYAN[1], CYAN[2], CYAN[3], 1)
+	row.Accent = ns.Chrome.LeftBar(row, ROW_RADIUS, BAR_WIDTH, "ARTWORK")
 
 	row.Icon = row:CreateTexture(nil, "ARTWORK")
 	row.Icon:SetSize(ICON, ICON)
-	row.Icon:SetPoint("TOPLEFT", PAD + 3, -PAD)
+	row.Icon:SetPoint("LEFT", PAD + 3, 0)
 	row.Icon:SetTexCoord(0.1, 0.9, 0.1, 0.9) -- crop the light frame drawn into icon art
 	-- Round: a separate mask texture over the icon. (Texture:SetMask would follow the crop above and
 	-- distort the icon.)
@@ -144,7 +154,6 @@ end
 function Row:Fit(width)
 	local left = PAD + 3 + ICON + GAP
 	local avail = width - left - KEY_WIDTH - PAD
-	local minHeight = ICON + PAD * 2
 	self.Name:ClearAllPoints()
 	self.Name:SetPoint("TOPLEFT", self, "TOPLEFT", left, -PAD)
 	self.Name:SetWidth(avail)
@@ -169,23 +178,61 @@ function Row:Fit(width)
 		self.Detail:SetText(self.detailText)
 		y = y + self.Detail:GetStringHeight()
 	end
-	local height = math.max(minHeight, y + PAD)
+	local height = math.max(MIN_HEIGHT, y + PAD)
 	self:SetSize(width, height)
 	return height
 end
 
+-- Lit: the accent bar takes the row's left edge, and the fill and the hover layer start after it
+-- (no grey under the bar's soft edge).
 function Row:SetSelected(selected)
-	local bg = selected and BG_LIT or BG
-	ns.Chrome.SetFade(self.Bg, bg.color, bg.left, bg.right)
-	self.Accent:SetShown(selected)
-	local text = selected and CYAN or KEY_TEXT
+	ns.Chrome.SetSpan(self.Bg, selected and BAR_WIDTH or 0, 0)
+	ns.Chrome.SetFade(self.Bg, BG.color, BG.left, BG.right)
+	self.sweepStarted = selected and GetTime() or nil
+	self:SetScript("OnUpdate", selected and self.SweepStep or nil)
+	ns.Chrome.SetShown(self.Lit, false)
+	self.Glow:Hide()
+	ns.Chrome.SetShown(self.Accent, selected)
+	local accent = Accent()
+	if selected then
+		ns.Chrome.SetTint(self.Accent, accent)
+		ns.Chrome.SetFade(self.Lit, Mix(accent, 0, LIT.dark), LIT.left, LIT.right)
+		self.glowColor = Mix(accent, 1, SWEEP.light)
+	end
+	local text = selected and accent or KEY_TEXT
 	self.Key:SetTextColor(text[1], text[2], text[3])
+end
+
+-- One frame of the hover sweep: the lit layer covers the row up to the front, the glow trails it.
+function Row:SweepStep()
+	local t = ns.Tween.Progress(self.sweepStarted, GetTime(), SWEEP.duration)
+	local width = self:GetWidth()
+	if t >= 1 or width <= 0 then
+		self.sweepStarted = nil
+		self:SetScript("OnUpdate", nil)
+		ns.Chrome.SetSpan(self.Lit, BAR_WIDTH, 0)
+		ns.Chrome.SetShown(self.Lit, true)
+		self.Glow:Hide()
+		return
+	end
+	local front = width * (1 - (1 - t) ^ 3) -- px from the left edge; fast start, soft stop
+	if front < BAR_WIDTH + ROW_RADIUS * 2 then return end -- too narrow for the round corners
+	ns.Chrome.SetSpan(self.Lit, BAR_WIDTH, math.max(0, width - front))
+	ns.Chrome.SetShown(self.Lit, true)
+	local glow = math.min(SWEEP.glowWidth, front)
+	self.Glow:ClearAllPoints()
+	self.Glow:SetPoint("TOPRIGHT", self, "TOPLEFT", front, -1)
+	self.Glow:SetPoint("BOTTOMRIGHT", self, "BOTTOMLEFT", front, 1)
+	self.Glow:SetWidth(glow)
+	local c, alpha = self.glowColor, SWEEP.glowAlpha * (1 - t)
+	self.Glow:SetGradient("HORIZONTAL", CreateColor(c[1], c[2], c[3], 0), CreateColor(c[1], c[2], c[3], alpha))
+	self.Glow:Show()
 end
 
 -- Segment of the tab control: filled cyan when active.
 local function NewTab(parent, onClick, onHover)
 	local b = CreateFrame("Button", nil, parent)
-	b.Bg = ns.Chrome.RoundRect(b, RADIUS, 0, 0, SEGMENT.fill)
+	b.Bg = ns.Chrome.SoftRect(b, ROW_RADIUS, 0) -- smooth corners, like the rows
 	b.Label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	b.Label:SetPoint("LEFT", 10, 0)
 	b.Count = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -194,7 +241,7 @@ local function NewTab(parent, onClick, onHover)
 	b.Label:SetShadowOffset(0, 0)
 	b.Count:SetShadowOffset(0, 0)
 	local function Show(self, hover)
-		ns.Chrome.SetColor(self.Bg, self.active and SEGMENT.on or hover and SEGMENT.hover or SEGMENT.fill)
+		ns.Chrome.SetFade(self.Bg, self.active and Accent() or hover and SEGMENT.hover or SEGMENT.fill, 1, 1)
 		local c = self.active and SEGMENT.textOn or SEGMENT.text
 		self.Label:SetTextColor(c[1], c[2], c[3])
 		self.Count:SetTextColor(c[1], c[2], c[3], 0.6)
@@ -226,7 +273,8 @@ ns.Skins.Register("hypermodern", {
 		cursorInset = 20, gearSize = 16,
 		fold = 0, slideX = -14,
 	},
-	gear = { idle = { 0.55, 0.55, 0.6 }, hover = CYAN },
+	-- hover: the accent at the time it is read
+	gear = setmetatable({ idle = { 0.55, 0.55, 0.6 } }, { __index = function(_, k) if k == "hover" then return Accent() end end }),
 	NewRow = NewRow,
 	NewTab = NewTab,
 })
