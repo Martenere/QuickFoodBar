@@ -1,4 +1,4 @@
--- The action bar button: a macro running "/cw toggle", which the player drops into an action bar
+-- The action bar button: a macro running "/qfb toggle", which the player drops into an action bar
 -- slot. Addons cannot put their own buttons on Blizzard's bars; macros they can.
 local addonName, ns = ...
 
@@ -6,7 +6,7 @@ local ActionBar = {}
 ns.ActionBar = ActionBar
 
 ActionBar.MACRO_NAME = addonName
-ActionBar.MACRO_BODY = "/cw toggle"
+ActionBar.MACRO_BODY = "/qfb toggle"
 ActionBar.MACRO_ICON = "INV_Misc_Food_15" -- a chicken leg
 -- Blizzard's action buttons: global name prefix, 12 buttons each.
 ActionBar.BUTTONS = { "ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton", "MultiBarRightButton",

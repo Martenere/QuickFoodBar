@@ -1,7 +1,6 @@
 # QuickFoodBar
 
-WoW addon for the WoW Forever client (`## Interface: 16001`). Internal IDs (keybinding,
-frame names) still use `ConsumableWheel`.
+WoW addon for the WoW Forever client (`## Interface: 16001`).
 
 ## Layout
 
@@ -29,3 +28,14 @@ Target: `_forever_/Interface/AddOns/QuickFoodBar` (override with `WOW_ADDONS=...
 scripts/test.sh                          # run all specs on host Lua 5.1
 git config core.hooksPath scripts/hooks  # once per clone: tests + pinned-test guard on commit
 ```
+
+## Release
+
+```sh
+git tag v1.0.0
+scripts/package.sh       # tests, then .release/QuickFoodBar-1.0.0.zip
+```
+
+The zip holds only the committed `QuickFoodBar/` folder, with `@project-version@` in the TOC
+replaced by the version. Upload it to CurseForge by hand. `scripts/package.sh 1.0.0` sets the
+version without a tag.

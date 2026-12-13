@@ -136,9 +136,9 @@ describe("food list", function()
 
 	it("declares a hold keybind that calls the global handler", function()
 		local xml = io.open(Addon.ROOT .. "Bindings.xml"):read("*a")
-		assert.truthy(xml:find('name="CONSUMABLEWHEEL_OPEN"', 1, true))
+		assert.truthy(xml:find('name="QUICKFOODBAR_OPEN"', 1, true))
 		assert.truthy(xml:find('runOnUp="true"', 1, true))
-		assert.truthy(xml:find("ConsumableWheel_OnBinding(keystate)", 1, true))
+		assert.truthy(xml:find("QuickFoodBar_OnBinding(keystate)", 1, true))
 	end)
 
 	it("opens on key down and closes on key up through the global handler", function()
@@ -146,9 +146,9 @@ describe("food list", function()
 		local addon = Addon.Load(Addon.LoadFiles())
 		local list = addon.App.view
 
-		ConsumableWheel_OnBinding("down")
+		QuickFoodBar_OnBinding("down")
 		local shown, first = list:IsShown(), list.rows[1].Name:GetText()
-		ConsumableWheel_OnBinding("up")
+		QuickFoodBar_OnBinding("up")
 		local closed = not list:IsShown()
 		FakeUI.Uninstall()
 

@@ -33,50 +33,50 @@ describe("Main wiring", function()
 	local function List() return ns.App.view end
 
 	it("opens the list on key down and closes it on key up", function()
-		ConsumableWheel_OnBinding("down")
+		QuickFoodBar_OnBinding("down")
 		assert.is_true(List():IsShown())
 		assert.equals("Bread", List().rows[1].Name:GetText())
-		ConsumableWheel_OnBinding("up")
+		QuickFoodBar_OnBinding("up")
 		assert.is_false(List():IsShown())
 	end)
 
 	it("with Key behaviour Press once, opens on one press and closes on the next", function()
 		ns.Options.Init({ keyMode = "press" })
-		ConsumableWheel_OnBinding("down")
-		ConsumableWheel_OnBinding("up")
+		QuickFoodBar_OnBinding("down")
+		QuickFoodBar_OnBinding("up")
 		assert.is_true(List():IsShown())
-		ConsumableWheel_OnBinding("down")
+		QuickFoodBar_OnBinding("down")
 		assert.is_false(List():IsShown())
 	end)
 
-	it("shows the bag food's tooltip text in a copyable box with /cw export", function()
+	it("shows the bag food's tooltip text in a copyable box with /qfb export", function()
 		C_TooltipInfo.GetItemByID = function(id)
 			if id == 1 then return { lines = { { leftText = "Bread" }, { leftText = "Use: Restores 73 health over 18 sec.\194\160 Must remain seated." } } } end
 			return { lines = {} }
 		end
 		C_Item.RequestLoadItemDataByID = function() end
-		SlashCmdList.CONSUMABLEWHEEL("export 42")
-		local text = ConsumableWheelExport.Edit:GetText()
+		SlashCmdList.QUICKFOODBAR("export 42")
+		local text = QuickFoodBarExport.Edit:GetText()
 		assert.truthy(text:find("interface 16001", 1, true))
 		assert.truthy(text:find("== 42 ==\n(loading", 1, true))
 		assert.truthy(text:find("== 1 ==\nBread\nUse: Restores 73 health", 1, true))
 		assert.truthy(text:find("bytes: Use: Restores 73 health over 18 sec.\\194\\160 Must", 1, true))
-		assert.is_true(ConsumableWheelExport.Edit.highlighted)
+		assert.is_true(QuickFoodBarExport.Edit.highlighted)
 	end)
 
-	it("opens on /cw toggle (the action bar macro), and closes on the next", function()
+	it("opens on /qfb toggle (the action bar macro), and closes on the next", function()
 		ns.ActionBar.Anchor = function() return nil end
-		SlashCmdList.CONSUMABLEWHEEL("toggle")
+		SlashCmdList.QUICKFOODBAR("toggle")
 		assert.is_true(List():IsShown())
 		assert.is_true(List().press)
-		SlashCmdList.CONSUMABLEWHEEL("toggle")
+		SlashCmdList.QUICKFOODBAR("toggle")
 		assert.is_false(List():IsShown())
 	end)
 
-	it("shows the quick overview with /cw help", function()
-		SlashCmdList.CONSUMABLEWHEEL("help")
-		assert.is_true(ConsumableWheelHelp:IsOwnShown())
-		assert.truthy(ConsumableWheelHelp.Text:GetText():find("1-9", 1, true))
+	it("shows the quick overview with /qfb help", function()
+		SlashCmdList.QUICKFOODBAR("help")
+		assert.is_true(QuickFoodBarHelp:IsOwnShown())
+		assert.truthy(QuickFoodBarHelp.Text:GetText():find("1-9", 1, true))
 	end)
 
 	describe("first-use window", function()
@@ -84,7 +84,7 @@ describe("Main wiring", function()
 
 		before_each(function()
 			key, macro = nil, 0
-			ConsumableWheelWelcome = nil -- a window from an earlier test
+			QuickFoodBarWelcome = nil -- a window from an earlier test
 			GetBindingKey = function() return key end
 			GetMacroIndexByName = function() return macro end
 			FakeUI.Fire("PLAYER_LOGIN")
@@ -92,7 +92,7 @@ describe("Main wiring", function()
 
 		after_each(function() GetBindingKey, GetMacroIndexByName, SettingsPanel = nil, nil, nil end)
 
-		local function Shown() return ConsumableWheelWelcome ~= nil and ConsumableWheelWelcome:IsOwnShown() end
+		local function Shown() return QuickFoodBarWelcome ~= nil and QuickFoodBarWelcome:IsOwnShown() end
 
 		it("shows at login while there is no key and no macro", function()
 			FakeUI.Fire("PLAYER_ENTERING_WORLD")
@@ -107,36 +107,36 @@ describe("Main wiring", function()
 
 		it("stays open once a key and the button are set, showing both, until Okay", function()
 			FakeUI.Fire("PLAYER_ENTERING_WORLD")
-			local before = ConsumableWheelWelcome.SetKey.Status:GetText()
+			local before = QuickFoodBarWelcome.SetKey.Status:GetText()
 			key = "F"
 			FakeUI.Fire("UPDATE_BINDINGS")
 			assert.is_true(Shown())
-			assert.truthy(ConsumableWheelWelcome.SetKey.Status:GetText():find("F", 1, true))
-			assert.is_false(before == ConsumableWheelWelcome.SetKey.Status:GetText())
-			local noButton = ConsumableWheelWelcome.ActionBar.Status:GetText()
+			assert.truthy(QuickFoodBarWelcome.SetKey.Status:GetText():find("F", 1, true))
+			assert.is_false(before == QuickFoodBarWelcome.SetKey.Status:GetText())
+			local noButton = QuickFoodBarWelcome.ActionBar.Status:GetText()
 			macro = 1
 			FakeUI.Fire("UPDATE_MACROS")
 			assert.is_true(Shown())
-			assert.is_false(noButton == ConsumableWheelWelcome.ActionBar.Status:GetText())
-			FakeUI.Run(ConsumableWheelWelcome.Okay, "OnClick")
+			assert.is_false(noButton == QuickFoodBarWelcome.ActionBar.Status:GetText())
+			FakeUI.Run(QuickFoodBarWelcome.Okay, "OnClick")
 			assert.is_false(Shown())
 			assert.is_false(QuickFoodBarDB.welcomeDismissed)
 		end)
 
 		it("picks each style and previews the list in it, until the window closes", function()
 			FakeUI.Fire("PLAYER_ENTERING_WORLD")
-			local preview = ConsumableWheelWelcomePreviewList
+			local preview = QuickFoodBarWelcomePreviewList
 			assert.is_true(preview:IsOwnShown())
-			for _, b in ipairs(ConsumableWheelWelcome.Styles) do
+			for _, b in ipairs(QuickFoodBarWelcome.Styles) do
 				FakeUI.Run(b, "OnClick")
 				assert.equals(b.value, QuickFoodBarDB.style)
 				assert.is_true(b.highlightLocked)
 				assert.is_true(preview:IsOwnShown())
-				for _, other in ipairs(ConsumableWheelWelcome.Styles) do
+				for _, other in ipairs(QuickFoodBarWelcome.Styles) do
 					if other ~= b then assert.is_false(other.highlightLocked) end
 				end
 			end
-			FakeUI.Run(ConsumableWheelWelcome.Okay, "OnClick")
+			FakeUI.Run(QuickFoodBarWelcome.Okay, "OnClick")
 			assert.is_false(preview:IsOwnShown())
 		end)
 
@@ -152,7 +152,7 @@ describe("Main wiring", function()
 				page:Show()
 			end
 			FakeUI.Fire("PLAYER_ENTERING_WORLD")
-			FakeUI.Run(ConsumableWheelWelcome.SetKey, "OnClick")
+			FakeUI.Run(QuickFoodBarWelcome.SetKey, "OnClick")
 			assert.is_true(Shown())
 			CloseSpecialWindows() -- Escape on the page
 			page:Hide()
@@ -164,13 +164,13 @@ describe("Main wiring", function()
 		it("hides the preview when combat starts", function()
 			FakeUI.Fire("PLAYER_ENTERING_WORLD")
 			FakeUI.Fire("PLAYER_REGEN_DISABLED")
-			assert.is_false(ConsumableWheelWelcomePreviewList:IsOwnShown())
+			assert.is_false(QuickFoodBarWelcomePreviewList:IsOwnShown())
 		end)
 
 		it("stays away for good when closed with Don't show this again ticked", function()
 			FakeUI.Fire("PLAYER_ENTERING_WORLD")
-			ConsumableWheelWelcome.DontShow:SetChecked(true)
-			ConsumableWheelWelcome:Hide()
+			QuickFoodBarWelcome.DontShow:SetChecked(true)
+			QuickFoodBarWelcome:Hide()
 			assert.is_true(QuickFoodBarDB.welcomeDismissed)
 		end)
 
@@ -189,27 +189,27 @@ describe("Main wiring", function()
 	it("says once per combat in chat why the list does not open", function()
 		InCombatLockdown = function() return true end
 		ns.ActionBar.Anchor = function() return nil end
-		ConsumableWheel_OnBinding("down")
-		ConsumableWheel_OnBinding("up")
-		ConsumableWheel_OnBinding("down")
-		SlashCmdList.CONSUMABLEWHEEL("toggle")
+		QuickFoodBar_OnBinding("down")
+		QuickFoodBar_OnBinding("up")
+		QuickFoodBar_OnBinding("down")
+		SlashCmdList.QUICKFOODBAR("toggle")
 		assert.is_false(List():IsShown())
 		assert.equals(1, #FakeUI.printed)
 		assert.truthy(FakeUI.printed[1]:find("combat", 1, true))
 		FakeUI.Fire("PLAYER_REGEN_ENABLED") -- the next combat says it again, once
-		ConsumableWheel_OnBinding("down")
-		ConsumableWheel_OnBinding("down")
+		QuickFoodBar_OnBinding("down")
+		QuickFoodBar_OnBinding("down")
 		assert.equals(2, #FakeUI.printed)
 	end)
 
 	it("closes the list at once when combat starts", function()
-		ConsumableWheel_OnBinding("down")
+		QuickFoodBar_OnBinding("down")
 		FakeUI.Fire("PLAYER_REGEN_DISABLED")
 		assert.is_false(List().frame:IsOwnShown())
 	end)
 
 	it("refreshes an open list when the bags change", function()
-		ConsumableWheel_OnBinding("down")
+		QuickFoodBar_OnBinding("down")
 		FakeWoW.Install({ items = { [2] = FakeWoW.WATER }, bags = { [0] = { size = 16, [1] = { itemID = 2, count = 1 } } } })
 		FakeUI.Fire("BAG_UPDATE_DELAYED")
 		assert.equals("Water", List().rows[1].Name:GetText())
@@ -217,15 +217,15 @@ describe("Main wiring", function()
 
 	it("reports an error in chat once, and passes it to the error handler", function()
 		ns.App.OnBinding = function() error("boom", 0) end
-		ConsumableWheel_OnBinding("down")
-		ConsumableWheel_OnBinding("down")
+		QuickFoodBar_OnBinding("down")
+		QuickFoodBar_OnBinding("down")
 		assert.equals(1, #FakeUI.printed)
 		assert.truthy(FakeUI.printed[1]:find("boom", 1, true))
 		assert.same({ "boom" }, FakeUI.errors)
 	end)
 
 	it("closes the list after a row is clicked", function()
-		ConsumableWheel_OnBinding("down")
+		QuickFoodBar_OnBinding("down")
 		FakeUI.Run(List().rows[1], "PostClick")
 		assert.is_false(List():IsShown())
 	end)
@@ -233,7 +233,7 @@ describe("Main wiring", function()
 	it("closes the list and opens the settings from the gear", function()
 		local opened = 0
 		ns.SettingsPanel.Open = function() opened = opened + 1 end
-		ConsumableWheel_OnBinding("down")
+		QuickFoodBar_OnBinding("down")
 		FakeUI.Run(List().gear, "OnClick")
 		assert.equals(1, opened)
 		assert.is_false(List():IsShown())

@@ -45,9 +45,9 @@ local View = {}
 
 -- onClose: called when a click or key should close the list (after a use, or a close click).
 -- onSettings: called on a gear click. name: prefix of the global frame names (default
--- "ConsumableWheel"); a second view, like the Edit Mode preview, needs its own.
+-- "QuickFoodBar"); a second view, like the Edit Mode preview, needs its own.
 function ListView.New(onClose, onSettings, name)
-	name = name or "ConsumableWheel"
+	name = name or "QuickFoodBar"
 	local frame = CreateFrame("Frame", name .. "List", UIParent)
 	frame:SetFrameStrata("DIALOG")
 	frame:EnableMouse(false)

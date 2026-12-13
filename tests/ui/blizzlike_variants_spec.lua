@@ -1,7 +1,7 @@
 local Addon = require("tests.helpers.addon")
 local FakeUI = require("tests.helpers.fakeui")
 
--- Blizzlike variants being tried out: every variant the option allows draws a working Blizzlike skin
+-- Blizzlike variants: every variant the option allows draws a working Blizzlike skin
 -- with the same sizes, and only the Blizzlike style uses it.
 local ENTRY = { itemID = 7, name = "Roasted Quail", icon = 1, count = 20, quality = 1, detail = "2584 HP (86/s)",
 	resource = "health", kind = "food" }

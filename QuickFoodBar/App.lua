@@ -99,7 +99,7 @@ function App.Open(opts)
 	App.view:Show(opts)
 end
 
--- The action bar button (macro "/cw toggle"): open next to the button, or close. It always stays
+-- The action bar button (macro "/qfb toggle"): open next to the button, or close. It always stays
 -- open until closed, as with Key behaviour Press once: a slot cannot tell press from release.
 function App.Toggle()
 	if App.view:IsShown() then

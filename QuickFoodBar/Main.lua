@@ -1,8 +1,8 @@
 -- WoW entry points: keybind, events and slash command. Loaded last.
 local _, ns = ...
 
-BINDING_HEADER_CONSUMABLEWHEEL = ns.TITLE
-BINDING_NAME_CONSUMABLEWHEEL_OPEN = "Show consumables"
+BINDING_HEADER_QUICKFOODBAR = ns.TITLE
+BINDING_NAME_QUICKFOODBAR_OPEN = "Show consumables"
 
 -- Every entry point runs through Guard: an error shows one line in chat (and goes to the error
 -- handler, so BugSack gets it) instead of silently doing nothing.
@@ -31,7 +31,7 @@ end)), Blocked)
 local onBinding = Guarded(function(keystate) ns.App.OnBinding(keystate) end)
 
 -- Called from Bindings.xml.
-function ConsumableWheel_OnBinding(keystate)
+function QuickFoodBar_OnBinding(keystate)
 	onBinding(keystate)
 end
 
@@ -83,8 +83,8 @@ for event in pairs(handlers) do events:RegisterEvent(event) end
 for event, handler in pairs(handlers) do handlers[event] = Guarded(handler) end
 events:SetScript("OnEvent", function(_, event) handlers[event]() end)
 
--- /cw dump: print class and subclass of every consumable in the bags.
--- /cw export [itemID ...]: tooltip text of the food and drink in the bags, the spot-check items and
+-- /qfb dump: print class and subclass of every consumable in the bags.
+-- /qfb export [itemID ...]: tooltip text of the food and drink in the bags, the spot-check items and
 -- any IDs given, in a copyable box. For checking the effect parser against the real client.
 local EXPORT_CHECK = { 4540, 159, 8766, 287964, 8952, 2680, 12217, 13724, 19696, 11951, 1401, 238638, 13810, 18269, 20062, 238641 }
 
@@ -107,7 +107,7 @@ local function Export(msg)
 		local lines = ns.Items.TooltipLines(id)
 		if not lines then
 			loading = loading + 1
-			out[#out + 1] = "(loading: run /cw export again)"
+			out[#out + 1] = "(loading: run /qfb export again)"
 		else
 			for _, line in ipairs(lines) do
 				out[#out + 1] = line
@@ -117,15 +117,14 @@ local function Export(msg)
 			end
 		end
 	end
-	if loading > 0 then print(ns.TITLE .. ": " .. loading .. " items still loading; run /cw export again in a moment.") end
+	if loading > 0 then print(ns.TITLE .. ": " .. loading .. " items still loading; run /qfb export again in a moment.") end
 	ns.ExportBox.Show(table.concat(out, "\n"))
 end
 
-SLASH_CONSUMABLEWHEEL1 = "/cw"
-SLASH_CONSUMABLEWHEEL2 = "/qfb"
+SLASH_QUICKFOODBAR1 = "/qfb"
 local toggle = Guarded(function() ns.App.Toggle() end)
 
-SlashCmdList.CONSUMABLEWHEEL = function(msg)
+SlashCmdList.QUICKFOODBAR = function(msg)
 	if msg == "help" then
 		ns.HelpBox.Show(ns.SettingsPanel.HOW_TO)
 	elseif msg == "toggle" then
@@ -139,6 +138,6 @@ SlashCmdList.CONSUMABLEWHEEL = function(msg)
 			end
 		end
 	else
-		print(ns.TITLE .. ": set the key in Options > AddOns > " .. ns.TITLE .. " or Options > Keybindings. /cw help shows a quick overview. /cw dump lists consumables. /cw export [itemIDs] shows tooltip texts to copy.")
+		print(ns.TITLE .. ": set the key in Options > AddOns > " .. ns.TITLE .. " or Options > Keybindings. /qfb help shows a quick overview. /qfb dump lists consumables. /qfb export [itemIDs] shows tooltip texts to copy.")
 	end
 end

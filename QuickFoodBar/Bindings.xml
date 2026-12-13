@@ -1,5 +1,5 @@
 <Bindings>
-	<Binding name="CONSUMABLEWHEEL_OPEN" category="BINDING_HEADER_CONSUMABLEWHEEL" runOnUp="true">
-		ConsumableWheel_OnBinding(keystate)
+	<Binding name="QUICKFOODBAR_OPEN" category="BINDING_HEADER_QUICKFOODBAR" runOnUp="true">
+		QuickFoodBar_OnBinding(keystate)
 	</Binding>
 </Bindings>

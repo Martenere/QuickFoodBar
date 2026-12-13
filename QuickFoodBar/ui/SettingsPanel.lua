@@ -1,4 +1,4 @@
--- Options > AddOns > ConsumableWheel.
+-- Options > AddOns > QuickFoodBar.
 --
 -- The keybind row is a button that opens Blizzard's Keybindings page. Never use
 -- CreateKeybindingEntryInitializer here: from addon code it taints the settings list, and then
@@ -8,7 +8,7 @@ local _, ns = ...
 local SettingsPanel = {}
 ns.SettingsPanel = SettingsPanel
 
-SettingsPanel.BINDING = "CONSUMABLEWHEEL_OPEN"
+SettingsPanel.BINDING = "QUICKFOODBAR_OPEN"
 
 SettingsPanel.SLIDE_STEP_MIN, SettingsPanel.SLIDE_STEP_MAX, SettingsPanel.SLIDE_STEP_STEP = 10, 80, 2
 
@@ -25,12 +25,12 @@ SettingsPanel.ACCENTS = {
 	{ value = "custom", label = "Custom", tooltip = "The colour from Pick colour." },
 }
 
--- Being tried out: the Blizzlike variants (see skins/Blizzlike.lua).
+-- The Blizzlike looks (see skins/Blizzlike.lua).
 SettingsPanel.BLIZZLIKE_VARIANTS = {
-	{ value = "current", label = "A: Current", tooltip = "Today's look: dimmed tooltip border, quest log highlight." },
-	{ value = "dialog", label = "B: Dialog", tooltip = "Game Menu border with the title on the gold banner." },
-	{ value = "tooltip", label = "C: Tooltip", tooltip = "Item tooltip: bright border on dark blue, no dividers." },
-	{ value = "actionbar", label = "D: Action bar", tooltip = "The main action bar: plain dark bar with a bronze edge, gold square hover on the icon." },
+	{ value = "current", label = "Standard", tooltip = "Dimmed tooltip border, quest log highlight." },
+	{ value = "dialog", label = "Dialog", tooltip = "Game Menu border with the title on the gold banner." },
+	{ value = "tooltip", label = "Tooltip", tooltip = "Item tooltip: bright border on dark blue, no dividers." },
+	{ value = "actionbar", label = "Action bar", tooltip = "The main action bar: plain dark bar with a bronze edge, gold square hover on the icon." },
 }
 
 SettingsPanel.KEY_MODES = {
@@ -130,12 +130,12 @@ function SettingsPanel.Register(db)
 		"How the list works, in a few lines.")
 	Button(main, _G["BINDING_NAME_" .. SettingsPanel.BINDING], "Set keybind", OpenKeybindings,
 		"Opens Keybindings. Hold the key to show the list; release it to close.")
-	Dropdown(main, "ConsumableWheel_KeyMode", "keyMode", "Key behaviour", SettingsPanel.KEY_MODES,
+	Dropdown(main, "QuickFoodBar_KeyMode", "keyMode", "Key behaviour", SettingsPanel.KEY_MODES,
 		"Hold: the list shows while you hold the key.\n\nPress once: a press opens the list and it stays open; a click outside the list (it still reaches the world), a right-click on a row, Escape or the key again closes it. Left-click on a row uses it in both.")
 	Button(main, "Action bar button", "Put on action bar", PickUpActionButton,
-		"Puts a ConsumableWheel macro on your cursor: drop it on an action bar slot. Pressing the slot opens the list next to it; pressing it again closes it. Uses one account macro slot.")
+		"Puts a QuickFoodBar macro on your cursor: drop it on an action bar slot. Pressing the slot opens the list next to it; pressing it again closes it. Uses one account macro slot.")
 	Header(main, "Look")
-	Dropdown(main, "ConsumableWheel_Style", "style", "Style", SettingsPanel.STYLES,
+	Dropdown(main, "QuickFoodBar_Style", "style", "Style", SettingsPanel.STYLES,
 		"Blizzlike: one Blizzard panel, like the game's own windows.\n\nNeutral: separate dark brown rows with gold.\n\nHypermodern: floating slim rows with effect chips and a cyan accent.\n\nShows the next time the list opens.")
 
 	Settings.RegisterAddOnCategory(mainCategory)
@@ -144,13 +144,13 @@ function SettingsPanel.Register(db)
 	-- Advanced: how the list opens and picks, and text details. Every default works without a visit.
 	local advanced = Child("Advanced")
 	Header(advanced, "Open the list")
-	Dropdown(advanced, "ConsumableWheel_OpenAt", "openAt", "Where to open menu?", SettingsPanel.OPEN_AT,
-		"Mouse: the strongest item opens under the cursor.\n\nFixed position: the list opens at one place, the middle of the screen until you move it. To move it, open Edit Mode (Game Menu > Edit Mode) and drag the ConsumableWheel box.")
+	Dropdown(advanced, "QuickFoodBar_OpenAt", "openAt", "Where to open menu?", SettingsPanel.OPEN_AT,
+		"Mouse: the strongest item opens under the cursor.\n\nFixed position: the list opens at one place, the middle of the screen until you move it. To move it, open Edit Mode (Game Menu > Edit Mode) and drag the QuickFoodBar box.")
 	Header(advanced, "Pick an item")
-	local modeRow = Dropdown(advanced, "ConsumableWheel_SelectMode", "selectMode", "Selection", SettingsPanel.SELECT_MODES,
+	local modeRow = Dropdown(advanced, "QuickFoodBar_SelectMode", "selectMode", "Selection", SettingsPanel.SELECT_MODES,
 		"Free cursor: point at a row and click it.\n\nSlide select: move the mouse up or down to highlight an item. Click anywhere on screen to use the highlighted item. Release the key to cancel.")
 	if Settings.CreateSlider then
-		local step = Register(advanced.category, "ConsumableWheel_SlideStep", "slideStep", Settings.VarType.Number,
+		local step = Register(advanced.category, "QuickFoodBar_SlideStep", "slideStep", Settings.VarType.Number,
 			"Slide distance")
 		local options = Settings.CreateSliderOptions(SettingsPanel.SLIDE_STEP_MIN, SettingsPanel.SLIDE_STEP_MAX,
 			SettingsPanel.SLIDE_STEP_STEP)
@@ -163,13 +163,21 @@ function SettingsPanel.Register(db)
 		end
 	end
 	Header(advanced, "Text")
-	Checkbox(advanced, "ConsumableWheel_FullEffectText", "fullEffectText", "Show full effect text",
+	Checkbox(advanced, "QuickFoodBar_FullEffectText", "fullEffectText", "Show full effect text",
 		"Off: a short summary under each item name, like \"875 HP (32/s) · +12 Sta/Spi\". On: the whole effect text.")
-	Checkbox(advanced, "ConsumableWheel_DimWhenFull", "dimWhenFull", "Grey out wasted food and drink",
+	Checkbox(advanced, "QuickFoodBar_DimWhenFull", "dimWhenFull", "Grey out wasted food and drink",
 		"Grey out food and drink that would be wasted at full health or mana.")
 
+	Header(advanced, "Blizzlike")
+	local variantRow = Dropdown(advanced, "QuickFoodBar_BlizzlikeVariant", "blizzlikeVariant", "Blizzlike look",
+		SettingsPanel.BLIZZLIKE_VARIANTS, "Which Blizzard window the Blizzlike style looks like. Only for the Blizzlike style.\n\nShows the next time the list opens.")
+	-- Greyed out unless Style is Blizzlike.
+	if variantRow and variantRow.AddModifyPredicate then
+		variantRow:AddModifyPredicate(function() return db.style == "blizzlike" end)
+	end
+
 	Header(advanced, "Hypermodern")
-	local accentRow = Dropdown(advanced, "ConsumableWheel_AccentColor", "accentColor", "Accent colour", SettingsPanel.ACCENTS,
+	local accentRow = Dropdown(advanced, "QuickFoodBar_AccentColor", "accentColor", "Accent colour", SettingsPanel.ACCENTS,
 		"The Hypermodern highlight colour: the hovered row, the active tab and the hotkey. Only for the Hypermodern style.\n\nShows the next time the list opens.")
 	-- The accent choice, also on the open page.
 	local function SetAccent(choice)
@@ -199,7 +207,7 @@ function SettingsPanel.Register(db)
 
 	-- Debug: for checking the addon, out of the way of normal use.
 	local debug = Child("Debug")
-	Checkbox(debug, "ConsumableWheel_DebugEffectTexts", "debugEffectTexts", "Debug: sample effect texts",
+	Checkbox(debug, "QuickFoodBar_DebugEffectTexts", "debugEffectTexts", "Debug: sample effect texts",
 		"On: the list shows sample items with known effect texts (one plain, then the hard wordings and two half-loaded ones) instead of your bags, to check how the effect text is read. Clicking a row still uses that item if it is in your bags. Turn off for normal use.")
 	debug.layout:AddInitializer(CreateSettingsButtonInitializer("First-use window", "Reset first time window",
 		function()
@@ -216,11 +224,6 @@ function SettingsPanel.Register(db)
 			-- Reload, so the addon starts as on a fresh install (the first-use window shows again).
 			if ReloadUI then ReloadUI() end
 		end, "Back to a fresh install: removes your key and action bar macro for this addon, puts every setting back to its default (also the Edit Mode position) and undoes \"Don't show this again\". Then reloads the UI.", false))
-
-	-- Try out: looks being compared in game, before one is fixed in code.
-	local tryOut = Child("Try out")
-	Dropdown(tryOut, "ConsumableWheel_BlizzlikeVariant", "blizzlikeVariant", "Blizzlike variant",
-		SettingsPanel.BLIZZLIKE_VARIANTS, "Which Blizzlike look to draw when Style is Blizzlike. Shows the next time the list opens.")
 end
 
 -- The game's colour picker, starting at `color` ({ r, g, b }). onPick(color) runs as the colour

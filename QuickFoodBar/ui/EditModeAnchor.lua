@@ -35,9 +35,9 @@ function EditModeAnchor.Samples()
 end
 
 function EditModeAnchor.Create()
-	local preview = ns.ListView.New(function() end, function() end, "ConsumableWheelPreview")
+	local preview = ns.ListView.New(function() end, function() end, "QuickFoodBarPreview")
 
-	local box = CreateFrame("Frame", "ConsumableWheelEditModeBox", UIParent)
+	local box = CreateFrame("Frame", "QuickFoodBarEditModeBox", UIParent)
 	box:SetFrameStrata("FULLSCREEN") -- above the preview, so it takes the drag
 	box:SetClampedToScreen(true)
 	box:SetMovable(true)

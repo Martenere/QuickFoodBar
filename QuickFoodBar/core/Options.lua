@@ -15,7 +15,7 @@ Options.DEFAULTS = {
 	slideStep = 32, -- slide mode: mouse travel (UI units) to move the lit row by one
 	accentColor = "cyan", -- Hypermodern accent: a name in Options.ACCENTS, or "custom" (accentCustom)
 	accentCustom = "4DCCFF", -- custom accent as a colour code (RRGGBB)
-	blizzlikeVariant = "current", -- being tried out: "current", "dialog", "tooltip" or "actionbar"
+	blizzlikeVariant = "current", -- Blizzlike look: "current", "dialog", "tooltip" or "actionbar"
 	welcomeDismissed = false, -- true: never show the first-use window, even with no way to open the list
 	debugEffectTexts = false, -- true: the list shows EffectSamples instead of the bags (checks the parser)
 }

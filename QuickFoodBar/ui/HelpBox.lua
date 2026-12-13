@@ -1,5 +1,5 @@
 -- A small window with the quick overview of how the list works. Opened from the settings ("Quick
--- overview" button) or with /cw help; sits beside the settings window when it is open. Escape closes
+-- overview" button) or with /qfb help; sits beside the settings window when it is open. Escape closes
 -- it.
 local _, ns = ...
 
@@ -9,7 +9,7 @@ ns.HelpBox = HelpBox
 local WIDTH = 320
 
 local function Create()
-	local f = CreateFrame("Frame", "ConsumableWheelHelp", UIParent, "BasicFrameTemplateWithInset")
+	local f = CreateFrame("Frame", "QuickFoodBarHelp", UIParent, "BasicFrameTemplateWithInset")
 	f:SetWidth(WIDTH)
 	f:SetFrameStrata("DIALOG")
 	f:SetMovable(true)

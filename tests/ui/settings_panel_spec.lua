@@ -46,7 +46,7 @@ local function InstallSettings()
 		return { kind = "header", name = name, tooltip = tooltip }
 	end
 	CreateKeybindingEntryInitializer = function() error("taints Blizzard's settings") end
-	BINDING_NAME_CONSUMABLEWHEEL_OPEN = "Show consumables"
+	BINDING_NAME_QUICKFOODBAR_OPEN = "Show consumables"
 	MinimalSliderWithSteppersMixin = { Label = { Right = "Right" } }
 	return panel
 end
@@ -95,7 +95,7 @@ end
 local function Uninstall()
 	Settings, CreateSettingsButtonInitializer, CreateKeybindingEntryInitializer = nil, nil, nil
 	CreateSettingsListSectionHeaderInitializer = nil
-	BINDING_NAME_CONSUMABLEWHEEL_OPEN, MinimalSliderWithSteppersMixin = nil, nil
+	BINDING_NAME_QUICKFOODBAR_OPEN, MinimalSliderWithSteppersMixin = nil, nil
 end
 
 describe("SettingsPanel.Register", function()
@@ -291,6 +291,21 @@ describe("SettingsPanel.Register", function()
 		Uninstall()
 	end)
 
+	it("enables the Blizzlike look only while Style is Blizzlike, with every variant to choose", function()
+		local panel = InstallSettings()
+		local saved = ns.Options.Init({})
+		SettingsPanel.Register(saved)
+		local row = RowFor(panel, "blizzlikeVariant")
+		for _, style in ipairs(SettingsPanel.STYLES) do
+			saved.style = style.value
+			assert.equals(style.value == "blizzlike", row.enabled())
+		end
+		local listed = {}
+		for _, v in ipairs(SettingsPanel.BLIZZLIKE_VARIANTS) do listed[v.value] = true end
+		assert.same(ns.Options.CHOICES.blizzlikeVariant, listed)
+		Uninstall()
+	end)
+
 	it("enables Slide distance only while Selection is Slide select", function()
 		local panel = InstallSettings()
 		local saved = { fullEffectText = false, selectMode = "free", slideStep = 32 }
@@ -328,7 +343,7 @@ describe("SettingsPanel.Register", function()
 		assert.same({ "# Open the list", "Show", "Set keybind", "keyMode", "Put on action bar", "# Look", "style" }, Order(panel.rows))
 		assert.is_true(pages.Advanced.parent == panel)
 		assert.same({ "# Open the list", "openAt", "# Pick an item", "selectMode", "slideStep",
-			"# Text", "fullEffectText", "dimWhenFull", "# Hypermodern", "accentColor", "Pick colour" },
+			"# Text", "fullEffectText", "dimWhenFull", "# Blizzlike", "blizzlikeVariant", "# Hypermodern", "accentColor", "Pick colour" },
 			Order(pages.Advanced.rows))
 		assert.is_true(pages.Debug.parent == panel)
 		assert.same({ "debugEffectTexts", "Reset first time window" }, Order(pages.Debug.rows))
