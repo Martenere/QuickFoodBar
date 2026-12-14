@@ -1,8 +1,12 @@
 -- Food effect text ("Use:" line without the prefix) -> neutral effect table. Pure Lua: no WoW API;
--- knows nothing about display. See PLAN.md section 1 for the fields.
+-- knows nothing about display.
 --
 -- Steps: expand client codes -> split into sentences -> match each sentence with EffectRules (first
 -- match wins; no match -> `other`) -> flag texts that look partly loaded. Results are cached by text.
+--
+-- The effect table has text, restores, buffs, xp, procs, seated, cooldown, usableIn, feast, drunk,
+-- alcohol, other and partial. tests/pinned/effect_client_texts_spec.lua shows the full structure for
+-- the client's real texts.
 local _, ns = ...
 
 local Lex, Rules = ns.EffectLex, ns.EffectRules

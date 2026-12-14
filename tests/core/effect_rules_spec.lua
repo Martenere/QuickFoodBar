@@ -1,5 +1,5 @@
--- Rules, through EffectParser.Parse, with Wowhead Forever and Classic Era texts
--- (food-effects-research.md). The client's own texts are pinned in tests/pinned/.
+-- Rules, through EffectParser.Parse, with Wowhead Forever and Classic Era texts.
+-- The client's own texts are pinned in tests/pinned/.
 local Addon = require("tests.helpers.addon")
 
 describe("EffectRules", function()
