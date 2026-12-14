@@ -3,6 +3,8 @@
 A small addon for the WoW Forever client. Hold a key, and the food and drink in your bags show up
 in a list at the mouse. Click one, or press 1-9, to eat or drink it.
 
+![QuickFoodBar: hold a key, pick food or drink at the mouse](screens/demo.gif)
+
 ![QuickFoodBar in the Blizzlike, Neutral and Modern styles](screens/summary.png)
 
 ## Why
