@@ -42,18 +42,18 @@ short overview. The settings are in Options > AddOns > QuickFoodBar.
 
 ## Development
 
-The addon is in `QuickFoodBar/`. The repo root holds the tooling.
+The addon is in `QuickFoodBar/`. The repo root holds the tooling. The tests need Lua 5.1.
 
 ```sh
-scripts/test.sh                          # run all specs on host Lua 5.1
-git config core.hooksPath scripts/hooks  # once per clone: run the tests on commit
-scripts/sync.sh --watch                  # copy the addon into the game on every save, then /reload
-scripts/screens.sh                       # screenshot the styles out of game (needs Docker)
+scripts/test.sh                          # run the tests
+git config core.hooksPath scripts/hooks  # optional: run the tests on every commit
+WOW_ADDONS=/path/to/_forever_/Interface/AddOns scripts/sync.sh   # copy the addon into the game
+scripts/package.sh                       # build the release zip into .release/
 ```
 
-`scripts/sync.sh` copies the folder instead of using a symlink, because WoW under Proton skips
-symlinked addon folders. Set `WOW_ADDONS=...` to change the target. `scripts/screens.sh` uses
-[wow-ui-sim](https://github.com/Osso/wow-ui-sim).
+Add `--watch` to `sync.sh` to copy on every save (needs `inotify-tools`), then `/reload` in game.
+The screenshots are made with `scripts/screens.sh`, which runs
+[wow-ui-sim](https://github.com/Osso/wow-ui-sim) in Docker.
 
 ## Thanks
 
