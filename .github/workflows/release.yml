@@ -27,6 +27,9 @@ jobs:
       - name: Test
         run: scripts/test.sh
 
+      - name: Check the release notes # stops the release unless CHANGELOG.md was written for it
+        run: scripts/check_release_notes.sh "$GITHUB_REF_NAME"
+
       - name: Package and upload
         uses: BigWigsMods/packager@v2
         with:
