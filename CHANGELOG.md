@@ -1,4 +1,4 @@
-# QuickFoodBar 0.2.0
+# QuickFoodBar 0.2.1
 
-- Works with German game clients. Effects are read from German tooltips and shown with German labels.
-- Armor buffs and a few more drinks now show their effect.
+- Uses less of your computer while the list is open, at login and the first time you open it. Vendors, loot and the auction house no longer make the open list redraw.
+- The highlighted item no longer jumps back to the top when the list updates while it is open.
