@@ -15,6 +15,8 @@
 --            "{NUM}" stands for a number in the language's format (no capture: write "({NUM})").
 --   needs:   "restore" or "buff": the sentence only comes next to that part ("Must remain seated",
 --            "Additionally, …"). The parser flags a text without it as partly loaded.
+--   order:   optional: which capture the kind gets first, second, ... ({ 3, 1, 2 }), for languages
+--            that put the parts in another order ("im Verlauf von 18 Sek. 72 Gesundheit").
 -- A kind's apply(effect, ...captures) fills in the effect and returns true; returns false when the
 -- captures make no sense (the next rule is tried; leave the effect untouched then); or returns a
 -- string: the sentence is handled and that rest is matched again.
@@ -305,8 +307,18 @@ function Rules.Build(pack)
 	local built = { list = {}, byKey = {}, generic = {}, lex = lex }
 	for _, sentence in ipairs(pack.sentences) do
 		local kind = assert(Kinds[sentence.kind], "unknown kind: " .. tostring(sentence.kind))
+		local apply = kind(h)
+		local order = sentence.order
+		if order then
+			local inner = apply
+			apply = function(effect, ...)
+				local captures, ordered = { ... }, {}
+				for i, from in ipairs(order) do ordered[i] = captures[from] end
+				return inner(effect, unpack(ordered, 1, #order))
+			end
+		end
 		local rule = { name = sentence.name, kind = sentence.kind, keys = sentence.keys, needs = sentence.needs,
-			pattern = lex.Pattern(sentence.pattern), apply = kind(h) }
+			pattern = lex.Pattern(sentence.pattern), apply = apply }
 		built.list[#built.list + 1] = rule
 		if rule.keys then
 			for _, key in ipairs(rule.keys) do

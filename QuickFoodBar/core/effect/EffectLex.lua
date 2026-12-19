@@ -89,9 +89,16 @@ function Lex.New(words)
 		return (text:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", ""))
 	end
 
+	-- Words ending in "." that do not end a sentence (optional, lower case): deDE "sek." in
+	-- "18 Sek. insgesamt". A doubled stop ("Min..") still ends one.
+	local abbreviations = {}
+	for _, word in ipairs(words.abbreviations or {}) do abbreviations[word] = true end
+	local hasAbbreviations = next(abbreviations) ~= nil
+
 	-- Sentences of the (expanded) text, in order: { raw = "Restores 72 health over 18 sec.",
 	-- clean = "Restores 72 health over 18 sec" }. Splits on line breaks and on ".", "!" or "?" followed
-	-- by a space, so "61.2" and "5%." stay whole. Whitespace inside a sentence becomes one space.
+	-- by a space, so "61.2" and "5%." stay whole, and not after an abbreviation. Whitespace inside a
+	-- sentence becomes one space.
 	function L.Sentences(text)
 		local out = {}
 		local function Add(piece)
@@ -102,16 +109,31 @@ function Lex.New(words)
 			end
 		end
 		for line in (text .. "\n"):gmatch("([^\n]*)\n") do
-			local pos = 1
+			local pos, from = 1, 1
 			while true do
-				local stop, after = line:find("[%.!%?]+%s+", pos)
+				local stop, after = line:find("[%.!%?]+%s+", from)
 				if not stop then break end
-				Add(line:sub(pos, after))
-				pos = after + 1
+				if hasAbbreviations and abbreviations[line:sub(1, after):match("(%S+)%s+$"):lower()] then
+					from = after + 1
+				else
+					Add(line:sub(pos, after))
+					pos, from = after + 1, after + 1
+				end
 			end
 			Add(line:sub(pos))
 		end
 		return out
+	end
+
+	-- Rewrite rules (optional): { pattern, replacement } pairs applied in order to each sentence
+	-- before it is matched, to bring a language's word order to the sentence patterns ("{NUM}" works
+	-- here too). deDE drops "Punkt(e)" and moves "5 Min. lang" to the end.
+	local rewrites = {}
+	for i, rule in ipairs(words.rewrite or {}) do rewrites[i] = { L.Pattern(rule[1]), rule[2] } end
+
+	function L.Rewrite(sentence)
+		for _, rule in ipairs(rewrites) do sentence = sentence:gsub(rule[1], rule[2]) end
+		return sentence
 	end
 
 	-- Split a list on its joiners (enUS ", and ", " and ") and ", ":

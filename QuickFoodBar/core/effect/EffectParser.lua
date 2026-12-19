@@ -88,7 +88,7 @@ local function Build(text)
 	local effect = { text = expanded, restores = {}, buffs = {}, procs = {}, other = {} }
 	local needs = {}
 	for _, sentence in ipairs(lex.Sentences(expanded)) do
-		if not Match(effect, sentence.clean, needs) then
+		if not Match(effect, lex.Rewrite(sentence.clean), needs) then
 			effect.other[#effect.other + 1] = sentence.raw
 		end
 	end
