@@ -2,13 +2,14 @@
 -- test data for the language packs (scripts/harvest.sh writes it to tests/fixtures/).
 --
 -- "/qfb harvest" finds the items in the client's own item data (GetItemInfoInstant asks the server
--- nothing), then loads their tooltips and spells a few at a time (about 20 items a second, so the
+-- nothing), then loads their tooltips and spells a few at a time (about 50 items a second, so the
 -- server is never flooded) and asks for the reload that writes the result to disk. A reload before
--- the end keeps what is done: "/qfb harvest" again goes on from there. "/qfb harvest restart" starts
--- over for this language.
+-- the end keeps what is done: "/qfb harvest" again goes on from there and tries the missing items
+-- again. "/qfb harvest restart" starts over for this language.
 --
 -- QuickFoodBarSelfTest.harvest[locale] = {
 --   client = "1.60.1 build 71542", done = true once every item is in,
+--   started = time() of the last "/qfb harvest" (scripts/harvest.sh --wait takes only a newer one),
 --   items = { [itemID] = { name, use = Items.EffectText, spell = spell description } },
 --   missing = { [itemID] = true } for items whose Use line never loaded (their spell text is kept),
 -- }
@@ -18,8 +19,8 @@ local Harvest = {}
 ns.Harvest = Harvest
 
 Harvest.MAX_ID = 300000 -- the highest item ID looked at
-Harvest.SCAN_STEP = 5000 -- item IDs looked at per frame while finding the items
-Harvest.PER_TICK = 4 -- items asked for per tick
+Harvest.SCAN_STEP = 20000 -- item IDs looked at per frame while finding the items
+Harvest.PER_TICK = 10 -- items asked for per tick
 Harvest.TICK = 0.2 -- seconds between ticks
 Harvest.TRIES = 15 -- ticks an item may take to load before it counts as missing
 
@@ -38,7 +39,9 @@ local function Store(restart)
 		local version, build = GetBuildInfo()
 		saved.harvest[locale] = { client = tostring(version) .. " build " .. tostring(build), items = {}, missing = {} }
 	end
-	return saved.harvest[locale], locale
+	local store = saved.harvest[locale]
+	store.done, store.started = nil, time and time() or nil
+	return store, locale
 end
 
 -- Food and drink item IDs from the client's item data, then done(ids); a slice per frame.
@@ -61,7 +64,10 @@ end
 local function Load(store, ids, done)
 	local queue, active, total, pos = {}, {}, 0, 1
 	for _, id in ipairs(ids) do
-		if not store.items[id] then queue[#queue + 1] = id end
+		if not store.items[id] or store.missing[id] then
+			store.missing[id] = nil
+			queue[#queue + 1] = id
+		end
 	end
 	total = #queue
 	local reported = 0

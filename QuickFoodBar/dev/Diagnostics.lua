@@ -171,15 +171,18 @@ function Diagnostics.RequestItem(id)
 end
 
 -- An item's texts: { name, lines (tooltip), use (Items.EffectText), spellID, spell (description),
--- complete }. nil while the item or its spell is loading (an item with a spell but no Use line);
--- with `anyway`, what there is so far (complete = false).
+-- complete }. nil while the item or its spell is loading: the item data has no name yet, the
+-- tooltip does not start with it (it says "Retrieving item information" meanwhile), or the item has a
+-- spell but no Use line yet. With `anyway`, what there is so far (complete = false).
 function Diagnostics.ItemTexts(id, anyway)
 	local spellID = Diagnostics.RequestItem(id)
 	local lines = ns.Items.TooltipLines(id)
+	local itemName = C_Item.GetItemInfo(id)
+	local cached = lines ~= nil and itemName ~= nil and lines[1] == itemName
 	local prefix = ITEM_SPELL_TRIGGER_ONUSE or "Use:"
 	local hasUse = false
 	for _, line in ipairs(lines or {}) do hasUse = hasUse or line:sub(1, #prefix) == prefix end
-	local complete = lines ~= nil and (hasUse or not spellID)
+	local complete = cached and (hasUse or not spellID)
 	if not complete and not anyway then return nil end
 	return { name = lines and lines[1], lines = lines, use = ns.Items.EffectText(id), spellID = spellID,
 		spell = spellID and C_Spell and C_Spell.GetSpellDescription and C_Spell.GetSpellDescription(spellID) or nil,

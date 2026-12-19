@@ -1,6 +1,6 @@
 -- Write the harvested Use texts (see QuickFoodBar/dev/Harvest.lua) as a test fixture.
 -- Usage: lua5.1 scripts/harvest_export.lua <SavedVariables/QuickFoodBar.lua> list
---          prints the harvested locales: "<locale> <done 1/0>"
+--          prints the harvested locales: "<locale> <done 1/0> <started: time() of the last run>"
 --        lua5.1 scripts/harvest_export.lua <SavedVariables/QuickFoodBar.lua> <locale> <out.lua>
 --          writes tests/fixtures/effect_texts_<locale>.lua-style data and prints a summary
 
@@ -14,7 +14,9 @@ assert(pcall(chunk))
 local harvests = (env.QuickFoodBarSelfTest or {}).harvest or {}
 
 if locale == "list" then
-	for name, harvest in pairs(harvests) do print(name .. " " .. (harvest.done and 1 or 0)) end
+	for name, harvest in pairs(harvests) do
+		print(name .. " " .. (harvest.done and 1 or 0) .. " " .. (tonumber(harvest.started) or 0))
+	end
 	os.exit(0)
 end
 

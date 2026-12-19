@@ -13,13 +13,13 @@ require_wow
 EXPORT="$ROOT/scripts/harvest_export.lua"
 
 saved() { "$ROOT/scripts/selftest.sh" --path 2>/dev/null || true; }
-done_flag() { # 1 when the saved harvest of $1 is finished
+finished_since() { # 1 when the saved harvest of $1 is finished and was started at or after $2
 	local file
 	file="$(saved)"
 	[[ -n "$file" && -f "$file" ]] || { echo 0; return; }
-	lua51 "$EXPORT" "$file" list | awk -v l="$1" '$1 == l { print $2; found = 1 } END { if (!found) print 0 }'
+	lua51 "$EXPORT" "$file" list |
+		awk -v l="$1" -v t="$2" '$1 == l && $2 == 1 && $3 >= t { found = 1 } END { print found ? 1 : 0 }'
 }
-mtime() { local file; file="$(saved)"; [[ -n "$file" && -f "$file" ]] && stat -c %Y "$file" || echo 0; }
 
 export_one() {
 	lua51 "$EXPORT" "$(saved)" "$1" "$ROOT/tests/fixtures/effect_texts_$1.lua"
@@ -28,10 +28,10 @@ export_one() {
 if [[ "${1:-}" == "--wait" ]]; then
 	locale="${2:?--wait needs a locale, like deDE}"
 	timeout="${3:-1800}"
-	before="$(mtime)"
+	since=$(($(date +%s) - 5)) # a harvest started before the wait is old, even when a reload saves it again
 	echo "Waiting up to ${timeout}s for a finished $locale harvest. In game: /qfb harvest, then Reload when it asks."
 	end=$((SECONDS + timeout))
-	until [[ "$(mtime)" != "$before" && "$(done_flag "$locale")" == 1 ]]; do
+	until [[ "$(finished_since "$locale" "$since")" == 1 ]]; do
 		((SECONDS < end)) || { echo "No finished $locale harvest after ${timeout}s."; exit 2; }
 		sleep 3
 	done

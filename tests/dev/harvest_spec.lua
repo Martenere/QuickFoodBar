@@ -76,6 +76,34 @@ describe("harvest", function()
 		assert.is_nil(Harvested().missing[1])
 	end)
 
+	it("waits for an item the client has not loaded yet instead of saving the placeholder", function()
+		items[5] = { name = "Moist Cake", classID = 0, subClassID = 5, effect = "Restores 9 health.", spellID = 98 }
+		local asked, getItem, getSpell = 0, C_TooltipInfo.GetItemByID, C_Item.GetItemSpell
+		C_TooltipInfo.GetItemByID = function(id)
+			if id ~= 5 then return getItem(id) end
+			asked = asked + 1
+			if asked < 3 then return { lines = { { leftText = "Retrieving item information" } } } end
+			return getItem(id)
+		end
+		C_Item.GetItemSpell = function(id)
+			if id == 5 and asked < 3 then return nil end
+			return getSpell(id)
+		end
+		SlashCmdList.QUICKFOODBAR("harvest")
+		assert.equals("Moist Cake", Harvested().items[5].name)
+		assert.truthy(Harvested().items[5].use:find("Restores 9 health.", 1, true))
+		assert.is_nil(Harvested().missing[5])
+	end)
+
+	it("tries the missing items again when it goes on", function()
+		QuickFoodBarSelfTest = { harvest = { enUS = { client = "x", items = { [1] = { name = "Bread" } }, missing = { [1] = true } } } }
+		Start()
+		requested = {}
+		SlashCmdList.QUICKFOODBAR("harvest")
+		assert.is_true(requested[1])
+		assert.is_nil(Harvested().missing[1])
+	end)
+
 	it("goes on after a reload without asking for the items it has", function()
 		QuickFoodBarSelfTest = { harvest = { enUS = { client = "x", items = { [1] = { name = "Bread", use = "kept" } }, missing = {} } } }
 		Start()
@@ -84,6 +112,17 @@ describe("harvest", function()
 		assert.is_nil(requested[1])
 		assert.equals("kept", Harvested().items[1].use)
 		assert.truthy(Harvested().items[2])
+	end)
+
+	it("marks when it started and is not done again until every item is in", function()
+		QuickFoodBarSelfTest = { harvest = { enUS = { client = "x", items = {}, missing = {}, done = true, started = 1 } } }
+		Start()
+		local after = C_Timer.After
+		C_Timer.After = function() end -- stop after the first slice
+		SlashCmdList.QUICKFOODBAR("harvest")
+		C_Timer.After = after
+		assert.is_nil(Harvested().done)
+		assert.is_true(Harvested().started > 1)
 	end)
 
 	it("starts over with restart", function()
