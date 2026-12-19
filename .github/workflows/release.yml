@@ -29,3 +29,6 @@ jobs:
 
       - name: Package and upload
         uses: BigWigsMods/packager@v2
+        with:
+          # File name and CurseForge label "QuickFoodBar-v0.2.0" (the default adds "-forever").
+          args: '-n {package-name}-{project-version}:{package-name}-{project-version}'
