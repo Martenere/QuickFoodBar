@@ -30,16 +30,33 @@ local function Blocked()
 end
 
 -- A click on a row uses the item, then the list closes. The gear closes it and opens the settings.
+-- A refresh asked for while the list is open runs on the next frame, once however often it was
+-- asked for in this one.
+local function NextFrame(fn)
+	C_Timer.After(0, Guarded(fn))
+end
 ns.App.Init(ns.ListView.New(Guarded(function() ns.App.Close() end), Guarded(function()
 	ns.App.Close()
 	ns.SettingsPanel.Open()
-end)), Blocked)
+end)), Blocked, NextFrame)
 
 local onBinding = Guarded(function(keystate) ns.App.OnBinding(keystate) end)
 
 -- Called from Bindings.xml.
 function QuickFoodBar_OnBinding(keystate)
 	onBinding(keystate)
+end
+
+-- Events. Some are needed only while something is open, and are listened to only then:
+-- the client sends item data and bag events in bursts of hundreds.
+local events = CreateFrame("Frame")
+ns.events = events -- for the self-test (dev/Diagnostics.lua)
+local LIST_EVENTS = { "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED" } -- while the list is open
+local WELCOME_EVENTS = { "UPDATE_BINDINGS", "UPDATE_MACROS" } -- while the first-use window is open
+local function Listen(list, on)
+	for _, event in ipairs(list) do
+		if on then events:RegisterEvent(event) else events:UnregisterEvent(event) end
+	end
 end
 
 -- First-use window: once per login, out of combat, a moment after login (bindings are loaded by
@@ -58,11 +75,11 @@ local welcomeActions = {
 local function CheckWelcome()
 	if welcomeChecked or ns.Options.Get("welcomeDismissed") or ns.Player.InCombat() then return end
 	welcomeChecked = true
-	if not ns.Setup.HasWayToOpen() then ns.WelcomeBox.Show(welcomeActions) end
-end
--- Show in the window what is done; it stays open until Okay, so the player can set up both.
-local function SetupChanged()
-	ns.WelcomeBox.Refresh()
+	if ns.Setup.HasWayToOpen() then return end
+	ns.WelcomeBox.Show(welcomeActions)
+	-- Show in the window what is done; it stays open until Okay, so the player can set up both.
+	Listen(WELCOME_EVENTS, true)
+	ns.WelcomeBox.frame:HookScript("OnHide", function() Listen(WELCOME_EVENTS, false) end)
 end
 
 local handlers = {
@@ -74,13 +91,14 @@ local handlers = {
 		ns.EditModeAnchor.Register()
 	end,
 	BAG_UPDATE_DELAYED = function() ns.App.OnBagsChanged() end,
-	GET_ITEM_INFO_RECEIVED = function() ns.App.OnItemDataLoaded() end,
+	GET_ITEM_INFO_RECEIVED = function(itemID) ns.App.OnItemDataLoaded(itemID) end,
+	-- Every loading screen. The first-use check waits for the first one out of combat.
 	PLAYER_ENTERING_WORLD = function()
-		C_Timer.After(2, Guarded(CheckWelcome))
+		if not welcomeChecked then C_Timer.After(2, Guarded(CheckWelcome)) end
 		if ns.Diagnostics then ns.Diagnostics.OnEnteringWorld() end
 	end,
-	UPDATE_BINDINGS = function() SetupChanged() end,
-	UPDATE_MACROS = function() SetupChanged() end,
+	UPDATE_BINDINGS = function() ns.WelcomeBox.Refresh() end,
+	UPDATE_MACROS = function() ns.WelcomeBox.Refresh() end,
 	-- Fires just before combat lockdown, while the secure rows can still be hidden.
 	PLAYER_REGEN_ENABLED = function() blockedShown = false end,
 	PLAYER_REGEN_DISABLED = function()
@@ -89,14 +107,26 @@ local handlers = {
 	end,
 }
 
-local events = CreateFrame("Frame")
-for event in pairs(handlers) do events:RegisterEvent(event) end
+local onDemand = {}
+for _, event in ipairs(LIST_EVENTS) do onDemand[event] = true end
+for _, event in ipairs(WELCOME_EVENTS) do onDemand[event] = true end
+for event in pairs(handlers) do
+	if not onDemand[event] then events:RegisterEvent(event) end
+end
 for event, handler in pairs(handlers) do handlers[event] = Guarded(handler) end
-events:SetScript("OnEvent", function(_, event) handlers[event]() end)
+events:SetScript("OnEvent", function(_, event, ...) handlers[event](...) end)
+
+-- The list's events, from the moment it shows until it is hidden (also after its fade-out).
+local listFrame = ns.App.view.frame
+listFrame:HookScript("OnShow", function() Listen(LIST_EVENTS, true) end)
+listFrame:HookScript("OnHide", function() Listen(LIST_EVENTS, false) end)
 
 -- /qfb dump: print class and subclass of every consumable in the bags.
 -- /qfb export [itemID ...]: tooltip text of the food and drink in the bags, the spot-check items and
 -- any IDs given, in a copyable box. For checking the effect parser against the real client.
+local function IsFood(slot) return ns.Categories.Matches(ns.Categories.FOOD, slot) end
+local function Never() return false end -- class and subclass only: no item data to load
+
 local EXPORT_CHECK = { 4540, 159, 8766, 287964, 8952, 2680, 12217, 13724, 19696, 11951, 1401, 238638, 13810, 18269, 20062, 238641 }
 
 local function Export(msg)
@@ -105,7 +135,7 @@ local function Export(msg)
 		if id and not seen[id] then seen[id] = true; ids[#ids + 1] = id end
 	end
 	for id in msg:gmatch("%d+") do Add(tonumber(id)) end
-	for _, slot in ipairs(ns.Bags.Scan()) do
+	for _, slot in ipairs(ns.Bags.Scan(IsFood)) do
 		if ns.Categories.Matches(ns.Categories.FOOD, slot) then Add(slot.itemID) end
 	end
 	for _, id in ipairs(EXPORT_CHECK) do Add(id) end
@@ -147,7 +177,7 @@ SlashCmdList.QUICKFOODBAR = function(msg)
 	elseif ns.Harvest and (msg == "harvest" or msg == "harvest restart") then
 		ns.Harvest.Start(msg == "harvest restart") -- for development: see scripts/harvest.sh
 	elseif msg == "dump" then
-		for _, slot in ipairs(ns.Bags.Scan()) do
+		for _, slot in ipairs(ns.Bags.Scan(Never)) do
 			if slot.classID == 0 then
 				print(ns.TITLE, slot.itemID, slot.name, "class", slot.classID, "subclass", slot.subClassID)
 			end

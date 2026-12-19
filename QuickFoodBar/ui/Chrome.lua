@@ -159,7 +159,13 @@ end
 -- fade; each corner takes the alpha of its side.
 function Chrome.SetFade(rects, color, left, right)
 	rects.fade = { color, left, right }
-	local from, to = CreateColor(color[1], color[2], color[3], left), CreateColor(color[1], color[2], color[3], right)
+	-- Two colour objects per shape, set again on each call: SetSpan calls this on every frame of an
+	-- animation.
+	rects.from = rects.from or CreateColor(0, 0, 0, 0)
+	rects.to = rects.to or CreateColor(0, 0, 0, 0)
+	local from, to = rects.from, rects.to
+	from:SetRGBA(color[1], color[2], color[3], left)
+	to:SetRGBA(color[1], color[2], color[3], right)
 	for i = 1, 3 do rects[i]:SetGradient("HORIZONTAL", from, to) end
 	for _, t in ipairs(rects.corners) do
 		local c = t.corner.side == "left" and from or to

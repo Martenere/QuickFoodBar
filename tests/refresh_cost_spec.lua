@@ -1,0 +1,201 @@
+local Addon = require("tests.helpers.addon")
+local FakeWoW = require("tests.helpers.fakewow")
+local FakeUI = require("tests.helpers.fakeui")
+
+-- What the open list costs, through the whole addon: the client's events in, bag scans and tooltip
+-- reads out. The timer here runs C_Timer.After(0) callbacks only when the test ends a frame, as the
+-- client does.
+local SWORD = { name = "Sword", icon = 105, classID = 2, subClassID = 7, uncached = true }
+
+describe("cost of the open list", function()
+	local ns, queue, scans, reads, timers
+
+	local function Install(world)
+		FakeWoW.Install(world)
+		scans, reads = 0, 0
+		local numSlots, tooltip = C_Container.GetContainerNumSlots, C_TooltipInfo.GetItemByID
+		C_Container.GetContainerNumSlots = function(bag)
+			if bag == 0 then scans = scans + 1 end
+			return numSlots(bag)
+		end
+		C_TooltipInfo.GetItemByID = function(id)
+			reads = reads + 1
+			return tooltip(id)
+		end
+	end
+
+	local function EndFrame()
+		local now = queue
+		queue = {}
+		for _, fn in ipairs(now) do fn() end
+	end
+
+	local function Bag(...)
+		local bag = { size = 16 }
+		for i, id in ipairs({ ... }) do bag[i] = { itemID = id, count = 1 } end
+		return { [0] = bag }
+	end
+
+	local function Copy(item, changes)
+		local out = {}
+		for k, v in pairs(item) do out[k] = v end
+		for k, v in pairs(changes or {}) do out[k] = v end
+		return out
+	end
+
+	before_each(function()
+		FakeUI.Install()
+		Install({ items = { [1] = FakeWoW.BREAD }, bags = Bag(1) })
+		Settings = {
+			VarType = { Boolean = "Boolean" },
+			RegisterVerticalLayoutCategory = function() return {}, { AddInitializer = function() end } end,
+			RegisterAddOnSetting = function() return {} end,
+			CreateCheckbox = function() end,
+			RegisterAddOnCategory = function() end,
+		}
+		CreateSettingsButtonInitializer = function() return {} end
+		GetBindingKey = function() return "F" end
+		GetMacroIndexByName = function() return 0 end
+		QuickFoodBarDB = nil
+		ns = Addon.Load(Addon.LoadFiles())
+		FakeUI.Fire("PLAYER_LOGIN")
+		queue, timers = {}, {}
+		C_Timer.After = function(seconds, fn)
+			timers[#timers + 1] = seconds
+			if seconds == 0 then queue[#queue + 1] = fn else fn() end
+		end
+	end)
+
+	after_each(function()
+		FakeUI.Uninstall()
+		FakeWoW.Uninstall()
+		Settings, CreateSettingsButtonInitializer, QuickFoodBarDB = nil, nil, nil
+		GetBindingKey, GetMacroIndexByName, SettingsPanel, QuickFoodBarWelcome = nil, nil, nil, nil
+	end)
+
+	local function Open()
+		QuickFoodBar_OnBinding("down")
+		EndFrame()
+	end
+
+	local function Burst(id, n)
+		for _ = 1, n do FakeUI.Fire("GET_ITEM_INFO_RECEIVED", id, true) end
+	end
+
+	it("does not redraw for item data of items it does not wait for", function()
+		Install({ items = { [1] = Copy(FakeWoW.BREAD, { uncached = true }) }, bags = Bag(1) })
+		Open()
+		scans = 0
+		for id = 100, 400 do FakeUI.Fire("GET_ITEM_INFO_RECEIVED", id, true) end
+		EndFrame()
+		assert.equals(0, scans)
+	end)
+
+	it("redraws once on the next frame for a burst of data of an item it waits for", function()
+		local bread = Copy(FakeWoW.BREAD, { uncached = true })
+		Install({ items = { [1] = bread }, bags = Bag(1) })
+		Open()
+		scans = 0
+		bread.uncached = nil
+		Burst(1, 300)
+		assert.equals(0, scans)
+		EndFrame()
+		assert.equals(1, scans)
+		assert.equals("Bread", ns.App.view.rows[1].Name:GetText())
+		Burst(1, 300) -- the item is loaded now: nothing to wait for
+		EndFrame()
+		assert.equals(1, scans)
+	end)
+
+	it("listens to item data and bag changes only while the list is open", function()
+		local function Listening(event)
+			for _, frame in ipairs(FakeUI.frames) do
+				if frame.events and frame.events[event] then return true end
+			end
+			return false
+		end
+		for _, event in ipairs({ "GET_ITEM_INFO_RECEIVED", "BAG_UPDATE_DELAYED" }) do
+			assert.is_false(Listening(event), event .. " before the first open")
+			Open()
+			assert.is_true(Listening(event), event .. " while open")
+			ns.App.view:HideNow()
+			assert.is_false(Listening(event), event .. " after close")
+		end
+	end)
+
+	it("stops waiting for an item without a Use text after a few tries", function()
+		local plain = Copy(FakeWoW.BREAD)
+		plain.effect = nil
+		Install({ items = { [1] = plain }, bags = Bag(1) })
+		Open()
+		scans = 0
+		for _ = 1, 20 do
+			Burst(1, 1)
+			EndFrame()
+		end
+		assert.is_false(ns.App.waiting)
+		assert.truthy(scans < 20, scans .. " redraws for an item that never gets a Use text")
+		assert.equals("Bread", ns.App.view.rows[1].Name:GetText())
+	end)
+
+	it("still waits for a Use text that loads after the item", function()
+		local bread = Copy(FakeWoW.BREAD, { effectLoading = true })
+		Install({ items = { [1] = bread }, bags = Bag(1) })
+		Open()
+		assert.is_nil(ns.App.view.rows[1].entry.detail)
+		bread.effectLoading = nil
+		Burst(1, 1)
+		EndFrame()
+		assert.truthy(ns.App.view.rows[1].entry.detail)
+	end)
+
+	it("asks the client to load only food and drink from the bags", function()
+		Install({ items = { [1] = Copy(FakeWoW.BREAD, { uncached = true }), [2] = SWORD }, bags = Bag(1, 2) })
+		Open()
+		assert.same({ 1 }, FakeWoW.requested)
+	end)
+
+	it("reads each item's tooltip once, not on every open", function()
+		Install({ items = { [1] = FakeWoW.BREAD, [2] = FakeWoW.WATER }, bags = Bag(1, 2) })
+		Open()
+		assert.truthy(reads > 0)
+		ns.App.view:HideNow()
+		reads = 0
+		Open()
+		assert.equals(0, reads)
+	end)
+
+	it("reads a partly loaded Use text again, and shows it once whole", function()
+		local filet = Copy(FakeWoW.BREAD, { effect = "Restores 2,451 health over 30 sec.  Must remain seated while eating. " })
+		Install({ items = { [1] = filet }, bags = Bag(1) })
+		Open()
+		assert.is_nil(ns.App.view.rows[1].entry.detail)
+		ns.App.view:HideNow()
+		filet.effect = FakeWoW.BREAD.effect
+		Open()
+		assert.equals(ns.Effect.Short(ns.Effect.Parse(FakeWoW.BREAD.effect)), ns.App.view.rows[1].entry.detail)
+	end)
+
+	it("starts the first-use timer only until the first-use check has run", function()
+		FakeUI.Fire("PLAYER_ENTERING_WORLD")
+		FakeUI.Fire("PLAYER_ENTERING_WORLD")
+		local long = 0
+		for _, seconds in ipairs(timers) do
+			if seconds > 0 then long = long + 1 end
+		end
+		assert.equals(1, long)
+	end)
+
+	it("listens to key and macro changes only while the first-use window is open", function()
+		local function Listening()
+			return ns.events:IsEventRegistered("UPDATE_BINDINGS") and ns.events:IsEventRegistered("UPDATE_MACROS")
+		end
+		assert.is_false(Listening())
+		GetBindingKey = function() return nil end
+		FakeUI.Fire("PLAYER_ENTERING_WORLD")
+		assert.is_true(QuickFoodBarWelcome:IsOwnShown())
+		assert.is_true(Listening())
+		FakeUI.Run(QuickFoodBarWelcome.Okay, "OnClick")
+		assert.is_false(Listening())
+	end)
+end)

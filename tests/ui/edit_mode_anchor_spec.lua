@@ -60,10 +60,24 @@ describe("EditModeAnchor", function()
 		assert.equals(120, ns.Options.db.openY)
 	end)
 
-	it("stays hidden in Edit Mode when the list opens at the mouse", function()
+	-- The preview is a second full list: it is built only when Edit Mode needs it, not at login.
+	it("stays hidden in Edit Mode when the list opens at the mouse, and is not even built", function()
 		ns.Options.db.openAt = "mouse"
 		callbacks["EditMode.Enter"]()
-		assert.is_false(Box():IsOwnShown())
-		assert.is_false(Preview().frame:IsOwnShown())
+		callbacks["EditMode.Exit"]()
+		for _, frame in ipairs(FakeUI.frames) do
+			assert.is_falsy(frame.name and frame.name:find("^QuickFoodBarPreview"), "built " .. tostring(frame.name))
+			assert.is_falsy(frame.name == "QuickFoodBarEditModeBox", "built the Edit Mode box")
+		end
+	end)
+
+	it("shows again on a later Edit Mode visit once the list opens at a fixed position", function()
+		ns.Options.db.openAt = "mouse"
+		callbacks["EditMode.Enter"]()
+		callbacks["EditMode.Exit"]()
+		ns.Options.db.openAt = "fixed"
+		callbacks["EditMode.Enter"]()
+		assert.is_true(Box():IsOwnShown())
+		assert.is_true(Preview().frame:IsOwnShown())
 	end)
 end)

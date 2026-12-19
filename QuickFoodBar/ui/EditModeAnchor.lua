@@ -79,6 +79,7 @@ function EditModeAnchor.Show()
 end
 
 function EditModeAnchor.Hide()
+	if not EditModeAnchor.box then return end
 	EditModeAnchor.box:Hide()
 	EditModeAnchor.preview:HideNow()
 	EditModeAnchor.preview.preview = false
@@ -93,11 +94,14 @@ function EditModeAnchor.Save(box)
 	box.start = { x, y }
 end
 
+-- The preview and its box are made the first time Edit Mode opens with the list at a fixed
+-- position: most players keep "at the mouse" and never need a second list.
 function EditModeAnchor.Register()
 	if not (EventRegistry and EventRegistry.RegisterCallback) then return end
-	if not EditModeAnchor.box then EditModeAnchor.Create() end
 	EventRegistry:RegisterCallback("EditMode.Enter", function()
-		if ns.Options.Get("openAt") == "fixed" then EditModeAnchor.Show() end
+		if ns.Options.Get("openAt") ~= "fixed" then return end
+		if not EditModeAnchor.box then EditModeAnchor.Create() end
+		EditModeAnchor.Show()
 	end, EditModeAnchor)
 	EventRegistry:RegisterCallback("EditMode.Exit", function() EditModeAnchor.Hide() end, EditModeAnchor)
 end

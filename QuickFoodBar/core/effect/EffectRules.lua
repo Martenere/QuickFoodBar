@@ -353,8 +353,11 @@ function Rules.For(locale)
 	return built, locale
 end
 
--- The reference language's rules, for tests and tools that read them.
-do
-	local reference = Rules.For(Languages.DEFAULT)
-	Rules.list, Rules.byKey, Rules.generic = reference.list, reference.byKey, reference.generic
-end
+-- The reference language's rules (list, byKey, generic), for tests and tools that read them. Built
+-- when first read, so a client in another language builds only its own rules.
+local REFERENCE = { list = true, byKey = true, generic = true }
+setmetatable(Rules, {
+	__index = function(_, key)
+		if REFERENCE[key] then return (Rules.For(Languages.DEFAULT))[key] end
+	end,
+})
