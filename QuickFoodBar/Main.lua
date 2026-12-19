@@ -1,4 +1,6 @@
 -- WoW entry points: keybind, events and slash command. Loaded last.
+-- The development tools in dev/ (ns.Diagnostics, ns.Harvest) are not in the release zip
+-- (scripts/package.sh): everything here works without them.
 local _, ns = ...
 
 BINDING_HEADER_QUICKFOODBAR = ns.TITLE
@@ -12,7 +14,7 @@ if GetLocale then ns.Effect.SetLocale(GetLocale()) end
 -- handler, so BugSack gets it) instead of silently doing nothing. The self-test saves it too.
 local function Report(err)
 	print("|cffff5555" .. ns.TITLE .. " error:|r " .. tostring(err))
-	ns.Diagnostics.LogError(err)
+	if ns.Diagnostics then ns.Diagnostics.LogError(err) end
 	geterrorhandler()(err)
 end
 local function Guarded(fn)
@@ -67,7 +69,7 @@ local handlers = {
 	-- Saved variables and Bindings.xml are loaded by now.
 	PLAYER_LOGIN = function()
 		QuickFoodBarDB = ns.Options.Init(QuickFoodBarDB)
-		QuickFoodBarSelfTest = ns.Diagnostics.Init(QuickFoodBarSelfTest)
+		if ns.Diagnostics then QuickFoodBarSelfTest = ns.Diagnostics.Init(QuickFoodBarSelfTest) end
 		ns.SettingsPanel.Register(QuickFoodBarDB)
 		ns.EditModeAnchor.Register()
 	end,
@@ -75,7 +77,7 @@ local handlers = {
 	GET_ITEM_INFO_RECEIVED = function() ns.App.OnItemDataLoaded() end,
 	PLAYER_ENTERING_WORLD = function()
 		C_Timer.After(2, Guarded(CheckWelcome))
-		ns.Diagnostics.OnEnteringWorld()
+		if ns.Diagnostics then ns.Diagnostics.OnEnteringWorld() end
 	end,
 	UPDATE_BINDINGS = function() SetupChanged() end,
 	UPDATE_MACROS = function() SetupChanged() end,
@@ -140,9 +142,9 @@ SlashCmdList.QUICKFOODBAR = function(msg)
 		toggle() -- the action bar button's macro
 	elseif msg:match("^export") then
 		Export(msg:sub(7))
-	elseif msg == "selftest" or msg == "selftest shots" then
+	elseif ns.Diagnostics and (msg == "selftest" or msg == "selftest shots") then
 		ns.Diagnostics.Request(msg == "selftest shots") -- for development: see scripts/selftest.sh
-	elseif msg == "harvest" or msg == "harvest restart" then
+	elseif ns.Harvest and (msg == "harvest" or msg == "harvest restart") then
 		ns.Harvest.Start(msg == "harvest restart") -- for development: see scripts/harvest.sh
 	elseif msg == "dump" then
 		for _, slot in ipairs(ns.Bags.Scan()) do

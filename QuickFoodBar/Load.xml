@@ -37,7 +37,10 @@
 	<Script file="ui\WelcomeBox.lua"/>
 	<Script file="ui\SettingsPanel.lua"/>
 	<Script file="App.lua"/>
+	<!-- Development tools: left out of releases (the packager comments this block out). -->
+	<!--@debug@-->
 	<Script file="dev\Diagnostics.lua"/>
 	<Script file="dev\Harvest.lua"/>
+	<!--@end-debug@-->
 	<Script file="Main.lua"/>
 </Ui>

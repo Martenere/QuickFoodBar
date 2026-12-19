@@ -21,6 +21,8 @@ can stay as they are.
   Edit Mode.
 - Each row shows a short version of the item's effect: health and mana, per second, and buffs such
   as `+10 Sta` or `+5% XP`.
+- Reads item texts in English and German clients. On a German client the effects use German labels
+  (`+10 Ausd`, `+5% EP`); the settings are still in English.
 - Food or drink that only restores health or mana is greyed out while that is full.
 - Tabs for All, Food and Drink. Point at a tab or scroll the mouse wheel to change.
 - Three styles: Blizzlike (with a few variants), Neutral and Modern.
@@ -51,8 +53,13 @@ scripts/test.sh                          # run the tests
 git config core.hooksPath scripts/hooks  # optional: run the tests on every commit
 scripts/sync.sh                          # copy the addon into the game
 scripts/selftest.sh --wait               # wait for /qfb selftest in game, then print its report
-scripts/package.sh                       # build the release zip into .release/
+scripts/package.sh                       # build a release zip into .release/ to check locally
 ```
+
+A version tag (`git tag -a v0.2.0 -m "..."`, then push it) releases: the
+[BigWigs packager](https://github.com/BigWigsMods/packager) builds the zip (see `.pkgmeta`),
+uploads it to CurseForge and publishes a GitHub release. Releases leave out the development tools
+(`dev/` and the `@debug@` blocks in `Load.xml` and the TOC).
 
 Add `--watch` to `sync.sh` to copy on every save, then `/reload` in game.
 `/qfb selftest` runs checks in the real client and saves a report that `scripts/selftest.sh` reads,

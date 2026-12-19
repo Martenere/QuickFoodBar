@@ -3,6 +3,11 @@
 ## Notes: The food and drink in your bags, one key away.
 ## Author: Marten Elfving
 ## Version: @project-version@
+#@debug@
 ## SavedVariables: QuickFoodBarDB, QuickFoodBarSelfTest
+#@end-debug@
+#@non-debug@
+# ## SavedVariables: QuickFoodBarDB
+#@end-non-debug@
 
 Load.xml
