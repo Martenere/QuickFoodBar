@@ -14,7 +14,8 @@ WoW addon for the WoW Forever client. The addon lives in `QuickFoodBar/`; the re
 - Machine paths live in `.env` (see `.env.example`), never in scripts.
 - Where knowledge goes: a client or game rule goes into the fakes or a spec first, so breaking it
   fails a test. Only what can't be tested goes into a comment: a contract, or why something
-  non-obvious is right. Change history and rejected ideas go in the commit message.
+  non-obvious is right. Change history and rejected ideas go in the commit message. Delete a
+  comment that a spec covers, that explains a change, or that names its callers.
 
 ## How we write tests
 
