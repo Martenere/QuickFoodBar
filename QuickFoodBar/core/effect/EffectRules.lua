@@ -199,11 +199,21 @@ end
 -- Buffs
 
 -- (prefix, list, n, unit): "If you spend at least 10 sec eating, you will become well fed and gain
--- 1 Agility for 15 min". The prefix must be empty or match the language's `wellFedPrefix`.
+-- 1 Agility for 15 min". The prefix must be empty or match the language's `wellFedPrefix` (a pattern,
+-- or a list of them).
 function Kinds.wellFed(h)
-	local prefixPattern = h.lex.Pattern(h.lex.words.wellFedPrefix)
+	local prefixes = h.lex.words.wellFedPrefix
+	if type(prefixes) == "string" then prefixes = { prefixes } end
+	local patterns = {}
+	for i, prefix in ipairs(prefixes) do patterns[i] = h.lex.Pattern(prefix) end
+	local function Known(prefix)
+		for _, pattern in ipairs(patterns) do
+			if prefix:match(pattern) then return true end
+		end
+		return false
+	end
 	return function(effect, prefix, list, n, unit)
-		if prefix ~= "" and not prefix:match(prefixPattern) then return false end
+		if prefix ~= "" and not Known(prefix) then return false end
 		local seconds = h.Duration(n, unit)
 		local buffs = seconds and h.Buffs(effect, list, { trigger = "well_fed", seconds = seconds })
 		if not buffs then return false end

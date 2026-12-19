@@ -17,7 +17,7 @@ Languages.Register("enUS", function()
 		-- Stat words (lower case, without the stat prefix) -> canonical key.
 		stats = {
 			stamina = "stamina", spirit = "spirit", strength = "strength", agility = "agility",
-			intellect = "intellect", intelligence = "intellect", health = "health", defense = "defense",
+			intellect = "intellect", intelligence = "intellect", health = "health", defense = "defense", armor = "armor",
 			["attack power"] = "attackPower",
 			["spell damage"] = "spellDamage", ["damage done from spells"] = "spellDamage",
 			["healing power"] = "healingPower", ["healing done by magical spells"] = "healingPower",
@@ -65,6 +65,8 @@ Languages.Register("enUS", function()
 		-- "Increases Stamina by 10 for 15 min", "Increases Spirit by 25, but decreases Intelligence by 5
 		-- for 15 min", "Improves your chance to hit with attacks by 2% for 1 hour".
 		{ name = "statChange", kind = "statChange", keys = { "increases", "improves" }, pattern = "^(.+) for ({NUM}) (%a+)$" },
+		-- "This weak beer increases your Spirit by 1 and decreases your Stamina by 1 for 10 min".
+		{ name = "itemStatChange", kind = "statChange", keys = { "this" }, pattern = "^This .- (increases .+) for ({NUM}) (%a+)$" },
 		{ name = "statPermanent", kind = "statChange", keys = { "increases", "improves" }, pattern = "^(.+) when consumed$" },
 		{ name = "alsoIncreases", kind = "statChange", keys = { "also" }, needs = "restore",
 			pattern = "^Also (.+) for ({NUM}) (%a+)$" },

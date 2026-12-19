@@ -72,8 +72,8 @@ function Lex.New(words)
 		return (L.Number(n) == 1 and singular or plural)
 	end
 
-	-- Client codes to plain text: "1 |4Sec:Sec;" -> "1 Sec" (singular after 1), colour codes removed,
-	-- no-break spaces to spaces. Spacing and line breaks are kept.
+	-- Client codes to plain text: "1 |4Sec:Sec;" -> "1 Sec" (singular after 1), colour codes and
+	-- textures ("|T134062:24|t") removed, no-break spaces to spaces. Spacing and line breaks are kept.
 	local PLURAL = "(" .. NUM .. ")(%s*)|4([^:;|]*):([^;|]*);"
 	function L.Expand(text)
 		if not text:find("|", 1, true) and not text:find("\194\160", 1, true) then return text end
@@ -81,7 +81,7 @@ function Lex.New(words)
 			return n .. space .. Choose(n, singular, plural)
 		end)
 		text = text:gsub("|4[^:;|]*:([^;|]*);", "%1")
-		text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+		text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T[^|]*|t", "")
 		return (text:gsub("\194\160", " "))
 	end
 
