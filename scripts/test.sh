@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Run all specs on host Lua 5.1.
+# Run all specs on Lua 5.1 (lua5.1 on PATH, or LUA in .env).
 set -euo pipefail
-cd "$(dirname "$0")/.."
-find tests -name '*_spec.lua' | sort | xargs lua5.1 tests/run.lua
+. "$(dirname "$0")/env.sh"
+cd "$ROOT"
+mapfile -t specs < <(find tests -name '*_spec.lua' | sort)
+lua51 tests/run.lua "${specs[@]}"

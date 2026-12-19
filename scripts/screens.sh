@@ -10,7 +10,8 @@
 #        scripts/screens.sh all                # also the Blizzlike variants
 #        scripts/screens.sh neutral blizzlike:dialog   # only these (style[:variant])
 #
-# Settings (environment):
+# Settings (environment, or .env):
+#   WOW_DIR    the World of Warcraft folder (required, see .env.example)
 #   SCREEN_BG  background image; default: your newest WoW Forever screenshot (Print Screen in game),
 #              else a loading screen from your WoW install.
 #   FULL=1     also save <style>-full.png, the whole simulated screen (one more sim run per style).
@@ -26,10 +27,12 @@
 # once (the image is a Retail build; the WoW Forever install has no Retail UI):
 #   SIM_NET=bridge scripts/screens.sh
 set -euo pipefail
-cd "$(dirname "$0")/.."
+. "$(dirname "$0")/env.sh"
+require_wow
+cd "$ROOT"
 
 export IMAGE="${SIM_IMAGE:-ghcr.io/osso/wow-ui-sim}"
-export WOW="${WOW_DIR:-$HOME/Games/battlenet/drive_c/Program Files (x86)/World of Warcraft}"
+export WOW="$WOW_DIR"
 export CACHE="${SIM_CACHE:-$HOME/.cache/qfb-wow-ui-sim}"
 OUT="$PWD/screens"
 export WORK="$(mktemp -d)"

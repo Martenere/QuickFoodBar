@@ -5,9 +5,10 @@ BINDING_HEADER_QUICKFOODBAR = ns.TITLE
 BINDING_NAME_QUICKFOODBAR_OPEN = "Show consumables"
 
 -- Every entry point runs through Guard: an error shows one line in chat (and goes to the error
--- handler, so BugSack gets it) instead of silently doing nothing.
+-- handler, so BugSack gets it) instead of silently doing nothing. The self-test saves it too.
 local function Report(err)
 	print("|cffff5555" .. ns.TITLE .. " error:|r " .. tostring(err))
+	ns.Diagnostics.LogError(err)
 	geterrorhandler()(err)
 end
 local function Guarded(fn)
@@ -62,12 +63,16 @@ local handlers = {
 	-- Saved variables and Bindings.xml are loaded by now.
 	PLAYER_LOGIN = function()
 		QuickFoodBarDB = ns.Options.Init(QuickFoodBarDB)
+		QuickFoodBarSelfTest = ns.Diagnostics.Init(QuickFoodBarSelfTest)
 		ns.SettingsPanel.Register(QuickFoodBarDB)
 		ns.EditModeAnchor.Register()
 	end,
 	BAG_UPDATE_DELAYED = function() ns.App.OnBagsChanged() end,
 	GET_ITEM_INFO_RECEIVED = function() ns.App.OnItemDataLoaded() end,
-	PLAYER_ENTERING_WORLD = function() C_Timer.After(2, Guarded(CheckWelcome)) end,
+	PLAYER_ENTERING_WORLD = function()
+		C_Timer.After(2, Guarded(CheckWelcome))
+		ns.Diagnostics.OnEnteringWorld()
+	end,
 	UPDATE_BINDINGS = function() SetupChanged() end,
 	UPDATE_MACROS = function() SetupChanged() end,
 	-- Fires just before combat lockdown, while the secure rows can still be hidden.
@@ -131,6 +136,8 @@ SlashCmdList.QUICKFOODBAR = function(msg)
 		toggle() -- the action bar button's macro
 	elseif msg:match("^export") then
 		Export(msg:sub(7))
+	elseif msg == "selftest" or msg == "selftest shots" then
+		ns.Diagnostics.Request(msg == "selftest shots") -- for development: see scripts/selftest.sh
 	elseif msg == "dump" then
 		for _, slot in ipairs(ns.Bags.Scan()) do
 			if slot.classID == 0 then

@@ -13,6 +13,7 @@
 	<Script file="core\Groups.lua"/>
 	<Script file="core\Options.lua"/>
 	<Script file="core\Guard.lua"/>
+	<Script file="core\SelfTest.lua"/>
 	<Script file="adapters\AddOn.lua"/>
 	<Script file="adapters\Bags.lua"/>
 	<Script file="adapters\Player.lua"/>
@@ -32,5 +33,6 @@
 	<Script file="ui\WelcomeBox.lua"/>
 	<Script file="ui\SettingsPanel.lua"/>
 	<Script file="App.lua"/>
+	<Script file="Diagnostics.lua"/>
 	<Script file="Main.lua"/>
 </Ui>

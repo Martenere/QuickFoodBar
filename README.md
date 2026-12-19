@@ -43,15 +43,21 @@ short overview. The settings are in Options > AddOns > QuickFoodBar.
 ## Development
 
 The addon is in `QuickFoodBar/`. The repo root holds the tooling. The tests need Lua 5.1.
+Machine paths go in `.env`: copy `.env.example` and set `WOW_DIR` (and `LUA` if `lua5.1` is not
+on PATH).
 
 ```sh
 scripts/test.sh                          # run the tests
 git config core.hooksPath scripts/hooks  # optional: run the tests on every commit
-WOW_ADDONS=/path/to/_forever_/Interface/AddOns scripts/sync.sh   # copy the addon into the game
+scripts/sync.sh                          # copy the addon into the game
+scripts/selftest.sh --wait               # wait for /qfb selftest in game, then print its report
 scripts/package.sh                       # build the release zip into .release/
 ```
 
-Add `--watch` to `sync.sh` to copy on every save (needs `inotify-tools`), then `/reload` in game.
+Add `--watch` to `sync.sh` to copy on every save, then `/reload` in game.
+`/qfb selftest` runs checks in the real client and saves a report that `scripts/selftest.sh` reads,
+so an agent can check its own changes in game.
+`.claude/skills/wow-selftest/SKILL.md` explains the loop.
 The screenshots are made with `scripts/screens.sh`, which runs
 [wow-ui-sim](https://github.com/Osso/wow-ui-sim) in Docker.
 

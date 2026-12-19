@@ -1,15 +1,34 @@
 #!/usr/bin/env bash
-# Copy the addon into the WoW Forever AddOns folder.
-# WoW under Proton ignores symlinked addon folders, so we sync a real copy.
+# Copy the addon into the WoW Forever AddOns folder (WOW_DIR in .env).
+# A real copy, not a link: WoW under Proton ignores symlinked addon folders.
 # Usage: scripts/sync.sh          # sync once
-#        scripts/sync.sh --watch  # sync on every change (needs inotify-tools)
+#        scripts/sync.sh --watch  # sync on every change (inotify-tools if installed, else polls)
 set -euo pipefail
-SRC="$(cd "$(dirname "$0")/.." && pwd)/QuickFoodBar/"
-DEST="${WOW_ADDONS:-$HOME/Games/battlenet/drive_c/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns}/QuickFoodBar/"
+. "$(dirname "$0")/env.sh"
+require_wow
+SRC="$ROOT/QuickFoodBar/"
+ADDONS="$FOREVER/Interface/AddOns"
+[[ -d "$ADDONS" ]] || die "no AddOns folder: $ADDONS (start the game once to make it)."
+DEST="$ADDONS/QuickFoodBar/"
 
-sync() { rsync -a --delete "$SRC" "$DEST" && echo "synced $(date +%T)"; }
+sync() {
+	if command -v rsync >/dev/null; then
+		rsync -a --delete "$SRC" "$DEST"
+	else
+		rm -rf "$DEST" && cp -R "$SRC" "$DEST"
+	fi
+	echo "synced $(date +%T)"
+}
 
 sync
 if [[ "${1:-}" == "--watch" ]]; then
-	while inotifywait -qq -r -e close_write,create,delete,move "$SRC"; do sync; done
+	if command -v inotifywait >/dev/null; then
+		while inotifywait -qq -r -e close_write,create,delete,move "$SRC"; do sync; done
+	else
+		stamp="$(mktemp)"
+		trap 'rm -f "$stamp"' EXIT
+		while sleep 1; do
+			if [[ -n "$(find "$SRC" -newer "$stamp" -print -quit)" ]]; then touch "$stamp"; sync; fi
+		done
+	fi
 fi
