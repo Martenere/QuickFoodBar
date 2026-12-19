@@ -4,7 +4,7 @@ local FakeWoW = require("tests.helpers.fakewow")
 describe("Player", function()
 	after_each(function() FakeWoW.Uninstall() end)
 
-	local Player = Addon.Load({ "adapters/Player.lua" }).Player
+	local Player = Addon.Load({ "Player" }).Player
 
 	it("returns the player level", function()
 		FakeWoW.Install({ level = 23 })

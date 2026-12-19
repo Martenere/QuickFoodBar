@@ -11,8 +11,8 @@ describe("Blizzlike variants", function()
 
 	before_each(function()
 		FakeUI.Install()
-		ns = Addon.Load({ "core/Options.lua", "ui/Chrome.lua", "ui/RowButton.lua", "ui/skins/Skins.lua",
-			"ui/skins/Neutral.lua", "ui/skins/Blizzlike.lua", "ui/skins/Hypermodern.lua" })
+		ns = Addon.Load({ "Options", "Chrome", "RowButton", "Skins",
+			"Neutral", "Blizzlike", "Hypermodern" })
 		ns.Player = { FullColor = function(_, normal) return normal end }
 		options = ns.Options.Init({})
 	end)
@@ -32,7 +32,7 @@ describe("Blizzlike variants", function()
 		end
 	end)
 
-	local Options = Addon.Load({ "core/Options.lua" }).Options
+	local Options = Addon.Load({ "Options" }).Options
 	for variant in pairs(Options.CHOICES.blizzlikeVariant) do
 		it(variant .. " makes rows, tabs and a panel with the Blizzlike sizes", function()
 			options.blizzlikeVariant = variant

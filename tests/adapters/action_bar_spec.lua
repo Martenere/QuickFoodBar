@@ -12,7 +12,7 @@ describe("ActionBar", function()
 		CreateMacro = function(name) macros[name] = 121; return 121 end
 		PickupMacro = function(index) picked = index end
 		GetActionInfo = function(slot) return actions[slot] and "macro", actions[slot] end
-		ActionBar = Addon.Load({ "adapters/ActionBar.lua" }).ActionBar
+		ActionBar = Addon.Load({ "ActionBar" }).ActionBar
 	end)
 
 	after_each(function()

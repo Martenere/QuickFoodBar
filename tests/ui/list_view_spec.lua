@@ -14,8 +14,8 @@ describe("ListView", function()
 
 	before_each(function()
 		FakeUI.Install({ cursor = { 500, 600 } })
-		ns = Addon.Load({ "core/Options.lua", "core/Groups.lua", "core/ListLayout.lua", "core/Tween.lua",
-			"ui/Chrome.lua", "ui/RowButton.lua", "ui/skins/Skins.lua", "ui/skins/Neutral.lua", "ui/skins/Blizzlike.lua", "ui/skins/Hypermodern.lua", "ui/ListView.lua" })
+		ns = Addon.Load({ "Options", "Groups", "ListLayout", "Tween",
+			"Chrome", "RowButton", "Skins", "Neutral", "Blizzlike", "Hypermodern", "ListView" })
 		ns.Player = { FullColor = function(_, normal) return normal end }
 		used, settings = 0, 0
 		ns.Options.Init({})

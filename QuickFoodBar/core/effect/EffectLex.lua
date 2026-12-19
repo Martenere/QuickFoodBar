@@ -1,9 +1,9 @@
 -- Words and numbers of food effect texts, for any client language. Pure Lua: no WoW API. Used by
 -- EffectRules; knows nothing about display.
 --
--- Lex.New(words) makes the lexer of one language from its word table (see the enUS pack at the end
--- of EffectRules.lua for every field). The language packs register in EffectLanguages, here, so they
--- can load in any order after this file.
+-- Lex.New(words) makes the lexer of one language from its word table (lang/enUS.lua shows every
+-- field). The language packs register in EffectLanguages, here, so they can load in any order
+-- after this file.
 local _, ns = ...
 
 local Lex = {}

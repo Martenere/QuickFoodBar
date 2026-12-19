@@ -1,8 +1,8 @@
 local Addon = require("tests.helpers.addon")
 
 describe("Effect", function()
-	local Effect = Addon.Load({ "core/EffectLex.lua", "core/EffectRules.lua", "core/EffectParser.lua",
-		"core/EffectFormat.lua", "core/Effect.lua" }).Effect
+	local Effect = Addon.Load({ "EffectLex", "enUS", "EffectRules", "EffectParser",
+		"EffectFormat", "Effect" }).Effect
 	local function Short(text) return Effect.Short(Effect.Parse(text)) end
 	-- Describe, HasBonus and Resource take the parsed effect (one parse per item, not one per call).
 	local function Describe(text, full) return Effect.Describe(Effect.Parse(text), full) end

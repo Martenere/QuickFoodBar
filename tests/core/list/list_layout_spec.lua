@@ -1,7 +1,7 @@
 local Addon = require("tests.helpers.addon")
 
 describe("ListLayout", function()
-	local ListLayout = Addon.Load({ "core/ListLayout.lua" }).ListLayout
+	local ListLayout = Addon.Load({ "ListLayout" }).ListLayout
 
 	describe("Stack", function()
 		it("returns no rows and no height for an empty list", function()

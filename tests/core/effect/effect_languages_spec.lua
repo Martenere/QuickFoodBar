@@ -7,7 +7,7 @@ describe("effect language packs", function()
 	local ns
 
 	before_each(function()
-		ns = Addon.Load({ "core/EffectLex.lua", "core/EffectRules.lua", "core/EffectParser.lua" })
+		ns = Addon.Load({ "EffectLex", "enUS", "EffectRules", "EffectParser" })
 	end)
 
 	local REFERENCE_TEXT = "Restores 72 health over 18 sec.  Must remain seated while eating."

@@ -1,7 +1,7 @@
 local Addon = require("tests.helpers.addon")
 
 describe("SelfTest", function()
-	local SelfTest = Addon.Load({ "core/SelfTest.lua" }).SelfTest
+	local SelfTest = Addon.Load({ "SelfTest" }).SelfTest
 
 	local function ResultFor(report, name)
 		for _, result in ipairs(report.results) do
@@ -68,7 +68,7 @@ describe("SelfTest", function()
 	end)
 
 	it("replaces a check added again under the same name", function()
-		local own = Addon.Load({ "core/SelfTest.lua" }).SelfTest
+		local own = Addon.Load({ "SelfTest" }).SelfTest
 		own.Add("x", function(t) t:Fail("old") end)
 		own.Add("x", function() end)
 		assert.is_true(ResultFor(own.Run(), "x").ok)

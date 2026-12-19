@@ -4,7 +4,7 @@ describe("EffectFormat", function()
 	local ns, LABELS
 
 	before_each(function()
-		ns = Addon.Load({ "core/EffectLex.lua", "core/EffectRules.lua", "core/EffectParser.lua", "core/EffectFormat.lua" })
+		ns = Addon.Load({ "EffectLex", "enUS", "EffectRules", "EffectParser", "EffectFormat" })
 	end)
 
 	local function Short(text) return ns.EffectFormat.Summary(ns.EffectParser.Parse(text), "short") end

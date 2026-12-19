@@ -234,7 +234,7 @@ local function Pinned(effect)
 end
 
 describe("effect texts from the client", function()
-	local Parser = Addon.Load({ "core/EffectLex.lua", "core/EffectRules.lua", "core/EffectParser.lua" }).EffectParser
+	local Parser = Addon.Load({ "EffectLex", "enUS", "EffectRules", "EffectParser" }).EffectParser
 
 	for _, fixture in ipairs(CLIENT) do
 		it(fixture.id .. " " .. fixture.name, function()

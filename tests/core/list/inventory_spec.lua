@@ -1,7 +1,7 @@
 local Addon = require("tests.helpers.addon")
 
 describe("Inventory.Collect", function()
-	local ns = Addon.Load({ "core/Categories.lua", "core/Inventory.lua" })
+	local ns = Addon.Load({ "Categories", "Inventory" })
 	local Collect, FOOD = ns.Inventory.Collect, ns.Categories.FOOD
 
 	local function food(itemID, count, name)
@@ -42,7 +42,7 @@ describe("Inventory.Collect", function()
 end)
 
 describe("Inventory.Collect order and level", function()
-	local ns = Addon.Load({ "core/Categories.lua", "core/Inventory.lua" })
+	local ns = Addon.Load({ "Categories", "Inventory" })
 	local Collect, FOOD = ns.Inventory.Collect, ns.Categories.FOOD
 
 	local function food(itemID, name, itemLevel, minLevel)

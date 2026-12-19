@@ -1,7 +1,7 @@
 local Addon = require("tests.helpers.addon")
 
 describe("Guard.Wrap", function()
-	local Guard = Addon.Load({ "core/Guard.lua" }).Guard
+	local Guard = Addon.Load({ "Guard" }).Guard
 
 	it("passes arguments through", function()
 		local got

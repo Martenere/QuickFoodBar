@@ -99,7 +99,7 @@ local function Uninstall()
 end
 
 describe("SettingsPanel.Register", function()
-	local ns = Addon.Load({ "adapters/AddOn.lua", "core/Options.lua", "ui/SettingsPanel.lua" })
+	local ns = Addon.Load({ "AddOn", "Options", "SettingsPanel" })
 	local SettingsPanel = ns.SettingsPanel
 	local db = { fullEffectText = false, selectMode = "free", slideStep = 32 }
 

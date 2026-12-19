@@ -12,8 +12,8 @@ local CLIENT_TEXTS = {
 }
 
 describe("EditModeAnchor.SAMPLES", function()
-	local ns = Addon.Load({ "core/EffectLex.lua", "core/EffectRules.lua", "core/EffectParser.lua", "core/EffectFormat.lua",
-		"core/Effect.lua", "core/Groups.lua", "ui/EditModeAnchor.lua" })
+	local ns = Addon.Load({ "EffectLex", "enUS", "EffectRules", "EffectParser", "EffectFormat",
+		"Effect", "Groups", "EditModeAnchor" })
 
 	it("match the list's text, colour and tab for the client texts", function()
 		for _, sample in ipairs(ns.EditModeAnchor.SAMPLES) do

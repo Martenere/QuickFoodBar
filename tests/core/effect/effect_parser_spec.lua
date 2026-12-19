@@ -4,7 +4,7 @@ describe("EffectParser", function()
 	local Parser
 
 	before_each(function()
-		Parser = Addon.Load({ "core/EffectLex.lua", "core/EffectRules.lua", "core/EffectParser.lua" }).EffectParser
+		Parser = Addon.Load({ "EffectLex", "enUS", "EffectRules", "EffectParser" }).EffectParser
 	end)
 
 	describe("partial texts", function()

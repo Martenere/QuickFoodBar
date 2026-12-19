@@ -19,7 +19,7 @@ describe("Setup", function()
 		DeleteMacro = function(index)
 			for name, i in pairs(macros) do if i == index then macros[name] = nil end end
 		end
-		local ns = Addon.Load({ "adapters/ActionBar.lua", "adapters/Setup.lua" })
+		local ns = Addon.Load({ "ActionBar", "Setup" })
 		Setup = ns.Setup
 	end)
 

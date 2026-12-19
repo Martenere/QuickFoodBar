@@ -4,10 +4,25 @@ local Addon = {}
 Addon.NAME = "QuickFoodBar"
 Addon.ROOT = "QuickFoodBar/"
 
-function Addon.Load(files)
+-- Path of a module: its file name without ".lua" ("EffectParser", "enUS"), found in Load.xml, so a
+-- file can move to another folder without any test changing. A path ("core/Options.lua") is kept.
+function Addon.Path(module)
+	if module:find("/", 1, true) or module:match("%.lua$") then return module end
+	local found
+	for _, file in ipairs(Addon.LoadFiles()) do
+		if file:match("([^/]+)%.lua$") == module then
+			assert(not found, "two files named " .. module .. ".lua in Load.xml")
+			found = file
+		end
+	end
+	return assert(found, "no file " .. module .. ".lua in Load.xml")
+end
+
+-- Load modules (or paths) in the given order.
+function Addon.Load(modules)
 	local ns = {}
-	for _, file in ipairs(files) do
-		local chunk = assert(loadfile(Addon.ROOT .. file))
+	for _, module in ipairs(modules) do
+		local chunk = assert(loadfile(Addon.ROOT .. Addon.Path(module)))
 		chunk(Addon.NAME, ns)
 	end
 	return ns

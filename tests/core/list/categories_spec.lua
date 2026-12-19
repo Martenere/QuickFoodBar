@@ -1,7 +1,7 @@
 local Addon = require("tests.helpers.addon")
 
 describe("Categories", function()
-	local Categories = Addon.Load({ "core/Categories.lua" }).Categories
+	local Categories = Addon.Load({ "Categories" }).Categories
 
 	it("finds a category by key", function()
 		assert.equals(Categories.FOOD, Categories.Get("food"))

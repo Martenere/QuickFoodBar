@@ -1,7 +1,7 @@
 local Addon = require("tests.helpers.addon")
 
 describe("Tween", function()
-	local Tween = Addon.Load({ "core/Tween.lua" }).Tween
+	local Tween = Addon.Load({ "Tween" }).Tween
 
 	it("clamps progress to 0..1", function()
 		assert.equals(0, Tween.Progress(10, 9, 0.2))

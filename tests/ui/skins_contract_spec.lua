@@ -18,15 +18,15 @@ describe("skin contract", function()
 
 	before_each(function()
 		FakeUI.Install()
-		ns = Addon.Load({ "core/Options.lua", "ui/Chrome.lua", "ui/RowButton.lua", "ui/skins/Skins.lua",
-			"ui/skins/Neutral.lua", "ui/skins/Blizzlike.lua", "ui/skins/Hypermodern.lua" })
+		ns = Addon.Load({ "Options", "Chrome", "RowButton", "Skins",
+			"Neutral", "Blizzlike", "Hypermodern" })
 		ns.Player = { FullColor = function(_, normal) return normal end }
 	end)
 
 	after_each(function() FakeUI.Uninstall() end)
 
 	it("registers every style the settings offer", function()
-		local options = Addon.Load({ "core/Options.lua" }).Options
+		local options = Addon.Load({ "Options" }).Options
 		for key in pairs(options.CHOICES.style) do assert.truthy(ns.Skins.list[key]) end
 		assert.equals(#ns.Skins.ORDER, 3)
 	end)

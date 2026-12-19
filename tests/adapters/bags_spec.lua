@@ -4,7 +4,7 @@ local FakeWoW = require("tests.helpers.fakewow")
 describe("Bags.Scan", function()
 	after_each(function() FakeWoW.Uninstall() end)
 
-	local Bags = Addon.Load({ "adapters/Bags.lua" }).Bags
+	local Bags = Addon.Load({ "Bags" }).Bags
 
 	it("returns no slots for empty bags", function()
 		FakeWoW.Install({ bags = { [0] = { size = 16 } } })

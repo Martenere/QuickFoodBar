@@ -4,7 +4,7 @@ describe("Options", function()
 	local Options
 
 	before_each(function()
-		Options = Addon.Load({ "core/Options.lua" }).Options
+		Options = Addon.Load({ "Options" }).Options
 	end)
 
 	it("returns defaults before Init", function()

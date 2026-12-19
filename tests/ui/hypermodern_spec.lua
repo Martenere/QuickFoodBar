@@ -9,8 +9,8 @@ describe("hypermodern hover sweep", function()
 
 	before_each(function()
 		FakeUI.Install({ time = 0 })
-		ns = Addon.Load({ "core/Options.lua", "core/Tween.lua", "ui/Chrome.lua", "ui/RowButton.lua",
-			"ui/skins/Skins.lua", "ui/skins/Hypermodern.lua" })
+		ns = Addon.Load({ "Options", "Tween", "Chrome", "RowButton",
+			"Skins", "Hypermodern" })
 		ns.Player = { FullColor = function(_, normal) return normal end }
 		skin = ns.Skins.Get("hypermodern")
 		row = skin.NewRow(CreateFrame("Frame", nil, UIParent), "TestSweepRow",

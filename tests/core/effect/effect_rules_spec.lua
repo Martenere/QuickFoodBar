@@ -3,7 +3,7 @@
 local Addon = require("tests.helpers.addon")
 
 describe("EffectRules", function()
-	local ns = Addon.Load({ "core/EffectLex.lua", "core/EffectRules.lua", "core/EffectParser.lua" })
+	local ns = Addon.Load({ "EffectLex", "enUS", "EffectRules", "EffectParser" })
 	local function Parse(text) return ns.EffectParser.Parse(text) end
 
 	-- The fields in `expected` match (lists: same length, each item matched the same way). Fields the

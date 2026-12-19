@@ -1,16 +1,19 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
 	<!-- Load order. /reload reads this file again, so new files here need no client restart. -->
-	<Script file="core\Categories.lua"/>
-	<Script file="core\Inventory.lua"/>
-	<Script file="core\ListLayout.lua"/>
+	<Script file="core\list\Categories.lua"/>
+	<Script file="core\list\Inventory.lua"/>
+	<Script file="core\list\ListLayout.lua"/>
+	<Script file="core\list\Groups.lua"/>
 	<Script file="core\Tween.lua"/>
-	<Script file="core\EffectLex.lua"/>
-	<Script file="core\EffectRules.lua"/>
-	<Script file="core\EffectParser.lua"/>
-	<Script file="core\EffectFormat.lua"/>
-	<Script file="core\Effect.lua"/>
-	<Script file="core\EffectSamples.lua"/>
-	<Script file="core\Groups.lua"/>
+	<!-- Effect parser: the language registry, then the packs (only the client's is built), then the
+	     kinds that build them. -->
+	<Script file="core\effect\EffectLex.lua"/>
+	<Script file="core\effect\lang\enUS.lua"/>
+	<Script file="core\effect\EffectRules.lua"/>
+	<Script file="core\effect\EffectParser.lua"/>
+	<Script file="core\effect\EffectFormat.lua"/>
+	<Script file="core\effect\Effect.lua"/>
+	<Script file="core\effect\EffectSamples.lua"/>
 	<Script file="core\Options.lua"/>
 	<Script file="core\Guard.lua"/>
 	<Script file="core\SelfTest.lua"/>

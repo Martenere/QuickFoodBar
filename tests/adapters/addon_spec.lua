@@ -5,11 +5,11 @@ describe("AddOn", function()
 
 	it("shows the TOC title as the addon name", function()
 		C_AddOns = { GetAddOnMetadata = function(_, field) return field == "Title" and "QuickFoodBar" or nil end }
-		assert.equals("QuickFoodBar", Addon.Load({ "adapters/AddOn.lua" }).TITLE)
+		assert.equals("QuickFoodBar", Addon.Load({ "AddOn" }).TITLE)
 	end)
 
 	it("falls back to the folder name", function()
-		assert.equals("QuickFoodBar", Addon.Load({ "adapters/AddOn.lua" }).TITLE)
+		assert.equals("QuickFoodBar", Addon.Load({ "AddOn" }).TITLE)
 	end)
 
 	it("is titled QuickFoodBar in the TOC", function()

@@ -140,8 +140,48 @@ function Diagnostics.OnEnteringWorld()
 	local pending = saved.pending
 	if not pending then return end
 	saved.pending = nil
+	-- Ask for the reference items now, so their tooltips have loaded when the checks run.
+	for _, id in ipairs(Diagnostics.TextItems()) do Diagnostics.RequestItem(id) end
 	After(Diagnostics.DELAY, function() Diagnostics.Run(pending.shots) end)
 end
+
+-- Reference items: the items of tests/pinned/effect_client_texts_spec.lua (every enUS wording the
+-- parser knows, with its parsed effect) and of EffectSamples. Their texts in another client language
+-- pair with those known results, which is what a language pack is tested against.
+Diagnostics.PINNED_ITEMS = { 159, 422, 1179, 1401, 2680, 3220, 4537, 4540, 5472, 5476, 6887, 8766, 8952, 11951,
+	12217, 13724, 13810, 18269, 19696, 20062, 238638, 238641, 287964 }
+
+-- Load an item and its spell: the tooltip's Use line comes from the spell, which loads apart.
+-- Returns the spell ID, or nil while the item is not loaded.
+function Diagnostics.RequestItem(id)
+	C_Item.RequestLoadItemDataByID(id)
+	local _, spellID = C_Item.GetItemSpell(id)
+	if spellID and C_Spell and C_Spell.RequestLoadSpellData then C_Spell.RequestLoadSpellData(spellID) end
+	return spellID
+end
+
+function Diagnostics.TextItems()
+	local ids, seen = {}, {}
+	local function Add(id)
+		if id and not seen[id] then seen[id] = true; ids[#ids + 1] = id end
+	end
+	for _, id in ipairs(Diagnostics.PINNED_ITEMS) do Add(id) end
+	for _, sample in ipairs(ns.EffectSamples) do Add(sample.itemID) end
+	return ids
+end
+
+-- Client strings that name stats, resources, times and number formats: a start for a language
+-- pack's words. Missing ones are left out.
+Diagnostics.GLOBAL_STRINGS = {
+	"ITEM_SPELL_TRIGGER_ONUSE", "HEALTH", "MANA", "ENERGY", "RAGE", "DEFENSE",
+	"SPELL_STAT1_NAME", "SPELL_STAT2_NAME", "SPELL_STAT3_NAME", "SPELL_STAT4_NAME", "SPELL_STAT5_NAME",
+	"ITEM_MOD_STRENGTH_SHORT", "ITEM_MOD_AGILITY_SHORT", "ITEM_MOD_STAMINA_SHORT", "ITEM_MOD_INTELLECT_SHORT",
+	"ITEM_MOD_SPIRIT_SHORT", "ITEM_MOD_ATTACK_POWER_SHORT", "ITEM_MOD_SPELL_POWER_SHORT",
+	"ITEM_MOD_SPELL_DAMAGE_DONE_SHORT", "ITEM_MOD_SPELL_HEALING_DONE_SHORT", "ITEM_MOD_CRIT_RATING_SHORT",
+	"ITEM_MOD_HIT_RATING_SHORT", "ITEM_MOD_MANA_REGENERATION_SHORT", "ITEM_MOD_HEALTH_REGEN_SHORT",
+	"SECONDS", "MINUTES", "HOURS", "SECONDS_ABBR", "MINUTES_ABBR", "HOURS_ABBR", "SPELL_DURATION_SEC",
+	"SPELL_DURATION_MIN", "ITEM_COOLDOWN_TIME", "ITEM_COOLDOWN_TOTAL", "LARGE_NUMBER_SEPERATOR", "DECIMAL_SEPERATOR",
+}
 
 -- Checks -------------------------------------------------------------------------------------------
 -- Each one saves what an agent needs to judge the addon without asking the player. Add a check here
@@ -262,6 +302,29 @@ SelfTest.Add("list", function(t)
 			end
 		end)
 	end
+end)
+
+-- The reference items' tooltip lines, Use text (Items.EffectText) and spell description, and the
+-- client strings, in the client's language: the data for a language pack. Fails while an item or its
+-- spell is still loading: an item with a spell but no Use line (run it again).
+SelfTest.Add("texts", function(t)
+	t.data = { locale = GetLocale and GetLocale(), items = {}, strings = {} }
+	local loading = {}
+	local prefix = ITEM_SPELL_TRIGGER_ONUSE or "Use:"
+	for _, id in ipairs(Diagnostics.TextItems()) do
+		local spellID = Diagnostics.RequestItem(id)
+		local lines = ns.Items.TooltipLines(id)
+		local hasUse = false
+		for _, line in ipairs(lines or {}) do hasUse = hasUse or line:sub(1, #prefix) == prefix end
+		if lines and (hasUse or not spellID) then
+			t.data.items[#t.data.items + 1] = { id = id, lines = lines, spellID = spellID, use = ns.Items.EffectText(id),
+				spell = spellID and C_Spell and C_Spell.GetSpellDescription and C_Spell.GetSpellDescription(spellID) or nil }
+		else
+			loading[#loading + 1] = id
+		end
+	end
+	for _, name in ipairs(Diagnostics.GLOBAL_STRINGS) do t.data.strings[name] = _G[name] end
+	t:Expect(#loading == 0, #loading .. " items still loading (" .. table.concat(loading, ", ") .. "): run it again")
 end)
 
 -- Errors the addon reported this session, before the self-test ran.

@@ -8,8 +8,8 @@ describe("EditModeAnchor", function()
 		FakeUI.Install()
 		callbacks = {}
 		EventRegistry = { RegisterCallback = function(_, event, fn) callbacks[event] = fn end }
-		ns = Addon.Load({ "core/Options.lua", "core/Groups.lua", "core/ListLayout.lua", "core/Tween.lua",
-			"ui/Chrome.lua", "ui/RowButton.lua", "ui/skins/Skins.lua", "ui/skins/Neutral.lua", "ui/skins/Blizzlike.lua", "ui/skins/Hypermodern.lua", "ui/ListView.lua", "ui/EditModeAnchor.lua" })
+		ns = Addon.Load({ "Options", "Groups", "ListLayout", "Tween",
+			"Chrome", "RowButton", "Skins", "Neutral", "Blizzlike", "Hypermodern", "ListView", "EditModeAnchor" })
 		ns.Player = { FullColor = function(_, normal) return normal end }
 		ns.Options.Init({ openAt = "fixed" })
 		ns.EditModeAnchor.Register()

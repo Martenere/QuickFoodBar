@@ -70,7 +70,7 @@ icons_lua() {
 		curl -fsS -A "qfb-screens" -o "$table.part" "https://wago.tools/db2/Item/csv?product=wowf"
 		mv "$table.part" "$table"
 	fi
-	grep -oP "itemID = \K\d+" QuickFoodBar/core/EffectSamples.lua | sort -u |
+	grep -oP "itemID = \K\d+" QuickFoodBar/core/effect/EffectSamples.lua | sort -u |
 		awk -F, 'NR == FNR { want[$1] = 1; next } FNR == 1 { for (i = 1; i <= NF; i++) if ($i == "IconFileDataID") col = i; next }
 			($1 in want) { printf "[%s] = %s, ", $1, $col }' - "$table"
 }

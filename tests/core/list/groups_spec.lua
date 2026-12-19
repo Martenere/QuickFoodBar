@@ -1,7 +1,7 @@
 local Addon = require("tests.helpers.addon")
 
 describe("Groups", function()
-	local Groups = Addon.Load({ "core/Groups.lua" }).Groups
+	local Groups = Addon.Load({ "Groups" }).Groups
 
 	local function E(name, kind, bonus) return { name = name, kind = kind, bonus = bonus } end
 	local function Names(entries)

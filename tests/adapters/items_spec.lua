@@ -4,7 +4,7 @@ local FakeWoW = require("tests.helpers.fakewow")
 describe("Items.EffectText", function()
 	after_each(function() FakeWoW.Uninstall() end)
 
-	local Items = Addon.Load({ "adapters/Items.lua" }).Items
+	local Items = Addon.Load({ "Items" }).Items
 
 	it("returns the Use: line without the prefix", function()
 		FakeWoW.Install({ items = { [1] = FakeWoW.BREAD } })
