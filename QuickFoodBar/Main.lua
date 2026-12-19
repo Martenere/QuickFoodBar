@@ -4,8 +4,9 @@ local _, ns = ...
 BINDING_HEADER_QUICKFOODBAR = ns.TITLE
 BINDING_NAME_QUICKFOODBAR_OPEN = "Show consumables"
 
--- Read effect texts in the client's language (the reference language when it has no pack).
-if GetLocale then ns.EffectParser.SetLocale(GetLocale()) end
+-- Read effect texts, and label them, in the client's language (the reference language when it has
+-- no pack).
+if GetLocale then ns.Effect.SetLocale(GetLocale()) end
 
 -- Every entry point runs through Guard: an error shows one line in chat (and goes to the error
 -- handler, so BugSack gets it) instead of silently doing nothing. The self-test saves it too.

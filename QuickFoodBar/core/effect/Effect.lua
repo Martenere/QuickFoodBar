@@ -5,6 +5,13 @@ local _, ns = ...
 local Effect = {}
 ns.Effect = Effect
 
+-- Read effect texts and show their labels in `locale`'s language (the reference language where it
+-- has no pack or no labels).
+function Effect.SetLocale(locale)
+	ns.EffectParser.SetLocale(locale)
+	ns.EffectFormat.SetLocale(locale)
+end
+
 -- The parsed effect of a Use text (see EffectParser), or nil for no text. Cached and shared: do not
 -- change it. effect.partial is set when the text looks partly loaded.
 function Effect.Parse(text)

@@ -11,11 +11,17 @@ ns.EffectLex = Lex
 
 -- Language packs: locale -> function returning { words, sentences } (see EffectRules). The function
 -- runs only when the client uses that language, so other languages cost no tables.
-local Languages = { builders = {}, DEFAULT = "enUS" }
+local Languages = { builders = {}, labels = {}, DEFAULT = "enUS" }
 ns.EffectLanguages = Languages
 
 function Languages.Register(locale, build)
 	Languages.builders[locale] = build
+end
+
+-- Display labels of a language: { short = {...}, long = {...}, words = {...} }, with the keys of
+-- EffectFormat.LABELS (the reference labels). A missing key shows the reference label.
+function Languages.RegisterLabels(locale, labels)
+	Languages.labels[locale] = labels
 end
 
 -- Stats that are rates per 5 seconds: their unit is "per5" in every language.

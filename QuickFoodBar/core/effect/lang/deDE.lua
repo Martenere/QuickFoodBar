@@ -58,6 +58,8 @@ Languages.Register("deDE", function()
 			{ "({NUM}) (%S+) lang (Eure %S+) um ({NUM})", "%3 um %4 für %1 %2" },
 			{ "für ({NUM}) (%S+) um ({NUM})", "um %3 für %1 %2" },
 			{ "^Erhöht bei Verzehr die (.+)$", "Erhöht %1 bei Verzehr" },
+			-- "Spuckt für die nächsten 10 Min. gelegentlich Flammen …" -> "Spuckt gelegentlich Flammen … für die nächsten 10 Min."
+			{ "^(%S+) für die nächsten ({NUM}) (%S+) gelegentlich (.+)$", "%1 gelegentlich %4 für die nächsten %2 %3" },
 			-- "werdet Ihr satt und Eure Ausdauer und Willenskraft wird 15 Min. lang erhöht"
 			{ "werdet Ihr satt und Eure (.+) wird ({NUM}) (%S+) lang erhöht$", "werdet Ihr satt und erhaltet %2 %3 lang %1" },
 			{ "^(Restores %S+) of your ", "%1 Eurer " }, { "^(Restores .-) and ", "%1 und " }, -- English texts
@@ -98,7 +100,7 @@ Languages.Register("deDE", function()
 		{ name = "drunk", kind = "drunk", pattern = "^(.+) und macht Euch ziemlich betrunken$" },
 		{ name = "drunkFull", kind = "drunk", pattern = "^(.+) und füllt Euch bis oben hin ab$" },
 		{ name = "alcohol", kind = "alcohol", keys = { "ein", "eine" }, pattern = "^Eine? (.-) ?alkoholisches Getränk$" },
-		{ name = "proc", kind = "proc", order = { 3, 1, 2 }, pattern = "^%S+ für die nächsten ({NUM}) (%S+) gelegentlich (.+)$" },
+		{ name = "proc", kind = "proc", pattern = "^(.+) für die nächsten ({NUM}) (%S+)$" },
 		{ name = "cooldown", kind = "cooldown", keys = { "(" }, pattern = "^%(({NUM}) (%S+) Abklingzeit%)$" },
 		{ name = "usableIn", kind = "usableIn", keys = { "nur" }, pattern = "^Nur i[mn] (.+) benutzbar$" },
 		{ name = "feast", kind = "feast", keys = { "serviert" }, needs = "restore",
@@ -118,3 +120,25 @@ Languages.Register("deDE", function()
 
 	return { words = words, sentences = sentences }
 end)
+
+-- Labels for the list, with the keys of EffectFormat.LABELS. Short: the abbreviations German players
+-- use (LP Lebenspunkte, EP Erfahrungspunkte); long: the client's own stat names.
+Languages.RegisterLabels("deDE", {
+	short = {
+		health = "LP", mana = "Mana", energy = "Energie", rage = "Wut",
+		stamina = "Ausd", spirit = "Wil", strength = "Stä", agility = "Bew", intellect = "Int",
+		attackPower = "AK", spellDamage = "ZS", healingPower = "Heil", critChance = "Krit", hitChance = "Treffer",
+		defense = "Vert", armor = "Rüst", movementSpeed = "Tempo", manaRegen = "MP5", healthRegen = "LP5",
+		statHealth = "LP", skill = "fertigkeit", xp = "EP",
+	},
+	long = {
+		health = "Gesundheit", mana = "Mana", energy = "Energie", rage = "Wut",
+		stamina = "Ausdauer", spirit = "Willenskraft", strength = "Stärke", agility = "Beweglichkeit",
+		intellect = "Intelligenz", attackPower = "Angriffskraft", spellDamage = "Zauberschaden",
+		healingPower = "Heilkraft", critChance = "kritische Trefferchance", hitChance = "Trefferchance",
+		defense = "Verteidigung", armor = "Rüstung", movementSpeed = "Bewegungsgeschwindigkeit",
+		manaRegen = "Mana alle 5 Sek.", healthRegen = "Gesundheit alle 5 Sek.", statHealth = "Gesundheit",
+		skill = "fertigkeit", xp = "Erfahrung",
+	},
+	words = { sec = " Sek.", min = " Min.", hour = " Std.", hours = " Std.", inZone = " in " },
+})

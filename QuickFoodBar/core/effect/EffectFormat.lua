@@ -1,5 +1,7 @@
 -- Parsed food effect (EffectParser) -> text for the list. Pure Lua: no WoW API. Presentation only:
--- labels live here and nowhere else, so changing them never changes parsing.
+-- labels never change parsing. LABELS are the reference (English) labels; a language pack may
+-- register its own (EffectLanguages.RegisterLabels in lang/<locale>.lua), and Format.SetLocale picks
+-- them, with the reference label for any key a language leaves out.
 local _, ns = ...
 
 local Format = {}
@@ -21,7 +23,28 @@ Format.LABELS = {
 		movementSpeed = "movement speed", manaRegen = "mana per 5 sec", healthRegen = "health per 5 sec",
 		statHealth = "health", skill = " skill", xp = "experience",
 	},
+	-- Durations (of procs) and the zone of a buff in the long style.
+	words = { sec = " sec", min = " min", hour = " hour", hours = " hours", inZone = " in " },
 }
+
+local current = Format.LABELS -- the labels in use
+
+-- Use the labels of `locale` (the reference labels when the language has none).
+function Format.SetLocale(locale)
+	local own = ns.EffectLanguages.labels[locale]
+	if not own then
+		current = Format.LABELS
+		return
+	end
+	current = {}
+	for style, reference in pairs(Format.LABELS) do
+		current[style] = setmetatable({}, { __index = function(_, key)
+			local value = own[style] and own[style][key]
+			if value == nil then value = reference[key] end
+			return value
+		end })
+	end
+end
 
 local function Round(value)
 	return tostring(math.floor(value + 0.5))
@@ -29,12 +52,13 @@ end
 
 -- 600 -> "10 min", 3600 -> "1 hour", 25 -> "25 sec".
 local function Duration(seconds)
+	local words = current.words
 	if seconds >= 3600 and seconds % 3600 == 0 then
 		local hours = seconds / 3600
-		return hours .. (hours == 1 and " hour" or " hours")
+		return hours .. (hours == 1 and words.hour or words.hours)
 	end
-	if seconds >= 60 and seconds % 60 == 0 then return (seconds / 60) .. " min" end
-	return Round(seconds) .. " sec"
+	if seconds >= 60 and seconds % 60 == 0 then return (seconds / 60) .. words.min end
+	return Round(seconds) .. words.sec
 end
 
 -- "875 HP (32/s)", "875-1125 HP", "30 HP", "50% HP (2%/s)", "100% HP (5%/s)".
@@ -79,7 +103,7 @@ local function Group(buffs, first, last, labels, style)
 	for i = first, last do names[#names + 1] = StatLabel(buffs[i], labels) end
 	text = text .. table.concat(names, "/")
 	if head.zone then
-		text = text .. (style == "long" and (" in " .. head.zone) or (" (" .. head.zone .. ")"))
+		text = text .. (style == "long" and (current.words.inZone .. head.zone) or (" (" .. head.zone .. ")"))
 	end
 	return text
 end
@@ -104,11 +128,11 @@ end
 -- "long" ("875 health (32/s) · +25 Agility, +10 Stamina · +5% experience"). nil when the effect has
 -- no restore, buff, experience bonus or proc (only text no rule understood).
 function Format.Summary(effect, style)
-	local labels = Format.LABELS[style or "short"]
+	local styleLabels = current[style or "short"]
 	local parts = {}
-	for _, restore in ipairs(effect.restores) do parts[#parts + 1] = Restore(restore, labels) end
-	if #effect.buffs > 0 then parts[#parts + 1] = Buffs(effect.buffs, labels, style) end
-	if effect.xp then parts[#parts + 1] = "+" .. Round(effect.xp.percent) .. "% " .. labels.xp end
+	for _, restore in ipairs(effect.restores) do parts[#parts + 1] = Restore(restore, styleLabels) end
+	if #effect.buffs > 0 then parts[#parts + 1] = Buffs(effect.buffs, styleLabels, style) end
+	if effect.xp then parts[#parts + 1] = "+" .. Round(effect.xp.percent) .. "% " .. styleLabels.xp end
 	for _, proc in ipairs(effect.procs) do parts[#parts + 1] = Proc(proc) end
 	if #parts == 0 then return nil end
 	return table.concat(parts, " · ")
