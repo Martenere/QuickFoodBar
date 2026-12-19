@@ -2,15 +2,15 @@ local Addon = require("tests.helpers.addon")
 local FakeWoW = require("tests.helpers.fakewow")
 local FakeUI = require("tests.helpers.fakeui")
 
--- The self-test's cost checks ("refresh", "scan", "tooltips", "selection"): they pass on the fixed
--- addon, and fail when a fix is undone, so a pass in the real client means something.
+-- The self-test's cost checks ("refresh", "scan", "tooltips", "selection"): they pass on the addon
+-- as it is, and fail when it does the costly thing, so a pass in the real client means something.
 local SWORD = { name = "Sword", icon = 105, classID = 2, subClassID = 7, itemLevel = 20, minLevel = 15 }
 local CHECKS = { "refresh", "scan", "tooltips", "selection" }
 
 describe("self-test cost checks", function()
 	local ns
 
-	-- breakIt (optional): runs after the reload, before the checks.
+	-- breakIt (optional): runs after login, before the self-test runs.
 	local function Run(breakIt)
 		FakeUI.Install()
 		FakeWoW.Install({
@@ -81,7 +81,7 @@ describe("self-test cost checks", function()
 			local entries = ns.App.Entries
 			ns.App.Entries = function()
 				local out = entries()
-				for _, entry in ipairs(out) do ns.Items.EffectText(entry.itemID) end -- as before the cache
+				for _, entry in ipairs(out) do ns.Items.EffectText(entry.itemID) end -- reads every tooltip again
 				return out
 			end
 		end)

@@ -11,9 +11,8 @@ ns.App = App
 App.category = ns.Categories.FOOD
 
 -- onBlocked (optional): called when the list cannot open because of combat.
--- later (optional): later(fn) runs fn once on the next frame (Main passes C_Timer.After(0, fn)).
--- With it, many refresh reasons in one frame (a burst of item data) make one refresh; without it
--- each refresh runs at once.
+-- later (optional): later(fn) runs fn once on the next frame. With it, many refresh reasons in one
+-- frame while the list is open (a burst of item data) make one refresh; without it each runs at once.
 function App.Init(view, onBlocked, later)
 	App.view, App.onBlocked, App.later = view, onBlocked, later
 end
@@ -26,7 +25,7 @@ App.MAX_TRIES = 3
 App.waitingFor = {}
 -- itemID -> refreshes in this open that found its Use text missing.
 local tries = {}
--- itemID -> its Use text, once read whole: the tooltip is read once per item, not on every open.
+-- itemID -> its Use text, once read whole.
 local texts = {}
 
 local function Wait(itemID)
@@ -41,9 +40,10 @@ end
 -- Usable items in the category, strongest first, each with `detail` (its effect text, short or full)
 -- `bonus` (the effect gives more than health or mana) and `resource` ("health", "mana" or "both":
 -- what must be full for the item to be wasted; the view asks the client, as health can be secret).
--- Some data is missing (item level or effect text, or effect text only partly loaded) when
--- App.waiting is true afterwards. With the debug option debugEffectTexts, the entries are the
--- sample texts of App.samples (all of EffectSamples until App.Open picks some) instead of the bags.
+-- App.waiting is true afterwards while some data may still arrive (item level, or effect text missing
+-- or only partly loaded); App.waitingFor holds those items. With the debug option debugEffectTexts,
+-- the entries are the sample texts of App.samples (all of EffectSamples until App.Open picks some)
+-- instead of the bags.
 local function BagEntries()
 	local slots = ns.Bags.Scan(InCategory)
 	for _, slot in ipairs(slots) do

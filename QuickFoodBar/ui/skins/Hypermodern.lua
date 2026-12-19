@@ -63,7 +63,6 @@ local function NewRow(parent, name, handlers)
 	row.Lit = ns.Chrome.SoftRect(row, ROW_RADIUS, 1)
 	row.Glow = row:CreateTexture(nil, "BACKGROUND", nil, 2)
 	row.Glow:SetColorTexture(1, 1, 1, 1)
-	-- The glow's two ends, made once and set again on each frame of the sweep.
 	row.glowFrom, row.glowTo = CreateColor(1, 1, 1, 0), CreateColor(1, 1, 1, 0)
 
 	row.Accent = ns.Chrome.LeftBar(row, ROW_RADIUS, BAR_WIDTH, "ARTWORK")

@@ -29,12 +29,12 @@ local function Blocked()
 	print(ns.TITLE .. ": can't open in combat. WoW locks action buttons until combat ends.")
 end
 
--- A click on a row uses the item, then the list closes. The gear closes it and opens the settings.
 -- A refresh asked for while the list is open runs on the next frame, once however often it was
 -- asked for in this one.
 local function NextFrame(fn)
 	C_Timer.After(0, Guarded(fn))
 end
+-- A click on a row uses the item, then the list closes. The gear closes it and opens the settings.
 ns.App.Init(ns.ListView.New(Guarded(function() ns.App.Close() end), Guarded(function()
 	ns.App.Close()
 	ns.SettingsPanel.Open()
@@ -47,10 +47,10 @@ function QuickFoodBar_OnBinding(keystate)
 	onBinding(keystate)
 end
 
--- Events. Some are needed only while something is open, and are listened to only then:
--- the client sends item data and bag events in bursts of hundreds.
+-- Events. Some matter only while something is open, and are listened to only then: the client
+-- sends them often (item data in bursts of hundreds).
 local events = CreateFrame("Frame")
-ns.events = events -- for the self-test (dev/Diagnostics.lua)
+ns.events = events
 local LIST_EVENTS = { "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED" } -- while the list is open
 local WELCOME_EVENTS = { "UPDATE_BINDINGS", "UPDATE_MACROS" } -- while the first-use window is open
 local function Listen(list, on)
@@ -92,7 +92,7 @@ local handlers = {
 	end,
 	BAG_UPDATE_DELAYED = function() ns.App.OnBagsChanged() end,
 	GET_ITEM_INFO_RECEIVED = function(itemID) ns.App.OnItemDataLoaded(itemID) end,
-	-- Every loading screen. The first-use check waits for the first one out of combat.
+	-- Every loading screen. The first-use check runs after each until it has run once out of combat.
 	PLAYER_ENTERING_WORLD = function()
 		if not welcomeChecked then C_Timer.After(2, Guarded(CheckWelcome)) end
 		if ns.Diagnostics then ns.Diagnostics.OnEnteringWorld() end
@@ -116,7 +116,7 @@ end
 for event, handler in pairs(handlers) do handlers[event] = Guarded(handler) end
 events:SetScript("OnEvent", function(_, event, ...) handlers[event](...) end)
 
--- The list's events, from the moment it shows until it is hidden (also after its fade-out).
+-- The list's events, from the moment it shows until it is hidden (after its fade-out, if any).
 local listFrame = ns.App.view.frame
 listFrame:HookScript("OnShow", function() Listen(LIST_EVENTS, true) end)
 listFrame:HookScript("OnHide", function() Listen(LIST_EVENTS, false) end)

@@ -217,10 +217,10 @@ Diagnostics.GLOBAL_STRINGS = {
 }
 
 -- Probe: what the open list costs ---------------------------------------------------------------
--- Runs over a few frames before the checks (they are synchronous), and leaves its numbers in
+-- Runs for about 2 s before the checks (they are synchronous), and leaves its numbers in
 -- Diagnostics.probe for the checks "refresh", "scan" and "tooltips". It opens the list, sends it
 -- bursts of item data, opens it again, and counts through wrappers that exist only during the probe,
--- so a release build counts nothing.
+-- so outside it the addon counts nothing.
 --   refresh:  the real item data that arrives meanwhile (the reference items of "texts" load then), then
 --             synthetic GET_ITEM_INFO_RECEIVED bursts through the addon's own event frame: for other
 --             items, then for an item the list waits for.
@@ -311,20 +311,20 @@ function Diagnostics.Probe(done)
 
 	local entries
 	local steps = {}
-	-- 1. Open: the first tooltip reads of this session, and the list's events are listened to.
+	-- Open: the first tooltip reads of this session, and the list's events are listened to.
 	steps[1] = Step(function()
 		counts.reads = 0
 		ns.App.Open()
 		entries = ns.App.view.entries or {}
 		probe.tooltips.firstOpen = { reads = counts.reads, entries = #entries }
 		probe.events.whileOpen = Registered(ns.events, LIST_EVENTS)
-		-- 2. Real item data that arrives meanwhile. Nothing is asked for here: extra loads would slow the
-		-- reference items the "texts" check waits for.
+		-- Then collect the real item data that arrives. Nothing is asked for here: extra loads would
+		-- slow the reference items the "texts" check waits for.
 		counts.refreshes = 0
 		watch:RegisterEvent(EVENT)
 		C_Timer.After(Diagnostics.REAL_WAIT, steps[2])
 	end)
-	-- 3. A synthetic burst for items the list does not wait for.
+	-- Save the real events' numbers, then send a synthetic burst for items the list does not wait for.
 	steps[2] = Step(function()
 		watch:UnregisterEvent(EVENT)
 		local waitedFrames = 0
@@ -342,7 +342,7 @@ function Diagnostics.Probe(done)
 		end
 		AfterFrames(2, steps[3])
 	end)
-	-- 4. A synthetic burst for one item the list waits for: one refresh, on the next frame.
+	-- A synthetic burst for one item the list waits for: one refresh, on the next frame.
 	steps[3] = Step(function()
 		probe.refresh.others = { events = Diagnostics.BURST, refreshes = counts.refreshes }
 		local id = entries[1] and entries[1].itemID or Diagnostics.PINNED_ITEMS[1]
@@ -352,7 +352,7 @@ function Diagnostics.Probe(done)
 		probe.refresh.waited = { itemID = id, events = Diagnostics.BURST, sameFrame = counts.refreshes }
 		AfterFrames(2, steps[4])
 	end)
-	-- 5. Close and open again: the Use texts come from the cache now.
+	-- Close and open again: the Use texts come from the cache now.
 	steps[4] = Step(function()
 		probe.refresh.waited.refreshes = counts.refreshes
 		ns.App.view:HideNow()
@@ -504,8 +504,8 @@ local function Probed(t, key)
 	return true
 end
 
--- Item data while the list is open: refreshes only for items it waits for, at most one per frame,
--- and its events are listened to only while it is open.
+-- Item data while the list is open: refreshes only for items it waits for, at most one per frame.
+-- The list's events are listened to only while it is open, the first-use window's only while it is.
 SelfTest.Add("refresh", function(t)
 	if not Probed(t, "refresh") then return end
 	local d, events = t.data, Diagnostics.probe.events

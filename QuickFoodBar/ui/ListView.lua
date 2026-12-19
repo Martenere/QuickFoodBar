@@ -181,7 +181,6 @@ function View:AddRow(entry, left, top, key)
 	local m = self.skin.metrics
 	row:SetHitRectInsets(key and m.keyOutside and -m.keySpace or 0, 0, 0, -m.rowGap)
 	row.height = row:Fit(m.rowWidth)
-	-- A row that stays lit across a refresh keeps its look (no new hover sweep).
 	if row ~= self.selected then row:SetSelected(false) end
 	row:EnableMouse(self:PointerTakesMouse())
 	self:Put(row, left, top)
@@ -255,7 +254,8 @@ end
 -- background does not change what a click uses.
 -- Free mode: the same row frame. It is still the one under the mouse (when it moves away, the client
 -- sends the leave and enter itself), now with its new item: what a click on it uses.
--- Slide mode: the same item, wherever it went; the mouse travel is shifted to point at it.
+-- Slide mode: the same item, wherever it went; the mouse travel is shifted to point at it. When the
+-- item is gone, the row the mouse travel points at.
 function View:KeepSelection(kept, keptIndex, keptID)
 	if not keptIndex then return self:Select(nil) end
 	if self.mode ~= "slide" then return self:Select(keptIndex <= self.used and kept or nil) end
@@ -301,7 +301,7 @@ function View:SetTab(key)
 	if self.tab == key then return end
 	self.tab = key
 	self:Layout()
-	-- Slide mode: a new tab starts again from its first row (the player chose it; a refresh does not).
+	-- Slide mode: a new tab starts again from its first row.
 	if self.mode == "slide" and self:IsShown() then self:StartSlide() end
 end
 

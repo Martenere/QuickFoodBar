@@ -159,8 +159,7 @@ end
 -- fade; each corner takes the alpha of its side.
 function Chrome.SetFade(rects, color, left, right)
 	rects.fade = { color, left, right }
-	-- Two colour objects per shape, set again on each call: SetSpan calls this on every frame of an
-	-- animation.
+	-- Two colour objects per shape, set again on each call: this runs on every frame of an animation.
 	rects.from = rects.from or CreateColor(0, 0, 0, 0)
 	rects.to = rects.to or CreateColor(0, 0, 0, 0)
 	local from, to = rects.from, rects.to

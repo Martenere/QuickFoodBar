@@ -15,8 +15,8 @@ end
 -- Slot: { itemID, count, name, icon, quality, classID, subClassID, itemLevel, minLevel }
 -- wanted (optional): wanted(slot) is true for the slots the caller needs in full; it sees every field
 -- but itemLevel and minLevel. Only those slots read itemLevel and minLevel (nil until the client has
--- the item data: Scan asks for it then), so gear and trade goods never make the client load
--- anything. Without `wanted`, every slot.
+-- the item data: Scan asks for it then), so the other slots never make the client load anything.
+-- Without `wanted`, every slot.
 function Bags.Scan(wanted)
 	local slots = {}
 	for bag = 0, NUM_BAG_SLOTS or 4 do
