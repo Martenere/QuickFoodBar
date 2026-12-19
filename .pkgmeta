@@ -3,6 +3,12 @@
 # comment out the @debug@ blocks (the development tools in Load.xml and the TOC).
 package-as: QuickFoodBar
 
+# The release notes players see (CurseForge and GitHub): CHANGELOG.md, written by hand for each
+# release, not the commit messages.
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
 move-folders:
   QuickFoodBar/QuickFoodBar: QuickFoodBar
 
