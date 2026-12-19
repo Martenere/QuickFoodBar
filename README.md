@@ -21,8 +21,7 @@ can stay as they are.
   Edit Mode.
 - Each row shows a short version of the item's effect: health and mana, per second, and buffs such
   as `+10 Sta` or `+5% XP`.
-- Reads item texts in English and German clients. On a German client the effects use German labels
-  (`+10 Ausd`, `+5% EP`); the settings are still in English.
+- Works with English and German game clients.
 - Food or drink that only restores health or mana is greyed out while that is full.
 - Tabs for All, Food and Drink. Point at a tab or scroll the mouse wheel to change.
 - Three styles: Blizzlike (with a few variants), Neutral and Modern.
@@ -35,9 +34,9 @@ Download the newest `QuickFoodBar-<version>.zip` from
 Unzip it into `World of Warcraft/_forever_/Interface/AddOns/`. You should get
 `AddOns/QuickFoodBar/QuickFoodBar.toc`.
 
-If you get an extra folder, such as `AddOns/QuickFoodBar-v0.2.0/QuickFoodBar/`, the game does not
+If you get an extra folder, such as `AddOns/QuickFoodBar-0.1.0/QuickFoodBar/`, the game does not
 see the addon. Move the inner `QuickFoodBar` folder up one level into `AddOns/`, and delete the
-empty `QuickFoodBar-v0.2.0` folder.
+empty `QuickFoodBar-0.1.0` folder.
 
 Start the game. A welcome window helps you set a key or an action bar button. `/qfb help` shows a
 short overview. The settings are in Options > AddOns > QuickFoodBar.
@@ -45,26 +44,15 @@ short overview. The settings are in Options > AddOns > QuickFoodBar.
 ## Development
 
 The addon is in `QuickFoodBar/`. The repo root holds the tooling. The tests need Lua 5.1.
-Machine paths go in `.env`: copy `.env.example` and set `WOW_DIR` (and `LUA` if `lua5.1` is not
-on PATH).
 
 ```sh
 scripts/test.sh                          # run the tests
 git config core.hooksPath scripts/hooks  # optional: run the tests on every commit
-scripts/sync.sh                          # copy the addon into the game
-scripts/selftest.sh --wait               # wait for /qfb selftest in game, then print its report
-scripts/package.sh                       # build a release zip into .release/ to check locally
+scripts/sync.sh                          # copy the addon into the game (set WOW_DIR in .env)
+scripts/package.sh                       # build the release zip into .release/
 ```
 
-A version tag (`git tag -a v0.2.0 -m "..."`, then push it) releases: the
-[BigWigs packager](https://github.com/BigWigsMods/packager) builds the zip (see `.pkgmeta`),
-uploads it to CurseForge and publishes a GitHub release. Releases leave out the development tools
-(`dev/` and the `@debug@` blocks in `Load.xml` and the TOC).
-
-Add `--watch` to `sync.sh` to copy on every save, then `/reload` in game.
-`/qfb selftest` runs checks in the real client and saves a report that `scripts/selftest.sh` reads,
-so an agent can check its own changes in game.
-`.claude/skills/wow-selftest/SKILL.md` explains the loop.
+Add `--watch` to `sync.sh` to copy on every save (needs `inotify-tools`), then `/reload` in game.
 The screenshots are made with `scripts/screens.sh`, which runs
 [wow-ui-sim](https://github.com/Osso/wow-ui-sim) in Docker.
 
