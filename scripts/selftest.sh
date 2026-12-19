@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Read the addon's self-test report from the game's saved variables (see QuickFoodBar/Diagnostics.lua).
+# Read the addon's self-test report from the game's saved variables (see QuickFoodBar/dev/Diagnostics.lua).
 # In game, "/qfb selftest" reloads, runs the checks and reloads again, which writes the report to disk.
 #
 # Usage: scripts/selftest.sh                   # the newest report

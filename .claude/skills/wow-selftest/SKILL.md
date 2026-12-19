@@ -14,7 +14,7 @@ logout. So `/qfb selftest` reloads (the newest synced code loads) and runs every
 entering the world. Then it shows a popup: the player clicks Reload (or presses Enter), and the
 client writes the report to disk. A timer cannot reload by itself: the client allows `ReloadUI`
 only from a key press or click.
-Code: `QuickFoodBar/Diagnostics.lua` (checks and flow), `QuickFoodBar/core/SelfTest.lua` (runner).
+Code: `QuickFoodBar/dev/Diagnostics.lua` (checks and flow), `QuickFoodBar/core/SelfTest.lua` (runner).
 
 ## Setup (once per machine)
 
@@ -61,7 +61,7 @@ The `effects` tooltip lines are the real client texts. They are the source for p
 
 ## Adding a check
 
-To check something new, add a check to `Diagnostics.lua`:
+To check something new, add a check to `dev/Diagnostics.lua`:
 
 ```lua
 SelfTest.Add("name", function(t)

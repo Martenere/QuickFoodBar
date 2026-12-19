@@ -1,5 +1,5 @@
 -- Self-test runner: runs named checks and returns plain results that can be saved. Pure Lua: the
--- checks that call the WoW API are registered by Diagnostics.lua.
+-- checks that call the WoW API are registered by dev/Diagnostics.lua.
 --
 -- A check is run(t). It fills t.data (saved with the result) and calls t:Fail(message) or
 -- t:Expect(ok, message) for each problem. A check fails when it reports a problem or raises an error.

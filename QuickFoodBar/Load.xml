@@ -36,6 +36,7 @@
 	<Script file="ui\WelcomeBox.lua"/>
 	<Script file="ui\SettingsPanel.lua"/>
 	<Script file="App.lua"/>
-	<Script file="Diagnostics.lua"/>
+	<Script file="dev\Diagnostics.lua"/>
+	<Script file="dev\Harvest.lua"/>
 	<Script file="Main.lua"/>
 </Ui>

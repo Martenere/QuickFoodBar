@@ -1,4 +1,4 @@
--- Print the self-test report from the addon's saved variables file (see QuickFoodBar/Diagnostics.lua).
+-- Print the self-test report from the addon's saved variables file (see QuickFoodBar/dev/Diagnostics.lua).
 -- Usage: lua5.1 scripts/selftest_report.lua <SavedVariables/QuickFoodBar.lua> [mode]
 --   (no mode)    the summary: every check, the problems, and short data
 --   full         every check with all its data

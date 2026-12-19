@@ -106,16 +106,26 @@ function Diagnostics.Finish(report)
 	saved.run = (saved.run or 0) + 1
 	report.run = saved.run
 	saved.last = report
-	local text = ns.TITLE .. " self-test " .. report.run .. ": " .. report.summary .. "."
-	print(text .. " Reload to save the report (/reload).")
+	Diagnostics.AskReload(ns.TITLE .. " self-test " .. report.run .. ": " .. report.summary .. ".")
+end
+
+-- Say `text` and ask for the reload that writes the saved variables (a popup button: the client
+-- allows ReloadUI only from a key press or click).
+function Diagnostics.AskReload(text)
+	print(text .. " Reload to save it (/reload).")
 	if StaticPopupDialogs and StaticPopup_Show then
-		StaticPopupDialogs.QUICKFOODBAR_SELFTEST = {
-			text = "%s\n\nReload to save the report?", button1 = "Reload", button2 = "Later",
+		StaticPopupDialogs.QUICKFOODBAR_SAVE = {
+			text = "%s\n\nReload to save it?", button1 = "Reload", button2 = "Later",
 			OnAccept = function() ReloadUI() end,
 			timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
 		}
-		StaticPopup_Show("QUICKFOODBAR_SELFTEST", text)
+		StaticPopup_Show("QUICKFOODBAR_SAVE", text)
 	end
+end
+
+-- The saved variables table (QuickFoodBarSelfTest), for the other development tools.
+function Diagnostics.Saved()
+	return saved
 end
 
 function Diagnostics.Run(shots)
@@ -158,6 +168,22 @@ function Diagnostics.RequestItem(id)
 	local _, spellID = C_Item.GetItemSpell(id)
 	if spellID and C_Spell and C_Spell.RequestLoadSpellData then C_Spell.RequestLoadSpellData(spellID) end
 	return spellID
+end
+
+-- An item's texts: { name, lines (tooltip), use (Items.EffectText), spellID, spell (description),
+-- complete }. nil while the item or its spell is loading (an item with a spell but no Use line);
+-- with `anyway`, what there is so far (complete = false).
+function Diagnostics.ItemTexts(id, anyway)
+	local spellID = Diagnostics.RequestItem(id)
+	local lines = ns.Items.TooltipLines(id)
+	local prefix = ITEM_SPELL_TRIGGER_ONUSE or "Use:"
+	local hasUse = false
+	for _, line in ipairs(lines or {}) do hasUse = hasUse or line:sub(1, #prefix) == prefix end
+	local complete = lines ~= nil and (hasUse or not spellID)
+	if not complete and not anyway then return nil end
+	return { name = lines and lines[1], lines = lines, use = ns.Items.EffectText(id), spellID = spellID,
+		spell = spellID and C_Spell and C_Spell.GetSpellDescription and C_Spell.GetSpellDescription(spellID) or nil,
+		complete = complete }
 end
 
 function Diagnostics.TextItems()
@@ -310,15 +336,11 @@ end)
 SelfTest.Add("texts", function(t)
 	t.data = { locale = GetLocale and GetLocale(), items = {}, strings = {} }
 	local loading = {}
-	local prefix = ITEM_SPELL_TRIGGER_ONUSE or "Use:"
 	for _, id in ipairs(Diagnostics.TextItems()) do
-		local spellID = Diagnostics.RequestItem(id)
-		local lines = ns.Items.TooltipLines(id)
-		local hasUse = false
-		for _, line in ipairs(lines or {}) do hasUse = hasUse or line:sub(1, #prefix) == prefix end
-		if lines and (hasUse or not spellID) then
-			t.data.items[#t.data.items + 1] = { id = id, lines = lines, spellID = spellID, use = ns.Items.EffectText(id),
-				spell = spellID and C_Spell and C_Spell.GetSpellDescription and C_Spell.GetSpellDescription(spellID) or nil }
+		local texts = Diagnostics.ItemTexts(id)
+		if texts then
+			t.data.items[#t.data.items + 1] = { id = id, lines = texts.lines, spellID = texts.spellID, use = texts.use,
+				spell = texts.spell }
 		else
 			loading[#loading + 1] = id
 		end

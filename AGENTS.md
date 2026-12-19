@@ -2,7 +2,7 @@
 
 WoW addon for the WoW Forever client. The addon lives in `QuickFoodBar/`; the repo root is tooling only.
 
-- Layers: `core/` is pure Lua (no WoW API), `adapters/` reads the WoW API, `ui/` draws, `App.lua` holds use cases, `Diagnostics.lua` the in-game self-test, `Main.lua` wires WoW.
+- Layers: `core/` is pure Lua (no WoW API), `adapters/` reads the WoW API, `ui/` draws, `App.lua` holds use cases, `dev/` the in-game self-test and harvest (development tools), `Main.lua` wires WoW.
   Inside a layer, files sit in feature folders (`core/effect/`, `core/effect/lang/`, `core/list/`).
   File names stay unique: specs load modules by name (`Addon.Load({ "EffectParser" })`), so moving a
   file changes `Load.xml`, not the tests.

@@ -141,6 +141,8 @@ SlashCmdList.QUICKFOODBAR = function(msg)
 		Export(msg:sub(7))
 	elseif msg == "selftest" or msg == "selftest shots" then
 		ns.Diagnostics.Request(msg == "selftest shots") -- for development: see scripts/selftest.sh
+	elseif msg == "harvest" or msg == "harvest restart" then
+		ns.Harvest.Start(msg == "harvest restart") -- for development: see scripts/harvest.sh
 	elseif msg == "dump" then
 		for _, slot in ipairs(ns.Bags.Scan()) do
 			if slot.classID == 0 then

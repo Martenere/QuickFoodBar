@@ -1,0 +1,95 @@
+local Addon = require("tests.helpers.addon")
+local FakeWoW = require("tests.helpers.fakewow")
+local FakeUI = require("tests.helpers.fakeui")
+
+-- "/qfb harvest" through the whole addon, with a fake client whose item data covers a few IDs.
+describe("harvest", function()
+	local ns, popup, requested, items
+
+	local function Start()
+		FakeUI.Install()
+		FakeWoW.Install({ items = items, bags = {} })
+		-- The client's item data: unknown IDs give nothing.
+		local instant = C_Item.GetItemInfoInstant
+		C_Item.GetItemInfoInstant = function(id) if items[id] then return instant(id) end end
+		local request = C_Item.RequestLoadItemDataByID
+		C_Item.RequestLoadItemDataByID = function(id) requested[id] = true; request(id) end
+		C_Item.GetItemSpell = function(id) if items[id] and items[id].spellID then return "", items[id].spellID end end
+		C_Spell = { RequestLoadSpellData = function() end, GetSpellDescription = function(id) return "spell " .. id end }
+		GetLocale = function() return "enUS" end
+		Settings = {
+			VarType = { Boolean = "Boolean" },
+			RegisterVerticalLayoutCategory = function() return {}, { AddInitializer = function() end } end,
+			RegisterAddOnSetting = function() return {} end,
+			CreateCheckbox = function() end,
+			RegisterAddOnCategory = function() end,
+		}
+		CreateSettingsButtonInitializer = function() return {} end
+		GetBindingKey = function() return "F" end
+		GetMacroIndexByName = function() return 0 end
+		ns = Addon.Load(Addon.LoadFiles())
+		ns.Harvest.MAX_ID = 20
+		FakeUI.Fire("PLAYER_LOGIN")
+	end
+
+	before_each(function()
+		popup, requested = nil, {}
+		items = {
+			[1] = FakeWoW.BREAD,
+			[2] = FakeWoW.WATER,
+			[3] = FakeWoW.POTION, -- not food or drink
+			[4] = { name = "Stale Bread", classID = 0, subClassID = 5, effect = "Restores 1 health.", effectLoading = true,
+				spellID = 99 },
+		}
+		ReloadUI = function() end
+		StaticPopupDialogs = {}
+		StaticPopup_Show = function(which, text) popup = { which = which, text = text } end
+		time, date = os.time, os.date
+		QuickFoodBarDB, QuickFoodBarSelfTest = nil, nil
+		Start()
+	end)
+
+	after_each(function()
+		FakeUI.Uninstall()
+		FakeWoW.Uninstall()
+		Settings, CreateSettingsButtonInitializer, QuickFoodBarDB, QuickFoodBarSelfTest = nil, nil, nil, nil
+		ReloadUI, StaticPopupDialogs, StaticPopup_Show, time, date = nil, nil, nil, nil, nil
+		GetBindingKey, GetMacroIndexByName, GetLocale, C_Spell = nil, nil, nil, nil
+	end)
+
+	local function Harvested() return QuickFoodBarSelfTest.harvest.enUS end
+
+	it("saves the Use text of every food and drink item, and only those, then asks for the reload that writes it", function()
+		SlashCmdList.QUICKFOODBAR("harvest")
+		local harvest = Harvested()
+		assert.is_true(harvest.done)
+		assert.truthy(harvest.items[1].use:find(FakeWoW.BREAD.effect, 1, true))
+		assert.truthy(harvest.items[2].use:find(FakeWoW.WATER.effect, 1, true))
+		assert.is_nil(harvest.items[3])
+		assert.truthy(popup)
+	end)
+
+	it("keeps an item whose Use line never loads as missing, with its spell text", function()
+		SlashCmdList.QUICKFOODBAR("harvest")
+		assert.is_true(Harvested().missing[4])
+		assert.equals("spell 99", Harvested().items[4].spell)
+		assert.is_nil(Harvested().missing[1])
+	end)
+
+	it("goes on after a reload without asking for the items it has", function()
+		QuickFoodBarSelfTest = { harvest = { enUS = { client = "x", items = { [1] = { name = "Bread", use = "kept" } }, missing = {} } } }
+		Start()
+		requested = {}
+		SlashCmdList.QUICKFOODBAR("harvest")
+		assert.is_nil(requested[1])
+		assert.equals("kept", Harvested().items[1].use)
+		assert.truthy(Harvested().items[2])
+	end)
+
+	it("starts over with restart", function()
+		QuickFoodBarSelfTest = { harvest = { enUS = { client = "x", items = { [1] = { name = "Bread", use = "kept" } }, missing = {} } } }
+		Start()
+		SlashCmdList.QUICKFOODBAR("harvest restart")
+		assert.is_false(Harvested().items[1].use == "kept")
+	end)
+end)
