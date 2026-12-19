@@ -149,11 +149,13 @@ end
 
 local SelfTest = ns.SelfTest
 
--- The client build, and whether the TOC's interface number matches it.
+-- The client build and language, whether the TOC's interface number matches it, and which language
+-- pack parses the effect texts (parser: the reference language when the client's has no pack).
 SelfTest.Add("client", function(t)
 	local version, build, _, interface = GetBuildInfo()
 	local toc = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(addonName, "Interface")
-	t.data = { version = version, build = build, interface = interface, toc = toc }
+	t.data = { version = version, build = build, interface = interface, toc = toc,
+		locale = GetLocale and GetLocale(), parser = ns.EffectParser.Locale() }
 	if toc then t:Expect(tonumber(toc) == interface, "TOC Interface " .. toc .. " but the client is " .. tostring(interface)) end
 end)
 
