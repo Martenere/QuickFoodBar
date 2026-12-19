@@ -129,6 +129,10 @@ function Diagnostics.Saved()
 end
 
 function Diagnostics.Run(shots)
+	Diagnostics.Probe(function() Diagnostics.RunChecks(shots) end)
+end
+
+function Diagnostics.RunChecks(shots)
 	local version, build, buildDate, interface = GetBuildInfo()
 	local result = ns.SelfTest.Run(nil, issecretvalue)
 	local report = {
@@ -212,6 +216,159 @@ Diagnostics.GLOBAL_STRINGS = {
 	"SPELL_DURATION_MIN", "ITEM_COOLDOWN_TIME", "ITEM_COOLDOWN_TOTAL", "LARGE_NUMBER_SEPERATOR", "DECIMAL_SEPERATOR",
 }
 
+-- Probe: what the open list costs ---------------------------------------------------------------
+-- Runs for about 2 s before the checks (they are synchronous), and leaves its numbers in
+-- Diagnostics.probe for the checks "refresh", "scan" and "tooltips". It opens the list, sends it
+-- bursts of item data, opens it again, and counts through wrappers that exist only during the probe,
+-- so outside it the addon counts nothing.
+--   refresh:  the real item data that arrives meanwhile (the reference items of "texts" load then), then
+--             synthetic GET_ITEM_INFO_RECEIVED bursts through the addon's own event frame: for other
+--             items, then for an item the list waits for.
+--   scan:     every item the bag scan read item data for (and so may have asked the client to load).
+--   tooltips: tooltip reads on the first and the second open.
+
+Diagnostics.BURST = 300 -- synthetic events per burst, all in one frame
+Diagnostics.REAL_WAIT = 1.5 -- seconds to collect the real events
+
+local EVENT = "GET_ITEM_INFO_RECEIVED"
+
+-- Run fn after `frames` frames (C_Timer.After(0) fires on the next frame).
+local function AfterFrames(frames, fn)
+	if frames <= 0 then return fn() end
+	C_Timer.After(0, function() AfterFrames(frames - 1, fn) end)
+end
+
+-- Replace t[key] with a counting wrapper; returns the undo.
+local function Count(t, key, onCall)
+	local real = t[key]
+	t[key] = function(...)
+		onCall(...)
+		return real(...)
+	end
+	return function() t[key] = real end
+end
+
+local function IsFood(slot) return ns.Categories.Matches(ns.Categories.FOOD, slot) end
+
+local function Registered(frame, list)
+	local out = {}
+	for _, event in ipairs(list) do out[event] = frame:IsEventRegistered(event) and true or false end
+	return out
+end
+local LIST_EVENTS = { "BAG_UPDATE_DELAYED", EVENT }
+local WELCOME_EVENTS = { "UPDATE_BINDINGS", "UPDATE_MACROS" }
+
+function Diagnostics.Probe(done)
+	local probe = { refresh = {}, scan = { lookedUp = {} }, tooltips = {}, events = {} }
+	Diagnostics.probe = probe
+	if ns.Player.InCombat() then
+		probe.skipped = "in combat"
+		return done()
+	end
+
+	local counts = { refreshes = 0, reads = 0 }
+	local undo = {
+		Count(ns.App, "Refresh", function() counts.refreshes = counts.refreshes + 1 end),
+		Count(ns.Items, "EffectText", function() counts.reads = counts.reads + 1 end),
+		Count(ns.Bags, "ItemInfo", function(id) probe.scan.lookedUp[#probe.scan.lookedUp + 1] = id end),
+	}
+	-- Real events, and the frames in which one came for an item the list waited for.
+	local watch = CreateFrame("Frame")
+	local real = { events = 0, waited = 0, frames = 0 }
+	local waitedFrame = {}
+	watch:SetScript("OnEvent", function(_, _, id)
+		real.events = real.events + 1
+		if ns.App.waitingFor[id] then waitedFrame[real.frames] = true end
+	end)
+	watch:SetScript("OnUpdate", function() real.frames = real.frames + 1 end)
+
+	local finished = false
+	local function Finish(err)
+		if finished then return end
+		finished = true
+		watch:UnregisterAllEvents()
+		watch:SetScript("OnUpdate", nil)
+		watch:SetScript("OnEvent", nil)
+		for _, fn in ipairs(undo) do fn() end
+		pcall(function() ns.App.view:HideNow() end)
+		if err then probe.error = tostring(err) end
+		probe.events.afterClose = Registered(ns.events, LIST_EVENTS)
+		probe.events.welcome = Registered(ns.events, WELCOME_EVENTS)
+		probe.events.welcomeShown = ns.WelcomeBox.IsShown()
+		done()
+	end
+	-- Each step runs guarded: an error ends the probe, and the checks still run.
+	local function Step(fn)
+		return function()
+			if finished then return end
+			local ok, err = pcall(fn)
+			if not ok then Finish(err) end
+		end
+	end
+	local function Fire(id)
+		ns.events:GetScript("OnEvent")(ns.events, EVENT, id, true)
+	end
+
+	local entries
+	local steps = {}
+	-- Open: the first tooltip reads of this session, and the list's events are listened to.
+	steps[1] = Step(function()
+		counts.reads = 0
+		ns.App.Open()
+		entries = ns.App.view.entries or {}
+		probe.tooltips.firstOpen = { reads = counts.reads, entries = #entries }
+		probe.events.whileOpen = Registered(ns.events, LIST_EVENTS)
+		-- Then collect the real item data that arrives. Nothing is asked for here: extra loads would
+		-- slow the reference items the "texts" check waits for.
+		counts.refreshes = 0
+		watch:RegisterEvent(EVENT)
+		C_Timer.After(Diagnostics.REAL_WAIT, steps[2])
+	end)
+	-- Save the real events' numbers, then send a synthetic burst for items the list does not wait for.
+	steps[2] = Step(function()
+		watch:UnregisterEvent(EVENT)
+		local waitedFrames = 0
+		for _ in pairs(waitedFrame) do waitedFrames = waitedFrames + 1 end
+		probe.refresh.real = { events = real.events, frames = real.frames, waitedFrames = waitedFrames,
+			refreshes = counts.refreshes }
+		counts.refreshes = 0
+		local sent, id = 0, 1
+		while sent < Diagnostics.BURST do
+			if not ns.App.waitingFor[id] then
+				Fire(id)
+				sent = sent + 1
+			end
+			id = id + 1
+		end
+		AfterFrames(2, steps[3])
+	end)
+	-- A synthetic burst for one item the list waits for: one refresh, on the next frame.
+	steps[3] = Step(function()
+		probe.refresh.others = { events = Diagnostics.BURST, refreshes = counts.refreshes }
+		local id = entries[1] and entries[1].itemID or Diagnostics.PINNED_ITEMS[1]
+		ns.App.waitingFor[id], ns.App.waiting = true, true -- as if its data were still loading
+		counts.refreshes = 0
+		for _ = 1, Diagnostics.BURST do Fire(id) end
+		probe.refresh.waited = { itemID = id, events = Diagnostics.BURST, sameFrame = counts.refreshes }
+		AfterFrames(2, steps[4])
+	end)
+	-- Close and open again: the Use texts come from the cache now.
+	steps[4] = Step(function()
+		probe.refresh.waited.refreshes = counts.refreshes
+		ns.App.view:HideNow()
+		probe.events.afterHide = Registered(ns.events, LIST_EVENTS)
+		counts.reads = 0
+		ns.App.Open()
+		local missing = 0
+		for _, e in ipairs(ns.App.view.entries or {}) do
+			if e.detail == nil then missing = missing + 1 end
+		end
+		probe.tooltips.secondOpen = { reads = counts.reads, entries = #(ns.App.view.entries or {}), withoutText = missing }
+		Finish()
+	end)
+	steps[1]()
+end
+
 -- Checks -------------------------------------------------------------------------------------------
 -- Each one saves what an agent needs to judge the addon without asking the player. Add a check here
 -- for anything that can only be seen in the real client.
@@ -270,11 +427,13 @@ end)
 
 -- What the bag scan sees.
 SelfTest.Add("bags", function(t)
-	local slots = ns.Bags.Scan()
+	local slots = ns.Bags.Scan(IsFood)
 	local food, loading = 0, 0
 	for _, slot in ipairs(slots) do
-		if ns.Categories.Matches(ns.Categories.FOOD, slot) then food = food + 1 end
-		if slot.itemLevel == nil then loading = loading + 1 end
+		if IsFood(slot) then
+			food = food + 1
+			if slot.itemLevel == nil then loading = loading + 1 end
+		end
 	end
 	t.data = { slots = #slots, food = food, loading = loading }
 end)
@@ -283,7 +442,7 @@ end)
 -- text the list shows. The tooltip lines are real client texts, ready to become test fixtures.
 SelfTest.Add("effects", function(t)
 	local seen = {}
-	for _, slot in ipairs(ns.Bags.Scan()) do
+	for _, slot in ipairs(ns.Bags.Scan(IsFood)) do
 		if ns.Categories.Matches(ns.Categories.FOOD, slot) and not seen[slot.itemID] then
 			seen[slot.itemID] = true
 			local text = ns.Items.EffectText(slot.itemID)
@@ -331,6 +490,113 @@ SelfTest.Add("list", function(t)
 			end
 		end)
 	end
+end)
+
+-- The probe's data for one check; false (and the reason saved) when there is none.
+local function Probed(t, key)
+	local probe = Diagnostics.probe
+	if not probe or probe.skipped then
+		t.data.skipped = probe and probe.skipped or "no probe ran"
+		return false
+	end
+	t:Expect(probe.error == nil, "the probe stopped: " .. tostring(probe.error))
+	t.data = probe[key] or {}
+	return true
+end
+
+-- Item data while the list is open: refreshes only for items it waits for, at most one per frame.
+-- The list's events are listened to only while it is open, the first-use window's only while it is.
+SelfTest.Add("refresh", function(t)
+	if not Probed(t, "refresh") then return end
+	local d, events = t.data, Diagnostics.probe.events
+	d.events = events
+	if d.real then
+		t:Expect(d.real.refreshes <= d.real.waitedFrames, d.real.refreshes .. " refreshes from " .. d.real.events
+			.. " real item events, " .. d.real.waitedFrames .. " frames with an item the list waits for")
+	end
+	if d.others then
+		t:Expect(d.others.refreshes == 0, d.others.refreshes .. " refreshes from " .. d.others.events
+			.. " events for items the list does not wait for")
+	end
+	if d.waited then
+		t:Expect(d.waited.refreshes == 1, d.waited.refreshes .. " refreshes from " .. d.waited.events
+			.. " events in one frame for an item the list waits for (expected 1)")
+	end
+	for _, event in ipairs(LIST_EVENTS) do
+		t:Expect(events.whileOpen and events.whileOpen[event], event .. " not listened to while the list is open")
+		t:Expect(events.afterClose and not events.afterClose[event], event .. " still listened to after the list closed")
+	end
+	for _, event in ipairs(WELCOME_EVENTS) do
+		t:Expect(events.welcomeShown or not events.welcome[event], event .. " listened to without the first-use window")
+	end
+end)
+
+-- The bag scan reads item data (and asks the client to load it) only for food and drink.
+SelfTest.Add("scan", function(t)
+	if not Probed(t, "scan") then return end
+	local seen, other = {}, {}
+	for _, id in ipairs(t.data.lookedUp) do
+		if not seen[id] then
+			seen[id] = true
+			local _, _, _, _, _, classID, subClassID = C_Item.GetItemInfoInstant(id)
+			if not IsFood({ classID = classID, subClassID = subClassID }) then other[#other + 1] = id end
+		end
+	end
+	t.data.slots = #ns.Bags.Scan(function() return false end)
+	t.data.other = other
+	t:Expect(#other == 0, "item data read for " .. #other .. " items that are not food: " .. table.concat(other, ", "))
+end)
+
+-- The second open reads no tooltip for an item whose Use text it already read whole.
+SelfTest.Add("tooltips", function(t)
+	if not Probed(t, "tooltips") then return end
+	local second = t.data.secondOpen
+	if second then
+		t:Expect(second.reads <= second.withoutText, second.reads .. " tooltip reads on the second open, "
+			.. second.withoutText .. " items without a whole Use text")
+	end
+end)
+
+-- A refresh keeps what is lit: in free mode the hovered row, in slide mode the item. Lights the last
+-- row (the one a reset to the first row would lose), refreshes, and compares.
+SelfTest.Add("selection", function(t)
+	if ns.Player.InCombat() then
+		t.data.skipped = "in combat"
+		return
+	end
+	local db = ns.Options.db
+	local before = db.selectMode
+	for _, mode in ipairs({ "free", "slide" }) do
+		db.selectMode = mode
+		local ok, err = pcall(function()
+			ns.App.Open()
+			local view = ns.App.view
+			local d = { rows = view.used }
+			t.data[mode] = d
+			if view.used < 2 then
+				d.skipped = "needs 2 rows"
+				return
+			end
+			local row = view.rows[view.used]
+			if mode == "slide" then
+				view.slideFrom = view:CursorY() + (view.used - 1) * view.slideStep
+				view:Slide()
+			else
+				view.handlers.OnEnter(row)
+			end
+			d.before = view.selected and view.selected.entry.itemID
+			ns.App.Refresh()
+			if mode == "slide" then view:Slide() end -- the next frame's OnUpdate
+			d.after = view.selected and view.selected.entry.itemID
+			d.pick = view.pick:GetAttribute("item")
+			t:Expect(d.before == row.entry.itemID, mode .. ": could not light the last row")
+			t:Expect(d.after == d.before, mode .. ": lit " .. tostring(d.before) .. " before the refresh, "
+				.. tostring(d.after) .. " after")
+		end)
+		ns.App.view:HideNow()
+		if not ok then t:Fail(mode .. ": " .. tostring(err)) end
+	end
+	db.selectMode = before
 end)
 
 -- The reference items' tooltip lines, Use text (Items.EffectText) and spell description, and the

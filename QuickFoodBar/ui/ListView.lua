@@ -181,7 +181,7 @@ function View:AddRow(entry, left, top, key)
 	local m = self.skin.metrics
 	row:SetHitRectInsets(key and m.keyOutside and -m.keySpace or 0, 0, 0, -m.rowGap)
 	row.height = row:Fit(m.rowWidth)
-	row:SetSelected(false)
+	if row ~= self.selected then row:SetSelected(false) end
 	row:EnableMouse(self:PointerTakesMouse())
 	self:Put(row, left, top)
 	return row
@@ -209,7 +209,11 @@ function View:PointerTakesMouse()
 end
 
 function View:Layout()
-	self:Select(nil)
+	local kept, keptIndex = self.selected, nil
+	local keptID = kept and kept.entry.itemID -- the row gets its new entry below
+	for i = 1, self.used do
+		if self.rows[i] == kept then keptIndex = i end
+	end
 	self.used, self.placed = 0, {}
 	self.empty:Hide()
 
@@ -243,7 +247,26 @@ function View:Layout()
 	self:PlaceAll(self.anim and self.anim.k or 1)
 	self:BindKeys()
 	for _, b in pairs(self.tabs) do b:EnableMouse(self:PointerTakesMouse()) end
-	if self.mode == "slide" and self:IsShown() then self:StartSlide() end
+	self:KeepSelection(kept, keptIndex, keptID)
+end
+
+-- After a new layout (a refresh while open), light what was lit before, so a refresh in the
+-- background does not change what a click uses.
+-- Free mode: the same row frame. It is still the one under the mouse (when it moves away, the client
+-- sends the leave and enter itself), now with its new item: what a click on it uses.
+-- Slide mode: the same item, wherever it went; the mouse travel is shifted to point at it. When the
+-- item is gone, the row the mouse travel points at.
+function View:KeepSelection(kept, keptIndex, keptID)
+	if not keptIndex then return self:Select(nil) end
+	if self.mode ~= "slide" then return self:Select(keptIndex <= self.used and kept or nil) end
+	for i = 1, self.used do
+		if self.rows[i].entry.itemID == keptID then
+			self.slideFrom = self.slideFrom + (i - keptIndex) * self.slideStep
+			return self:Select(self.rows[i])
+		end
+	end
+	self:Select(nil)
+	self:Slide()
 end
 
 function View:CursorY()
@@ -278,6 +301,8 @@ function View:SetTab(key)
 	if self.tab == key then return end
 	self.tab = key
 	self:Layout()
+	-- Slide mode: a new tab starts again from its first row.
+	if self.mode == "slide" and self:IsShown() then self:StartSlide() end
 end
 
 -- Mouse wheel: up goes left, down goes right, round the ends.
@@ -326,9 +351,11 @@ function View:Show(opts)
 	self.slideStep = ns.Options.Get("slideStep")
 	self.press = opts.press or ns.Options.Get("keyMode") == "press"
 	self.closing = false
+	self:Select(nil)
 	self:SetUpPick()
 	self.frame:Show()
 	self:Layout()
+	if self.mode == "slide" then self:StartSlide() end
 	if self.anchor then self:PlaceBeside(self.anchor) else self:Place(ns.Options.Get("openAt") == "fixed") end
 	self:SetClickable(true)
 	self:Animate(false)
@@ -452,9 +479,15 @@ end
 
 -- Light `row`; nil lights none. In slide mode the pick button uses the lit row.
 function View:Select(row)
-	if row == self.selected then return end
-	if self.selected then self.selected:SetSelected(false) end
-	self.selected = row
-	if row then row:SetSelected(true) end
-	self.pick:SetAttribute("item", row and "item:" .. row.entry.itemID or nil)
+	if row ~= self.selected then
+		if self.selected then self.selected:SetSelected(false) end
+		self.selected = row
+		if row then row:SetSelected(true) end
+	end
+	-- After a refresh the same row can hold another item.
+	local item = row and "item:" .. row.entry.itemID or nil
+	if item ~= self.pickItem then
+		self.pickItem = item
+		self.pick:SetAttribute("item", item)
+	end
 end

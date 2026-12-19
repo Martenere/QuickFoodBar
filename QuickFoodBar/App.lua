@@ -11,23 +11,43 @@ ns.App = App
 App.category = ns.Categories.FOOD
 
 -- onBlocked (optional): called when the list cannot open because of combat.
-function App.Init(view, onBlocked)
-	App.view, App.onBlocked = view, onBlocked
+-- later (optional): later(fn) runs fn once on the next frame. With it, many refresh reasons in one
+-- frame while the list is open (a burst of item data) make one refresh; without it each runs at once.
+function App.Init(view, onBlocked, later)
+	App.view, App.onBlocked, App.later = view, onBlocked, later
+end
+
+-- How many refreshes in one open may find an item's Use text missing before the list stops
+-- waiting for it: some food has no Use text at all, and the list must not wait for it forever.
+App.MAX_TRIES = 3
+
+-- itemID -> true for each item whose data the list still waits for. App.waiting: any.
+App.waitingFor = {}
+-- itemID -> refreshes in this open that found its Use text missing.
+local tries = {}
+-- itemID -> its Use text, once read whole.
+local texts = {}
+
+local function Wait(itemID)
+	App.waitingFor[itemID] = true
+	App.waiting = true
+end
+
+local function InCategory(slot)
+	return ns.Categories.Matches(App.category, slot)
 end
 
 -- Usable items in the category, strongest first, each with `detail` (its effect text, short or full)
 -- `bonus` (the effect gives more than health or mana) and `resource` ("health", "mana" or "both":
 -- what must be full for the item to be wasted; the view asks the client, as health can be secret).
--- Some data is missing (item level or effect text, or effect text only partly loaded) when
--- App.waiting is true afterwards. With the debug option debugEffectTexts, the entries are the
--- sample texts of App.samples (all of EffectSamples until App.Open picks some) instead of the bags.
+-- App.waiting is true afterwards while some data may still arrive (item level, or effect text missing
+-- or only partly loaded); App.waitingFor holds those items. With the debug option debugEffectTexts,
+-- the entries are the sample texts of App.samples (all of EffectSamples until App.Open picks some)
+-- instead of the bags.
 local function BagEntries()
-	local slots = ns.Bags.Scan()
+	local slots = ns.Bags.Scan(InCategory)
 	for _, slot in ipairs(slots) do
-		if ns.Categories.Matches(App.category, slot) and slot.itemLevel == nil then
-			App.waiting = true
-			break
-		end
+		if slot.itemLevel == nil and InCategory(slot) then Wait(slot.itemID) end
 	end
 	return ns.Inventory.Collect(slots, App.category, ns.Player.Level())
 end
@@ -66,14 +86,26 @@ local function SampleEntries()
 end
 
 function App.Entries()
-	App.waiting = false
+	App.waiting, App.waitingFor = false, {}
 	local entries = ns.Options.Get("debugEffectTexts") and SampleEntries() or BagEntries()
 	local full, dim = ns.Options.Get("fullEffectText"), ns.Options.Get("dimWhenFull")
 	for _, entry in ipairs(entries) do
-		local effect = ns.Effect.Parse(entry.effectText or ns.Items.EffectText(entry.itemID))
-		-- A partly loaded text would show half an effect: show none and wait for the rest.
+		local id = entry.itemID
+		local text = entry.effectText or texts[id] or ns.Items.EffectText(id)
+		local effect = ns.Effect.Parse(text)
+		-- A partly loaded text would show half an effect: show none and wait for the rest. A missing
+		-- text may still be loading (the Use line comes from the item's spell, which loads apart):
+		-- wait for it too, but only MAX_TRIES times per open.
 		local known = effect
-		if effect == nil or effect.partial then App.waiting, known = true, nil end
+		if effect and effect.partial then
+			Wait(id)
+			known = nil
+		elseif effect == nil then
+			tries[id] = (tries[id] or 0) + 1
+			if tries[id] <= App.MAX_TRIES then Wait(id) end
+		elseif not entry.effectText then
+			texts[id] = text
+		end
 		entry.detail = ns.Effect.Describe(known, full)
 		entry.bonus = ns.Effect.HasBonus(known)
 		entry.resource = ns.Effect.Resource(known)
@@ -84,7 +116,23 @@ function App.Entries()
 end
 
 function App.Refresh()
+	App.queued = false
 	App.view:Render(App.Entries(), App.category)
+end
+
+-- Refresh the open list: on the next frame when Init got `later`, so many calls in one frame make
+-- one refresh.
+local function RefreshSoon()
+	if not App.later then
+		App.Refresh()
+		return
+	end
+	if App.queued then return end
+	App.queued = true
+	App.later(function()
+		if App.queued and App.view:IsShown() then App.Refresh() end
+		App.queued = false
+	end)
 end
 
 -- opts (optional): { anchor (see ActionBar.Anchor), press (stay open like Key behaviour Press once) }.
@@ -95,6 +143,7 @@ function App.Open(opts)
 	end
 	-- A new pick on each open only: a refresh while the list is open keeps the same samples.
 	if ns.Options.Get("debugEffectTexts") then App.samples = PickSamples() end
+	tries = {}
 	App.Refresh()
 	App.view:Show(opts)
 end
@@ -127,13 +176,16 @@ function App.OnBinding(keystate)
 end
 
 function App.OnBagsChanged()
-	if App.view:IsShown() then App.Refresh() end
+	if App.view:IsShown() then RefreshSoon() end
 end
 
--- Item data arrived. Refresh only an open wheel that waits for data, so tooltips loading
--- other items do not redraw the wheel.
-function App.OnItemDataLoaded()
-	if App.waiting and App.view:IsShown() then App.Refresh() end
+-- Data of `itemID` arrived (GET_ITEM_INFO_RECEIVED). Refresh only an open list that waits for that
+-- item: the client loads other items in bursts of hundreds (login, vendors, loot), and those must
+-- not redraw the list. itemID nil: any item.
+function App.OnItemDataLoaded(itemID)
+	if not (App.waiting and App.view:IsShown()) then return end
+	if itemID ~= nil and not App.waitingFor[itemID] then return end
+	RefreshSoon()
 end
 
 -- Combat is about to start. Close at once: secure rows cannot be hidden in combat.

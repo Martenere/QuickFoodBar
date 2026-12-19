@@ -17,7 +17,11 @@ local function New(kind, parent)
 end
 
 function Region:GetParent() return self.parent end
-function Region:Show() self.shown = true end
+function Region:Show()
+	local was = self.shown
+	self.shown = true
+	if not was and self.scripts and self.scripts.OnShow then self.scripts.OnShow(self) end
+end
 function Region:Hide()
 	local was = self.shown
 	self.shown = false
@@ -91,6 +95,8 @@ end
 function Region:GetScript(name) return self.scripts and self.scripts[name] end
 function Region:RegisterEvent(event) self.events = self.events or {}; self.events[event] = true end
 function Region:UnregisterEvent(event) if self.events then self.events[event] = nil end end
+function Region:UnregisterAllEvents() self.events = nil end
+function Region:IsEventRegistered(event) return self.events ~= nil and self.events[event] == true end
 function Region:IsMouseOver() return self.mouseOver or false end
 -- Edit boxes and scroll frames
 function Region:SetMultiLine() end
@@ -158,7 +164,8 @@ function FakeUI.Install(world)
 	UIParent = New("Frame")
 	UIParent.width, UIParent.height = world.screen and world.screen[1] or 1920, world.screen and world.screen[2] or 1080
 	CreateColor = function(r, g, b, a)
-		return { r = r, g = g, b = b, a = a, GetRGB = function(c) return c.r, c.g, c.b end }
+		return { r = r, g = g, b = b, a = a, GetRGB = function(c) return c.r, c.g, c.b end,
+			SetRGBA = function(c, r2, g2, b2, a2) c.r, c.g, c.b, c.a = r2, g2, b2, a2 end }
 	end
 	GetCursorPosition = function() return FakeUI.cursor[1], FakeUI.cursor[2] end
 	GetTime = function() return FakeUI.time end

@@ -12,6 +12,10 @@ WoW addon for the WoW Forever client. The addon lives in `QuickFoodBar/`; the re
   the user types `/qfb selftest` and you read the report with `scripts/selftest.sh`. Don't ask the
   user to copy output back.
 - Machine paths live in `.env` (see `.env.example`), never in scripts.
+- Where knowledge goes: a client or game rule goes into the fakes or a spec first, so breaking it
+  fails a test. Only what can't be tested goes into a comment: a contract, or why something
+  non-obvious is right. Change history and rejected ideas go in the commit message. Delete a
+  comment that a spec covers, that explains a change, or that names its callers.
 
 ## How we write tests
 

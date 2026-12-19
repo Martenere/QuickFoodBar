@@ -10,8 +10,11 @@ variables. `scripts/selftest.sh` reads that file. The player only types one comm
 results and fix the code yourself.
 
 How it works: an addon cannot write files. The client writes saved variables only on a reload or
-logout. So `/qfb selftest` reloads (the newest synced code loads) and runs every check 3 s after
-entering the world. Then it shows a popup: the player clicks Reload (or presses Enter), and the
+logout. So `/qfb selftest` reloads (the newest synced code loads) and, 3 s after entering the
+world, runs the probe: it opens the list, sends it item-data bursts and opens it again, about 2 s
+in all, counting through wrappers that exist only during the probe (the list flashes open for that
+time). Then every check runs; `refresh`, `scan` and `tooltips` read the probe's numbers. Then it
+shows a popup: the player clicks Reload (or presses Enter), and the
 client writes the report to disk. A timer cannot reload by itself: the client allows `ReloadUI`
 only from a key press or click.
 Code: `QuickFoodBar/dev/Diagnostics.lua` (checks and flow), `QuickFoodBar/core/SelfTest.lua` (runner).
@@ -51,6 +54,10 @@ Code: `QuickFoodBar/dev/Diagnostics.lua` (checks and flow), `QuickFoodBar/core/S
 | effects | per food item: tooltip lines, Use text, parsed effect, shown text | a loaded Use text gives no text to show       |
 | entries | what `App.Entries()` returns now (what the list shows)            | never                                         |
 | list    | the list opened in each style: position, size, row names          | the list is partly off screen                 |
+| refresh | refreshes per item-data burst while the list is open: real data for other items, 300 synthetic events for other items, 300 in one frame for an item the list waits for; which events are listened to while open and after close | a burst for other items refreshes, the waited burst makes other than 1 refresh, or the list's or first-use events are listened to when nothing is open |
+| scan    | items the bag scan read item data for (and may have asked to load) | any of them is not food or drink              |
+| tooltips | tooltip reads on the first and the second open                    | the second open reads more tooltips than items without a whole Use text |
+| selection | per select mode: the lit item before and after a refresh (the last row is lit first) | the refresh lit another item           |
 | errors  | errors the addon reported in this session                         | any error was reported                        |
 
 The `effects` tooltip lines are the real client texts. They are the source for parser fixtures.
