@@ -33,10 +33,12 @@ Format.LABELS = {
 }
 
 local current = Format.LABELS -- the labels in use
+local names = Format.LABELS.names -- the language's own names
 
 -- Use the labels of `locale` (the reference labels when the language has none).
 function Format.SetLocale(locale)
 	local own = ns.EffectLanguages.labels[locale]
+	names = own and own.names or locale == ns.EffectLanguages.DEFAULT and Format.LABELS.names or {}
 	if not own then
 		current = Format.LABELS
 		return
@@ -133,6 +135,14 @@ end
 local function Proc(proc)
 	local action = Name(proc.action)
 	return action:sub(1, 1):upper() .. action:sub(2) .. " (" .. Duration(proc.seconds) .. ")"
+end
+
+-- The summary would hold a whole phrase in another language: a proc the labels have no name for.
+function Format.IsForeign(effect)
+	for _, proc in ipairs(effect.procs) do
+		if not names[proc.action] then return true end
+	end
+	return false
 end
 
 -- The parts of the summary: { text = "875 HP (32/s)", kind = "health", "mana" or "bonus" }.

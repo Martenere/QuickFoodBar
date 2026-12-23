@@ -161,6 +161,21 @@ describe("effect table", function()
 		end
 	end)
 
+	it("shows the client's text rather than an English phrase in a language without that name", function()
+		local CHILI, text = 15852, "Texte du client, 10 min."
+		ns.Effect.SetLocale("xxXX")
+		local effect = ns.Effect.Read(text, CHILI)
+		assert.equals(text, ns.Effect.Describe(effect, false))
+		assert.is_nil(ns.Effect.Parts(effect))
+		assert.is_true(ns.Effect.HasBonus(effect))
+		for locale in pairs(ns.EffectLanguages.labels) do
+			if not ns.EffectLanguages.builders[locale] then
+				ns.Effect.SetLocale(locale)
+				assert(ns.Effect.Describe(ns.Effect.Read(text, CHILI), false) ~= text, locale)
+			end
+		end
+	end)
+
 	it("shows the text of a spell the table does not have", function()
 		ns.Effect.SetLocale("xxXX")
 		local text = "Restaura 1 p. de salud."
