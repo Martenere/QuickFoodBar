@@ -10,6 +10,7 @@
 	<Script file="core\effect\EffectLex.lua"/>
 	<Script file="core\effect\lang\enUS.lua"/>
 	<Script file="core\effect\lang\deDE.lua"/>
+	<Script file="core\effect\lang\esES.lua"/>
 	<Script file="core\effect\EffectRules.lua"/>
 	<Script file="core\effect\EffectParser.lua"/>
 	<Script file="core\effect\EffectData.lua"/>

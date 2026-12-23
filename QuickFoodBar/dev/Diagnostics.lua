@@ -36,6 +36,29 @@ function Diagnostics.Init(db)
 	return saved
 end
 
+-- "/qfb locale esES": show the list as a client in that language does, until the next reload or
+-- "/qfb locale". The client's own texts stay: a language without a parser pack takes its effects from
+-- the table, so the way it reads them is the real one.
+function Diagnostics.Preview(locale)
+	local own = GetLocale and GetLocale() or ns.EffectLanguages.DEFAULT
+	ns.Effect.SetLocale(locale or own)
+	if not locale then
+		print(ns.TITLE .. ": effects in the client's language (" .. own .. ").")
+	elseif ns.EffectLanguages.labels[locale] or locale == ns.EffectLanguages.DEFAULT then
+		print(ns.TITLE .. ": effects as in " .. locale .. ". /qfb locale or a reload goes back.")
+	else
+		print(ns.TITLE .. ": effects as in " .. locale .. ", which has no labels: English ones. Labels: "
+			.. table.concat(Diagnostics.Locales(), ", ") .. ".")
+	end
+end
+
+function Diagnostics.Locales()
+	local locales = {}
+	for locale in pairs(ns.EffectLanguages.labels) do locales[#locales + 1] = locale end
+	table.sort(locales)
+	return locales
+end
+
 -- "/qfb selftest [shots]": run after a reload.
 function Diagnostics.Request(shots)
 	saved.pending = { shots = shots or false }
