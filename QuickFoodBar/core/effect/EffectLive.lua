@@ -14,10 +14,10 @@ ns.EffectLive = Live
 local cache = {}
 
 -- The text without its cooldown, the bracket at the end: "(1 Sec Cooldown)", "(… de recharge.)",
--- "(…).", "（…冷却）". Items share a spell but not its cooldown.
+-- "(…).", "（…冷却）。". Items share a spell but not its cooldown.
 local function WithoutCooldown(text)
 	text = text:gsub("%s*%([^()]*%)[%.%s]*$", "")
-	return text:match("^(.*)（.-）%s*$") or text
+	return text:match("^(.*)（.-）[。%s]*$") or text
 end
 
 -- The numbers of the text's effect, in order. A separator and exactly three digits are thousands.
@@ -106,6 +106,8 @@ local function Build(record, text)
 	local old, new = false, nil
 	if fewer == 0 then
 		old, new = Compare(record, expected, live)
+		-- The experience sentence can be missing: then the "new" number is a stray one, like a cooldown.
+		if record.xp and old == record.xp.percent then old, new = false, nil end
 	elseif fewer == 1 and record.xp then
 		local percent = record.xp.percent
 		expected[percent] = expected[percent] > 1 and expected[percent] - 1 or nil

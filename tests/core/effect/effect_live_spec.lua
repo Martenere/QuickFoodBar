@@ -120,6 +120,17 @@ describe("effect table", function()
 		assert.equals(3, effect.buffs[1].amount)
 	end)
 
+	it("never takes a cooldown for the XP bonus when the client does not show that sentence", function()
+		ns.Effect.SetLocale("xxXX")
+		local text = "Restores 294 health over 21 sec, 10 sec eating, 3 Strength for 15 min."
+		for _, cooldown in ipairs({ " (1 Sec Cooldown)", " (1 Sec Cooldown).", "（1秒冷却）", "（1秒冷却）。" }) do
+			local effect = ns.Effect.Read(text .. cooldown, PIE)
+			assert(not effect.stale and not effect.xp, cooldown)
+		end
+		local unknown = ns.Effect.Read(text .. " Cooldown: 1 sec.", PIE)
+		assert.equals(unknown.text, ns.Effect.Describe(unknown, false))
+	end)
+
 	it("does not guess: two new amounts, a new time, or a new amount equal to another number", function()
 		for _, text in ipairs({
 			"Restores 368 health over 21 sec, 10 sec eating, 4 Strength for 15 min, 5%.",
