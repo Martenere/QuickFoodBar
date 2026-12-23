@@ -92,12 +92,15 @@ function App.Entries()
 	for _, entry in ipairs(entries) do
 		local id = entry.itemID
 		local text = entry.effectText or texts[id] or ns.Items.EffectText(id)
-		local effect = ns.Effect.Parse(text)
-		-- A partly loaded text would show half an effect: show none and wait for the rest. A missing
-		-- text may still be loading (the Use line comes from the item's spell, which loads apart):
-		-- wait for it too, but only MAX_TRIES times per open.
+		local effect = ns.Effect.Read(text, not entry.effectText and ns.Items.SpellID(id) or nil)
+		-- A partly loaded text would show half an effect, so show none and wait. A missing text may still
+		-- be loading, or may not exist: wait only MAX_TRIES times. So too for a stale effect, which can
+		-- show the client's own text meanwhile.
 		local known = effect
-		if effect and effect.partial then
+		if effect and effect.partial and effect.stale then
+			tries[id] = (tries[id] or 0) + 1
+			if tries[id] <= App.MAX_TRIES then Wait(id) end
+		elseif effect and effect.partial then
 			Wait(id)
 			known = nil
 		elseif effect == nil then

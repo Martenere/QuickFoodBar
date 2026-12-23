@@ -25,6 +25,12 @@ function Items.EffectText(itemID)
 	end
 end
 
+-- The spell of the item's Use effect, or nil when it has none or is not loaded yet.
+function Items.SpellID(itemID)
+	local _, spellID = C_Item.GetItemSpell(itemID)
+	return spellID
+end
+
 -- The item's icon (file ID), or nil.
 function Items.Icon(itemID)
 	return C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID) or nil

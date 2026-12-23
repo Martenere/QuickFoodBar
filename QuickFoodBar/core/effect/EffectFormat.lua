@@ -23,6 +23,11 @@ Format.LABELS = {
 		movementSpeed = "movement speed", manaRegen = "mana per 5 sec", healthRegen = "health per 5 sec",
 		statHealth = "health", skill = " skill", xp = "experience",
 	},
+	-- The free words of the effect table (EffectData), which are English: skills, zones, proc actions.
+	names = {
+		Fishing = "Fishing", Herbalism = "Herbalism", Westfall = "Westfall", Hyjal = "Hyjal",
+		["belch flame at enemies struck in melee"] = "belch flame at enemies struck in melee",
+	},
 	-- Durations (of procs) and the zone of a buff in the long style.
 	words = { sec = " sec", min = " min", hour = " hour", hours = " hours", inZone = " in " },
 }
@@ -44,6 +49,11 @@ function Format.SetLocale(locale)
 			return value
 		end })
 	end
+end
+
+-- A free word in the language in use. Words from a language's own texts have no entry and stay.
+local function Name(word)
+	return current.names[word] or word
 end
 
 local function Round(value)
@@ -84,7 +94,7 @@ local function Restore(restore, labels)
 end
 
 local function StatLabel(buff, labels)
-	if buff.stat == "skill" then return buff.skill .. labels.skill end
+	if buff.stat == "skill" then return Name(buff.skill) .. labels.skill end
 	if buff.stat == "health" then return labels.statHealth end
 	return labels[buff.stat] or buff.stat
 end
@@ -103,7 +113,7 @@ local function Group(buffs, first, last, labels, style)
 	for i = first, last do names[#names + 1] = StatLabel(buffs[i], labels) end
 	text = text .. table.concat(names, "/")
 	if head.zone then
-		text = text .. (style == "long" and (current.words.inZone .. head.zone) or (" (" .. head.zone .. ")"))
+		text = text .. (style == "long" and (current.words.inZone .. Name(head.zone)) or (" (" .. Name(head.zone) .. ")"))
 	end
 	return text
 end
@@ -121,7 +131,8 @@ local function Buffs(buffs, labels, style)
 end
 
 local function Proc(proc)
-	return proc.action:sub(1, 1):upper() .. proc.action:sub(2) .. " (" .. Duration(proc.seconds) .. ")"
+	local action = Name(proc.action)
+	return action:sub(1, 1):upper() .. action:sub(2) .. " (" .. Duration(proc.seconds) .. ")"
 end
 
 -- Summary of the effect: "875 HP (32/s) · +25 Agi, +10 Sta · +5% XP". style: "short" (default) or

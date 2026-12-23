@@ -446,9 +446,10 @@ SelfTest.Add("effects", function(t)
 		if ns.Categories.Matches(ns.Categories.FOOD, slot) and not seen[slot.itemID] then
 			seen[slot.itemID] = true
 			local text = ns.Items.EffectText(slot.itemID)
-			local effect = ns.Effect.Parse(text)
+			local spellID = ns.Items.SpellID(slot.itemID)
+			local effect = ns.Effect.Read(text, spellID)
 			local item = {
-				itemID = slot.itemID, name = slot.name, tooltip = ns.Items.TooltipLines(slot.itemID), text = text,
+				itemID = slot.itemID, spellID = spellID, name = slot.name, tooltip = ns.Items.TooltipLines(slot.itemID), text = text,
 				parsed = effect, short = ns.Effect.Describe(effect, false), full = ns.Effect.Describe(effect, true),
 			}
 			t.data[#t.data + 1] = item
@@ -616,6 +617,72 @@ SelfTest.Add("texts", function(t)
 	end
 	for _, name in ipairs(Diagnostics.GLOBAL_STRINGS) do t.data.strings[name] = _G[name] end
 	t:Expect(#loading == 0, #loading .. " items still loading (" .. table.concat(loading, ", ") .. "): run it again")
+end)
+
+-- The effect table against this client: the reference items and the food in the bags. Saves how many
+-- texts fit exactly, with a new amount (changed), without XP (noXP), not at all (stale), or have no
+-- record (unknown). When it fails, harvest the English texts again.
+local PARTS = { "restores", "buffs", "procs", "xp", "seated", "drunk", "feast" }
+local FREE = { skill = true, zone = true, action = true, source = true } -- words, in the text's language
+local function Same(a, b)
+	if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+	for k, v in pairs(a) do if not FREE[k] and not Same(v, b[k]) then return false end end
+	for k in pairs(b) do if not FREE[k] and a[k] == nil then return false end end
+	return true
+end
+
+-- The list can show the item. Some reference items are not food to the client, so no harvest has them.
+local function Listed(id)
+	local _, _, _, _, _, classID, subClassID = C_Item.GetItemInfoInstant(id)
+	return IsFood({ classID = classID, subClassID = subClassID })
+end
+
+SelfTest.Add("table", function(t)
+	t.data = { exact = 0, changed = {}, noXP = {}, stale = {}, unknown = {}, differs = {} }
+	local ids = Diagnostics.TextItems()
+	for _, slot in ipairs(ns.Bags.Scan(IsFood)) do
+		if IsFood(slot) then ids[#ids + 1] = slot.itemID end
+	end
+	local seen = {}
+	for _, id in ipairs(ids) do
+		local texts = not seen[id] and Diagnostics.ItemTexts(id)
+		seen[id] = true
+		if texts and texts.use and texts.spellID and Listed(id) then
+			local effect = ns.EffectLive.Read(texts.use, texts.spellID)
+			local entry = { id = id, spellID = texts.spellID, name = texts.name, use = texts.use }
+			if not effect then
+				table.insert(t.data.unknown, entry)
+			elseif effect.partial and ns.EffectLex.Hole(texts.use) then
+				entry.partial = effect.partial -- still loading: says nothing about the table
+			elseif effect.stale then
+				table.insert(t.data.stale, entry)
+			else
+				if effect.changed then
+					table.insert(t.data.changed, entry)
+				elseif ns.EffectData[texts.spellID].xp and not effect.xp then
+					table.insert(t.data.noXP, entry)
+				else
+					t.data.exact = t.data.exact + 1
+				end
+				if ns.EffectParser.HasPack() then
+					local parsed = ns.EffectParser.Parse(texts.use)
+					for _, part in ipairs(PARTS) do
+						if not Same(effect[part], parsed[part]) then
+							entry.part = part
+							table.insert(t.data.differs, entry)
+							break
+						end
+					end
+				end
+			end
+		end
+	end
+	for _, kind in ipairs({ "stale", "unknown", "differs" }) do
+		for _, entry in ipairs(t.data[kind]) do
+			t:Fail("effect table out of date (" .. kind .. "): " .. entry.id .. " " .. tostring(entry.name)
+				.. ": /qfb harvest restart in the English client, then scripts/harvest.sh enUS")
+		end
+	end
 end)
 
 -- Errors the addon reported this session, before the self-test ran.

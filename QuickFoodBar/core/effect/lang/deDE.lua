@@ -1,6 +1,6 @@
 -- deDE food effect texts. Pure Lua: no WoW API. See lang/enUS.lua for every field; the kinds are in
 -- EffectRules. Built only on a German client. Checked against the English texts of every food and
--- drink item (tests/core/effect/effect_language_parity_spec.lua).
+-- drink item (tests/core/effect/effect_live_spec.lua).
 --
 -- German puts the time first ("Stellt im Verlauf von 18 Sek. 72 Punkt(e) Gesundheit wieder her",
 -- "Erhöht Ausdauer 15 Min. lang um 5"): sentences reorder their captures with `order`, and rewrite
@@ -139,6 +139,10 @@ Languages.RegisterLabels("deDE", {
 		defense = "Verteidigung", armor = "Rüstung", movementSpeed = "Bewegungsgeschwindigkeit",
 		manaRegen = "Mana alle 5 Sek.", healthRegen = "Gesundheit alle 5 Sek.", statHealth = "Gesundheit",
 		skill = "fertigkeit", xp = "Erfahrung",
+	},
+	names = {
+		Fishing = "Angel", Herbalism = "Kräuterkunde", Westfall = "Westfall", Hyjal = "Hyjal",
+		["belch flame at enemies struck in melee"] = "Spuckt gelegentlich Flammen gegen Feinde, die im Nahkampf getroffen wurden",
 	},
 	words = { sec = " Sek.", min = " Min.", hour = " Std.", hours = " Std.", inZone = " in " },
 })

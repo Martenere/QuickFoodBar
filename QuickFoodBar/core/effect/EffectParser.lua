@@ -31,6 +31,11 @@ function Parser.SetLocale(newLocale)
 	cache, cached = {}, 0
 end
 
+-- The client's language has a pack, so its texts can be parsed.
+function Parser.HasPack()
+	return Languages.builders[locale] ~= nil
+end
+
 -- The locale whose pack parses: the one set, or the reference language when it has no pack.
 function Parser.Locale()
 	return Languages.builders[locale] and locale or Languages.DEFAULT
@@ -69,14 +74,11 @@ local function Match(effect, sentence, needs)
 	end
 end
 
--- Reason the text looks partly loaded, or nil. The client fills the Use text from parts; a part
--- still loading is empty and leaves a hole: spaces at the start or end, two spaces inside a
--- sentence, or an add-on sentence without the part it adds to.
+-- Reason the text looks partly loaded, or nil: it has a hole (Lex.Hole), or an add-on sentence without
+-- the part it adds to.
 local function Partial(text, effect, needs)
-	if not text:find("%S") then return "empty" end
-	if text:find("^%s") then return "leading-space" end
-	if text:find("%s$") then return "trailing-space" end
-	if text:find("[^%.!%?%s]  ") then return "gap" end
+	local hole = ns.EffectLex.Hole(text)
+	if hole then return hole end
 	if needs.restore and #effect.restores == 0 then return "missing-restore" end
 	if needs.buff and #effect.buffs == 0 then return "missing-buff" end
 end

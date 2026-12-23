@@ -1,5 +1,6 @@
 -- Food effects for the list: parse a "Use:" text once, then ask the parsed effect what to show.
--- Pure Lua: no WoW API. Parsing is EffectParser, display text is EffectFormat; this file joins them.
+-- Pure Lua: no WoW API. EffectLive reads known spells in any language, EffectParser the texts of
+-- languages with a pack; display text is EffectFormat. This file joins them.
 local _, ns = ...
 
 local Effect = {}
@@ -19,16 +20,24 @@ function Effect.Parse(text)
 	return ns.EffectParser.Parse(text)
 end
 
+-- The effect of an item's Use text and spell, or nil for no text. Shared: do not change it.
+function Effect.Read(text, spellID)
+	if text == nil then return nil end
+	local effect = ns.EffectLive.Read(text, spellID)
+	if effect and (not effect.stale or not ns.EffectParser.HasPack()) then return effect end
+	return ns.EffectParser.Parse(text)
+end
+
 -- "875 HP (32/s) · +12 Sta/Spi". nil when nothing is known.
 function Effect.Short(effect)
 	return ns.EffectFormat.Summary(effect, "short")
 end
 
--- Text to show under the item: the full effect text, or its summary. Text the parser does not know
--- (other languages, unusual wording) is shown in full. nil for no effect or no text.
+-- Text to show under the item: the summary, or the full text when asked, or when the summary is empty or
+-- not certain (`stale`). nil for no effect or no text.
 function Effect.Describe(effect, full)
 	if not effect or effect.text == "" then return nil end
-	if full then return ns.EffectFormat.Full(effect) end
+	if full or effect.stale then return ns.EffectFormat.Full(effect) end
 	return Effect.Short(effect) or ns.EffectFormat.Full(effect)
 end
 
