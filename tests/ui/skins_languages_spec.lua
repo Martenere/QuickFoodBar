@@ -80,6 +80,22 @@ describe("every style looks the same whatever the labels say", function()
 		end
 	end)
 
+	it("and the labels of every language fit the coloured chips", function()
+		local skin = ns.Skins.Get("hypermodern")
+		local row = skin.NewRow(CreateFrame("Frame", nil, UIParent), nil,
+			{ OnClick = function() end, OnEnter = function() end, OnLeave = function() end })
+		for locale in pairs(ns.EffectLanguages.labels) do
+			ns.Effect.SetLocale(locale)
+			for spellID, record in pairs(ns.EffectData) do
+				local entry = { itemID = 1, name = "Food", icon = 1, count = 1 }
+				ns.Effect.Fill(entry, ns.EffectLive.Known(spellID), false)
+				row:SetEntry(entry, nil)
+				-- A proc is a phrase, and something without a summary has no chips in any language.
+				assert(row.parts or record.procs or not ns.Effect.Parts(entry.effect), locale .. ": " .. tostring(entry.detail))
+			end
+		end
+	end)
+
 	it("and the samples are in the player's language", function()
 		for locale, labels in pairs(ns.EffectLanguages.labels) do
 			ns.Effect.SetLocale(locale)
