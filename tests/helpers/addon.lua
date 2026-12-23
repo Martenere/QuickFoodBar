@@ -43,7 +43,9 @@ end
 -- Script files included by Load.xml, in load order, with "/" separators.
 function Addon.LoadFiles()
 	local files = {}
-	local xml = io.open(Addon.ROOT .. "Load.xml"):read("*a")
+	local f = assert(io.open(Addon.ROOT .. "Load.xml"))
+	local xml = f:read("*a")
+	f:close()
 	for file in xml:gmatch('<Script file="([^"]+)"') do
 		files[#files + 1] = (file:gsub("\\", "/"))
 	end
