@@ -198,9 +198,8 @@ function Diagnostics.RequestItem(id)
 end
 
 -- An item's texts: { name, lines (tooltip), use (Items.EffectText), spellID, spell (description),
--- complete }. nil while the item or its spell is loading: the item data has no name yet, the
--- tooltip does not start with it (it says "Retrieving item information" meanwhile), or the item has a
--- spell but no Use line yet. With `anyway`, what there is so far (complete = false).
+-- complete }. nil while the item, its tooltip or its Use line is loading; with `anyway`, what there
+-- is so far (complete = false).
 function Diagnostics.ItemTexts(id, anyway)
 	local spellID = Diagnostics.RequestItem(id)
 	local lines = ns.Items.TooltipLines(id)
@@ -240,15 +239,8 @@ Diagnostics.GLOBAL_STRINGS = {
 }
 
 -- Probe: what the open list costs ---------------------------------------------------------------
--- Runs for about 2 s before the checks (they are synchronous), and leaves its numbers in
--- Diagnostics.probe for the checks "refresh", "scan" and "tooltips". It opens the list, sends it
--- bursts of item data, opens it again, and counts through wrappers that exist only during the probe,
--- so outside it the addon counts nothing.
---   refresh:  the real item data that arrives meanwhile (the reference items of "texts" load then), then
---             synthetic GET_ITEM_INFO_RECEIVED bursts through the addon's own event frame: for other
---             items, then for an item the list waits for.
---   scan:     every item the bag scan read item data for (and so may have asked the client to load).
---   tooltips: tooltip reads on the first and the second open.
+-- Runs for about 2 s before the checks (they are synchronous) and leaves its numbers in
+-- Diagnostics.probe. It counts through wrappers that exist only while it runs.
 
 Diagnostics.BURST = 300 -- synthetic events per burst, all in one frame
 Diagnostics.REAL_WAIT = 1.5 -- seconds to collect the real events

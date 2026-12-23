@@ -124,9 +124,8 @@ function Lex.New(words)
 	local hasAbbreviations = next(abbreviations) ~= nil
 
 	-- Sentences of the (expanded) text, in order: { raw = "Restores 72 health over 18 sec.",
-	-- clean = "Restores 72 health over 18 sec" }. Splits on line breaks and on ".", "!" or "?" followed
-	-- by a space, so "61.2" and "5%." stay whole, and not after an abbreviation. Whitespace inside a
-	-- sentence becomes one space.
+	-- clean = "Restores 72 health over 18 sec" }. A "." inside a number or after an abbreviation does
+	-- not end a sentence. Whitespace inside a sentence becomes one space.
 	function L.Sentences(text)
 		local out = {}
 		local function Add(piece)

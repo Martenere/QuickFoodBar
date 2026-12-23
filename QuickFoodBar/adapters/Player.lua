@@ -13,14 +13,9 @@ function Player.InCombat()
 	return InCombatLockdown()
 end
 
--- Text colour that shows if `resource` ("health", "mana" or "both") is full: `full` (a colour)
--- when it is, else `normal`.
---
--- On this client current health (and sometimes mana) is a secret value: addon code cannot compare
--- or read it. So the client picks the colour: the percent goes through a step colour curve. The
--- result can be secret too; pass it straight to SetTextColor (colour:GetRGB()).
--- "both": two secret answers cannot be joined, so readable mana decides (not full: `normal`;
--- full: health decides). Secret mana gives `normal`.
+-- Player.FullColor: the text colour `full` when `resource` ("health", "mana" or "both") is full, else
+-- `normal`. Health (and sometimes mana) is secret to addons, so the client picks the colour through a
+-- step curve. The result can be secret too: pass it straight to SetTextColor (colour:GetRGB()).
 local MANA = Enum and Enum.PowerType and Enum.PowerType.Mana or 0
 
 local function Readable(v)

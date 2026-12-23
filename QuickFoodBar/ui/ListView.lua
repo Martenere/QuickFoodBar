@@ -250,12 +250,9 @@ function View:Layout()
 	self:KeepSelection(kept, keptIndex, keptID)
 end
 
--- After a new layout (a refresh while open), light what was lit before, so a refresh in the
--- background does not change what a click uses.
--- Free mode: the same row frame. It is still the one under the mouse (when it moves away, the client
--- sends the leave and enter itself), now with its new item: what a click on it uses.
--- Slide mode: the same item, wherever it went; the mouse travel is shifted to point at it. When the
--- item is gone, the row the mouse travel points at.
+-- After a refresh while open, light what a click should use. Free mode: the same row frame, as it is
+-- still under the mouse (the client sends leave and enter itself). Slide mode: the same item, with the
+-- mouse travel shifted to point at it; when the item is gone, the row the travel points at.
 function View:KeepSelection(kept, keptIndex, keptID)
 	if not keptIndex then return self:Select(nil) end
 	if self.mode ~= "slide" then return self:Select(keptIndex <= self.used and kept or nil) end

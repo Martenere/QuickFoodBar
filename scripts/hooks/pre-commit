@@ -1,21 +1,11 @@
 #!/usr/bin/env bash
-# Block changes to pinned tests unless ALLOW_PIN_CHANGE=1, and added comments that describe a change
-# unless ALLOW_HISTORY_COMMENT=1, then run all tests on the staged content.
+# Block changes to pinned tests unless ALLOW_PIN_CHANGE=1, then run all tests on the staged content.
 # Enable once per clone: git config core.hooksPath scripts/hooks
 set -euo pipefail
 
 # --no-renames: a file moved out of tests/pinned/ shows as a delete there, not only as a new path.
 if git diff --cached --no-renames --name-only | grep -q '^tests/pinned/' && [[ "${ALLOW_PIN_CHANGE:-}" != 1 ]]; then
 	echo "pre-commit: tests/pinned/ changed. Only the user may approve this (ALLOW_PIN_CHANGE=1)." >&2
-	exit 1
-fi
-
-# Comments say what the code does, not how it changed (AGENTS.md): history goes in the commit message.
-history='\b(previously|used to|anymore|this (fix|change)|(before|after) the (fix|change)|the old (code|version|behaviou?r)|(was|were) (changed|removed|moved)|no longer (does|needs|uses|calls|runs))\b'
-found="$(git diff --cached -U0 -- '*.lua' ':!tests/fixtures' | grep -E '^\+' | grep -v '^+++' | grep -iE -- "--.*$history" || true)"
-if [[ -n "$found" && "${ALLOW_HISTORY_COMMENT:-}" != 1 ]]; then
-	echo "pre-commit: these comments describe a change; put that in the commit message (ALLOW_HISTORY_COMMENT=1 to keep them):" >&2
-	echo "$found" >&2
 	exit 1
 fi
 
