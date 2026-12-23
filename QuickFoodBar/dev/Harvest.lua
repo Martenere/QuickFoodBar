@@ -10,7 +10,7 @@
 -- QuickFoodBarSelfTest.harvest[locale] = {
 --   client = "1.60.1 build 71542", done = true once every item is in,
 --   started = time() of the last "/qfb harvest" (scripts/harvest.sh --wait takes only a newer one),
---   items = { [itemID] = { name, use = Items.EffectText, spell = spell description } },
+--   items = { [itemID] = { name, use = Items.EffectText, spellID, spell = spell description } },
 --   missing = { [itemID] = true } for items whose Use line never loaded (their spell text is kept),
 -- }
 local _, ns = ...
@@ -83,7 +83,7 @@ local function Load(store, ids, done)
 			local texts = ns.Diagnostics.ItemTexts(id)
 			if texts or tries >= Harvest.TRIES then
 				texts = texts or ns.Diagnostics.ItemTexts(id, true)
-				store.items[id] = { name = texts.name, use = texts.use, spell = texts.spell }
+				store.items[id] = { name = texts.name, use = texts.use, spellID = texts.spellID, spell = texts.spell }
 				if not texts.complete then store.missing[id] = true end
 				active[id] = nil
 			else

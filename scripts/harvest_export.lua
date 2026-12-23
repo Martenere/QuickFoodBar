@@ -35,6 +35,7 @@ local lines = {
 	"-- Written by scripts/harvest.sh from /qfb harvest: do not edit by hand, harvest again.",
 	"-- text: the Use text as Items.EffectText returns it; nil when the item has none.",
 	"-- spell: the spell description, only where the tooltip's Use line never loaded (missing = true).",
+	"-- spellID: the item's Use spell, the key of core/effect/EffectData.lua.",
 	"return {",
 	string.format("\tlocale = %q, client = %q, done = %s,", locale, tostring(harvest.client), tostring(harvest.done == true)),
 	"\titems = {",
@@ -52,6 +53,7 @@ for _, id in ipairs(ids) do
 		fields[#fields + 1] = "missing = true"
 		if item.spell then fields[#fields + 1] = string.format("spell = %q", item.spell) end
 	end
+	if item.spellID then fields[#fields + 1] = "spellID = " .. item.spellID end
 	lines[#lines + 1] = "\t\t{ " .. table.concat(fields, ", ") .. " },"
 end
 lines[#lines + 1] = "\t},"
