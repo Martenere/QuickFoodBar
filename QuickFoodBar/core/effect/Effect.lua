@@ -20,12 +20,12 @@ function Effect.Parse(text)
 	return ns.EffectParser.Parse(text)
 end
 
--- The effect of an item's Use text and spell, or nil for no text. Shared: do not change it.
+-- The effect of an item's Use text and spell, or nil for no text. Shared: do not change it. The parser
+-- goes first: it reads the words, the table only knows what they said when it was made.
 function Effect.Read(text, spellID)
 	if text == nil then return nil end
-	local effect = ns.EffectLive.Read(text, spellID)
-	if effect and (not effect.stale or not ns.EffectParser.HasPack()) then return effect end
-	return ns.EffectParser.Parse(text)
+	if ns.EffectParser.HasPack() then return ns.EffectParser.Parse(text) end
+	return ns.EffectLive.Read(text, spellID) or ns.EffectParser.Parse(text)
 end
 
 -- "875 HP (32/s) · +12 Sta/Spi". nil when nothing is known.

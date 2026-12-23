@@ -139,11 +139,15 @@ describe("effect table", function()
 		assert.equals("health", ns.Effect.Resource(effect))
 	end)
 
-	it("parses instead when the numbers do not fit in a language with a pack", function()
-		ns.Effect.SetLocale("enUS")
-		local effect = ns.Effect.Read("Restores 300 health over 30 sec.  Must remain seated while eating.", BREAD.spell)
-		assert.is_nil(effect.stale)
-		assert.equals(300, effect.restores[1].amount)
+	it("follows the words, not the table, in a language with a pack", function()
+		for locale, text in pairs({
+			enUS = "Restores 294 mana over 21 sec.  Must remain seated while drinking.",
+			deDE = "Stellt im Verlauf von 21 Sek. 294 Punkt(e) Mana wieder her. Ihr müsst beim Trinken sitzen bleiben.",
+		}) do
+			ns.Effect.SetLocale(locale)
+			local effect = ns.Effect.Read(text, BREAD.spell) -- the numbers of BREAD, which gives health
+			assert(ns.Effect.Resource(effect) == "mana", locale)
+		end
 	end)
 
 	it("shows the text of a spell the table does not have", function()
