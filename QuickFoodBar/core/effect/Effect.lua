@@ -41,6 +41,13 @@ function Effect.Describe(effect, full)
 	return Effect.Short(effect) or ns.EffectFormat.Full(effect)
 end
 
+-- The short text in parts { text, kind } (EffectFormat.Parts), or nil when only the full text is sure.
+function Effect.Parts(effect)
+	if effect.stale then return nil end
+	local parts = ns.EffectFormat.Parts(effect)
+	return #parts > 0 and parts or nil
+end
+
 -- The effect gives more than health or mana: a stat buff, an experience bonus or a proc.
 function Effect.HasBonus(effect)
 	if not effect then return false end
@@ -62,4 +69,12 @@ function Effect.Resource(effect)
 	if health and mana then return "both" end
 	if health then return "health" end
 	if mana then return "mana" end
+end
+
+-- Give a list entry its effect (nil: not known yet). fullText: the player wants the whole text.
+function Effect.Fill(entry, effect, fullText)
+	entry.effect, entry.fullText = effect, fullText
+	entry.detail = Effect.Describe(effect, fullText)
+	entry.bonus, entry.resource = Effect.HasBonus(effect), Effect.Resource(effect)
+	entry.kind = ns.Groups.Kind(effect)
 end

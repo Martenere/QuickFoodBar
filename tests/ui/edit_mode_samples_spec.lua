@@ -12,11 +12,10 @@ local CLIENT_TEXTS = {
 }
 
 describe("EditModeAnchor.SAMPLES", function()
-	local ns = Addon.Load({ "EffectLex", "enUS", "EffectRules", "EffectParser", "EffectFormat",
-		"Effect", "Groups", "EditModeAnchor" })
+	local ns = Addon.Load(Addon.WithEffects({ "EditModeAnchor" }))
 
 	it("match the list's text, colour and tab for the client texts", function()
-		for _, sample in ipairs(ns.EditModeAnchor.SAMPLES) do
+		for _, sample in ipairs(ns.EditModeAnchor.Samples()) do
 			local effect = ns.Effect.Parse(CLIENT_TEXTS[sample.itemID])
 			assert.equals(ns.Effect.Describe(effect, false), sample.detail)
 			assert.equals(ns.Effect.HasBonus(effect), sample.bonus or false)

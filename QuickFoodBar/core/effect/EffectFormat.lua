@@ -135,17 +135,28 @@ local function Proc(proc)
 	return action:sub(1, 1):upper() .. action:sub(2) .. " (" .. Duration(proc.seconds) .. ")"
 end
 
+-- The parts of the summary: { text = "875 HP (32/s)", kind = "health", "mana" or "bonus" }.
+function Format.Parts(effect, style)
+	local styleLabels = current[style or "short"]
+	local parts = {}
+	local function Add(kind, text) parts[#parts + 1] = { kind = kind, text = text } end
+	for _, restore in ipairs(effect.restores) do
+		local resource = restore.resource
+		Add((resource == "health" or resource == "mana") and resource or "bonus", Restore(restore, styleLabels))
+	end
+	if #effect.buffs > 0 then Add("bonus", Buffs(effect.buffs, styleLabels, style)) end
+	if effect.xp then Add("bonus", "+" .. Round(effect.xp.percent) .. "% " .. styleLabels.xp) end
+	for _, proc in ipairs(effect.procs) do Add("bonus", Proc(proc)) end
+	return parts
+end
+
 -- Summary of the effect: "875 HP (32/s) · +25 Agi, +10 Sta · +5% XP". style: "short" (default) or
 -- "long" ("875 health (32/s) · +25 Agility, +10 Stamina · +5% experience"). nil when the effect has
 -- no restore, buff, experience bonus or proc (only text no rule understood).
 function Format.Summary(effect, style)
-	local styleLabels = current[style or "short"]
-	local parts = {}
-	for _, restore in ipairs(effect.restores) do parts[#parts + 1] = Restore(restore, styleLabels) end
-	if #effect.buffs > 0 then parts[#parts + 1] = Buffs(effect.buffs, styleLabels, style) end
-	if effect.xp then parts[#parts + 1] = "+" .. Round(effect.xp.percent) .. "% " .. styleLabels.xp end
-	for _, proc in ipairs(effect.procs) do parts[#parts + 1] = Proc(proc) end
+	local parts = Format.Parts(effect, style)
 	if #parts == 0 then return nil end
+	for i, part in ipairs(parts) do parts[i] = part.text end
 	return table.concat(parts, " · ")
 end
 

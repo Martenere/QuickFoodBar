@@ -1,17 +1,18 @@
 local Addon = require("tests.helpers.addon")
 local FakeUI = require("tests.helpers.fakeui")
+local Food = require("tests.helpers.food")
 
 -- Hypermodern hover: the lit layer sweeps in over a short time, then stays until the row is left.
-local ENTRY = { itemID = 7, name = "Roasted Quail", icon = 1, count = 1, quality = 1, detail = "2584 HP", kind = "food" }
-
 describe("hypermodern hover sweep", function()
-	local ns, skin, row
+	local ns, skin, row, ENTRY
 
 	before_each(function()
 		FakeUI.Install({ time = 0 })
-		ns = Addon.Load({ "Options", "Tween", "Chrome", "RowButton",
-			"Skins", "Hypermodern" })
+		ns = Addon.Load(Addon.WithEffects({ "Options", "Tween", "Chrome", "RowButton",
+			"Skins", "Hypermodern" }))
 		ns.Player = { FullColor = function(_, normal) return normal end }
+		ENTRY = Food.Entry(ns, { itemID = 7, name = "Roasted Quail", count = 1, quality = 1 },
+			{ restores = { Food.Health(2584) } })
 		skin = ns.Skins.Get("hypermodern")
 		row = skin.NewRow(CreateFrame("Frame", nil, UIParent), "TestSweepRow",
 			{ OnClick = function() end, OnEnter = function() end, OnLeave = function() end })

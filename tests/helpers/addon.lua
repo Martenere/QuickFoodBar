@@ -52,6 +52,18 @@ function Addon.LoadFiles()
 	return files
 end
 
+-- What turns a food spell into what the list shows, then `modules`.
+function Addon.WithEffects(modules)
+	local files = { "Groups" }
+	for _, file in ipairs(Addon.LoadFiles()) do
+		if file:match("^core/effect/") then files[#files + 1] = file end
+	end
+	for _, module in ipairs(modules) do
+		if module ~= "Groups" then files[#files + 1] = module end
+	end
+	return files
+end
+
 -- Load.xml files that run without a game client: everything but ui/ and Main.lua.
 function Addon.LogicFiles()
 	local files = {}
