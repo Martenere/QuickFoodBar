@@ -27,6 +27,43 @@ end
 -- Stats that are rates per 5 seconds: their unit is "per5" in every language.
 local PER5 = { manaRegen = true, healthRegen = true }
 
+-- Text without its client codes, plural words too.
+function Lex.Strip(text)
+	text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T[^|]*|t", ""):gsub("|4[^;|]*;", "")
+	return (text:gsub("\194\160", " "))
+end
+
+-- Client codes to plain text, in any language: "1 |4Sec:Sec;" -> "1 Sec" (singular after 1), colour
+-- codes and textures ("|T134062:24|t") removed, no-break spaces to spaces. Three forms are the Slavic
+-- ones. Spacing and line breaks are kept.
+function Lex.Expand(text)
+	if not text:find("|", 1, true) and not text:find("\194\160", 1, true) then return text end
+	text = text:gsub("(%d[%d%.,]*)(%s*)|4([^;|]*);", function(number, space, forms)
+		local one, few, many = forms:match("^([^:]*):([^:]*):?(.*)$")
+		if not one then return number .. space .. forms end
+		local digits = number:gsub("%D", "")
+		local n = tonumber(digits)
+		if many == "" then return number .. space .. (n == 1 and one or few) end
+		local tens, last = n % 100, n % 10
+		if last == 1 and tens ~= 11 then return number .. space .. one end
+		if last >= 2 and last <= 4 and (tens < 12 or tens > 14) then return number .. space .. few end
+		return number .. space .. many
+	end)
+	text = text:gsub("|4[^;|]*:([^:;|]*);", "%1")
+	text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T[^|]*|t", "")
+	return (text:gsub("\194\160", " "))
+end
+
+-- Reason the text looks partly loaded, or nil. The client fills the Use text from parts; a part
+-- still loading is empty and leaves a hole: spaces at the start or end, or two spaces inside a
+-- sentence.
+function Lex.Hole(text)
+	if not text:find("%S") then return "empty" end
+	if text:find("^%s") then return "leading-space" end
+	if text:find("%s$") then return "trailing-space" end
+	if text:find("[^%.!%?%s]  ") then return "gap" end
+end
+
 local function Escape(text)
 	return (text:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))
 end
@@ -74,22 +111,7 @@ function Lex.New(words)
 		if skill and not skill:find("%d") then return "skill", nil, skill end
 	end
 
-	local function Choose(n, singular, plural)
-		return (L.Number(n) == 1 and singular or plural)
-	end
-
-	-- Client codes to plain text: "1 |4Sec:Sec;" -> "1 Sec" (singular after 1), colour codes and
-	-- textures ("|T134062:24|t") removed, no-break spaces to spaces. Spacing and line breaks are kept.
-	local PLURAL = "(" .. NUM .. ")(%s*)|4([^:;|]*):([^;|]*);"
-	function L.Expand(text)
-		if not text:find("|", 1, true) and not text:find("\194\160", 1, true) then return text end
-		text = text:gsub(PLURAL, function(n, space, singular, plural)
-			return n .. space .. Choose(n, singular, plural)
-		end)
-		text = text:gsub("|4[^:;|]*:([^;|]*);", "%1")
-		text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T[^|]*|t", "")
-		return (text:gsub("\194\160", " "))
-	end
+	L.Expand = Lex.Expand
 
 	local function Clean(text)
 		return (text:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", ""))
@@ -102,9 +124,8 @@ function Lex.New(words)
 	local hasAbbreviations = next(abbreviations) ~= nil
 
 	-- Sentences of the (expanded) text, in order: { raw = "Restores 72 health over 18 sec.",
-	-- clean = "Restores 72 health over 18 sec" }. Splits on line breaks and on ".", "!" or "?" followed
-	-- by a space, so "61.2" and "5%." stay whole, and not after an abbreviation. Whitespace inside a
-	-- sentence becomes one space.
+	-- clean = "Restores 72 health over 18 sec" }. A "." inside a number or after an abbreviation does
+	-- not end a sentence. Whitespace inside a sentence becomes one space.
 	function L.Sentences(text)
 		local out = {}
 		local function Add(piece)

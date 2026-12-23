@@ -1,16 +1,17 @@
 local Addon = require("tests.helpers.addon")
 local FakeUI = require("tests.helpers.fakeui")
+local Food = require("tests.helpers.food")
 
 -- The hover sweep runs every frame for a moment: it must not make new objects each frame.
-local ENTRY = { itemID = 7, name = "Roasted Quail", icon = 1, count = 1, quality = 1, detail = "2584 HP", kind = "food" }
-
 describe("hypermodern hover sweep cost", function()
 	after_each(function() FakeUI.Uninstall() end)
 
 	it("makes no colours while it sweeps, and still fades the glow out", function()
 		FakeUI.Install({ time = 0 })
-		local ns = Addon.Load({ "Options", "Tween", "Chrome", "RowButton", "Skins", "Hypermodern" })
+		local ns = Addon.Load(Addon.WithEffects({ "Options", "Tween", "Chrome", "RowButton", "Skins", "Hypermodern" }))
 		ns.Player = { FullColor = function(_, normal) return normal end }
+		local ENTRY = Food.Entry(ns, { itemID = 7, name = "Roasted Quail", count = 1, quality = 1 },
+			{ restores = { Food.Health(2584) } })
 		local skin = ns.Skins.Get("hypermodern")
 		local row = skin.NewRow(CreateFrame("Frame", nil, UIParent), "TestCostRow",
 			{ OnClick = function() end, OnEnter = function() end, OnLeave = function() end })

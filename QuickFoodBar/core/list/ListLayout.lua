@@ -25,10 +25,9 @@ function ListLayout.Place(cursorX, cursorY, width, height, firstRowHeight, inset
 	return left, top
 end
 
--- Top-left corner for a list of `width` x `height` next to an action bar button. anchor = {
--- centerX (the button's middle), top, bottom (the bar's edges) }. Centred on the button, `gap`
--- above the bar; below it when there is no room above; on the side with more room when neither
--- fits. Kept on the screen.
+-- Top-left corner for a list next to an action bar button; anchor = { centerX (the button's middle),
+-- top, bottom (the bar's edges) }. `gap` above the bar, else below it, else on the side with more
+-- room. Kept on the screen.
 function ListLayout.Beside(anchor, width, height, gap, screenWidth, screenHeight)
 	local left = math.max(0, math.min(anchor.centerX - width / 2, screenWidth - width))
 	local above, below = screenHeight - (anchor.top + gap), anchor.bottom - gap

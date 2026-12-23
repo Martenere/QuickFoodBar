@@ -24,35 +24,27 @@ local LIT = { dark = 0.6, left = 0.35, right = 0.25 } -- accent mixed this share
 local SWEEP = { duration = 0.55, light = 0.35, glowAlpha = 0.45, glowWidth = 40 } -- glow: toward white
 local KEY_TEXT = { 0.45, 0.45, 0.5 }
 local ICON_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask" -- round
-local CHIP_HEIGHT, CHIP_PAD, CHIP_GAP, CHIP_MAX_CHARS = 16, 5, 4, 22
+local CHIP_HEIGHT, CHIP_PAD, CHIP_GAP, CHIP_MAX_CHARS = 16, 5, 4, 26
 -- Chip fill: health green and mana blue, both grey when that resource is full; bonuses amber.
 local CHIP_BG = { health = CreateColor(0.09, 0.3, 0.14), mana = CreateColor(0.1, 0.18, 0.32), bonus = CreateColor(0.27, 0.2, 0.05) }
 local CHIP_BG_FULL = CreateColor(0.17, 0.17, 0.19)
 local CHIP_BONUS_TEXT = CreateColor(1, 0.84, 0.35)
-local SEPARATOR = " · " -- between the parts of a short effect text
 
 local SEGMENT = { fill = { 0.09, 0.09, 0.11 }, hover = { 0.15, 0.15, 0.18 },
 	text = { 0.6, 0.6, 0.65 }, textOn = { 0.03, 0.06, 0.09 } }
 
--- The parts of a short effect text, or nil when it is not short (then it shows as wrapped text).
-local function Chips(detail)
-	if not detail or detail == "" then return nil end
-	local parts, start = {}, 1
-	while true do
-		local i, j = detail:find(SEPARATOR, start, true)
-		local part = detail:sub(start, (i or 0) - 1)
-		if #part == 0 or #part > CHIP_MAX_CHARS then return nil end
-		parts[#parts + 1] = part
-		if not i then break end
-		start = j + 1
-	end
-	return parts
+-- In letters: other alphabets take several bytes each (UTF-8).
+local function Length(text)
+	return select(2, text:gsub("[^\128-\191]", ""))
 end
 
-local function ChipKind(part)
-	if part:find(" HP", 1, true) then return "health" end
-	if part:find(" MP", 1, true) then return "mana" end
-	return "bonus"
+-- The entry's effect as chips { text, kind }, or nil when it must show as wrapped text.
+local function Chips(entry)
+	local parts = entry.effect and not entry.fullText and ns.Effect.Parts(entry.effect)
+	for _, part in ipairs(parts or {}) do
+		if Length(part.text) > CHIP_MAX_CHARS then return nil end
+	end
+	return parts or nil
 end
 
 local Row = {}
@@ -122,13 +114,13 @@ function Row:Paint(entry, key)
 	self.Key:SetText(key or "")
 	self.Name:SetText(entry.name or "")
 	self.Name:SetTextColor(ns.RowButton.NameColorObject(entry, { 1, 1, 1 }):GetRGB())
-	self.parts = Chips(entry.detail)
+	self.parts = Chips(entry)
 	for _, chip in ipairs(self.chips) do chip:Hide() end
 	self.Detail:Hide()
 	if self.parts then
 		for i, part in ipairs(self.parts) do
-			local chip, kind = self:Chip(i), ChipKind(part)
-			chip.Text:SetText(part)
+			local chip, kind = self:Chip(i), part.kind
+			chip.Text:SetText(part.text)
 			-- Health and mana chips turn grey when that resource is full. The client picks the colour
 			-- (health is a secret value), so the colours can be secret: pass them on, never read them.
 			local fill, text

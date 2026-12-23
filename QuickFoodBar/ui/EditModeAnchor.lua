@@ -14,24 +14,25 @@ local FILL = { 0.0, 0.45, 0.9, 0.12 }
 local EDGE = { 0.25, 0.65, 1, 0.9 }
 local CATEGORY = { key = "food", label = "Food & Drink" }
 
--- Fixed sample items, strongest first: one of each look (bonus, health, mana). Details are what the
--- list shows for their Use texts on the Forever client (checked by edit_mode_samples_spec.lua).
+-- Fixed sample items, strongest first: one of each look (bonus, health, mana).
 EditModeAnchor.SAMPLES = {
-	{ itemID = 12217, name = "Dragonbreath Chili", count = 4, detail = "Belch flame at enemies struck in melee (10 min)", kind = "food", bonus = true },
-	{ itemID = 8766, name = "Morning Glory Dew", count = 10, detail = "3525 MP (118/s)", kind = "drink", resource = "mana" },
-	{ itemID = 8952, name = "Roasted Quail", count = 20, detail = "2584 HP (86/s)", kind = "food", resource = "health" },
-	{ itemID = 2680, name = "Spiced Wolf Meat", count = 3, detail = "72 HP (4/s) · +1 Agi · +5% XP", kind = "food", bonus = true },
-	{ itemID = 159, name = "Refreshing Spring Water", count = 15, detail = "191 MP (11/s)", kind = "drink", resource = "mana" },
-	{ itemID = 4540, name = "Tough Hunk of Bread", count = 9, detail = "72 HP (4/s)", kind = "food", resource = "health" },
+	{ itemID = 12217, name = "Dragonbreath Chili", count = 4, spellID = 15852 },
+	{ itemID = 8766, name = "Morning Glory Dew", count = 10, spellID = 1137 },
+	{ itemID = 8952, name = "Roasted Quail", count = 20, spellID = 1131 },
+	{ itemID = 2680, name = "Spiced Wolf Meat", count = 3, spellID = 1248378 },
+	{ itemID = 159, name = "Refreshing Spring Water", count = 15, spellID = 430 },
+	{ itemID = 4540, name = "Tough Hunk of Bread", count = 9, spellID = 433 },
 }
 
--- The samples, with their icons (also the first-use window's style preview).
 function EditModeAnchor.Samples()
-	for _, entry in ipairs(EditModeAnchor.SAMPLES) do
-		entry.quality = 1
-		entry.icon = entry.icon or (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(entry.itemID))
+	local entries = {}
+	for i, sample in ipairs(EditModeAnchor.SAMPLES) do
+		local entry = { itemID = sample.itemID, name = sample.name, count = sample.count, quality = 1,
+			icon = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(sample.itemID) }
+		ns.Effect.Fill(entry, ns.EffectLive.Known(sample.spellID), false)
+		entries[i] = entry
 	end
-	return EditModeAnchor.SAMPLES
+	return entries
 end
 
 function EditModeAnchor.Create()

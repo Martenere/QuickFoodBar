@@ -1,19 +1,19 @@
 local Addon = require("tests.helpers.addon")
 local FakeUI = require("tests.helpers.fakeui")
+local Food = require("tests.helpers.food")
 
 -- Blizzlike variants: every variant the option allows draws a working Blizzlike skin
 -- with the same sizes, and only the Blizzlike style uses it.
-local ENTRY = { itemID = 7, name = "Roasted Quail", icon = 1, count = 20, quality = 1, detail = "2584 HP (86/s)",
-	resource = "health", kind = "food" }
-
 describe("Blizzlike variants", function()
-	local ns, options
+	local ns, options, ENTRY
 
 	before_each(function()
 		FakeUI.Install()
-		ns = Addon.Load({ "Options", "Chrome", "RowButton", "Skins",
-			"Neutral", "Blizzlike", "Hypermodern" })
+		ns = Addon.Load(Addon.WithEffects({ "Options", "Chrome", "RowButton", "Skins",
+			"Neutral", "Blizzlike", "Hypermodern" }))
 		ns.Player = { FullColor = function(_, normal) return normal end }
+		ENTRY = Food.Entry(ns, { itemID = 7, name = "Roasted Quail", count = 20, quality = 1 },
+			{ restores = { Food.Health(2584, 30) } })
 		options = ns.Options.Init({})
 	end)
 

@@ -33,11 +33,9 @@ local TOOLTIP_BACKDROP = {
 	insets = { left = 4, right = 4, top = 4, bottom = 4 },
 }
 
--- The look of each variant. A variant lists only what differs from `current` (today's look).
---   backdrop, background, border: the panel; title: "corner" or "banner" (the dialog header art)
---   edgeLine: a 1 px edge in the border colour
---   highlight: the lit row's art { texture, alpha } or { color, alpha }, false = none; slotHighlight: light the icon
---   divider: line under each row (nil = none); nameColor: name colour (nil = gold); tab: BoxTab palette
+-- The look of each variant; it lists only what differs from `current`. title: "corner" or "banner"
+-- (the dialog header art). edgeLine: a 1 px edge in the border colour. highlight: false = none;
+-- slotHighlight: light the icon. divider: line under each row. tab: BoxTab palette.
 local VARIANTS = {
 	current = {
 		label = "Blizzlike",

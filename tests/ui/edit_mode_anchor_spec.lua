@@ -8,8 +8,8 @@ describe("EditModeAnchor", function()
 		FakeUI.Install()
 		callbacks = {}
 		EventRegistry = { RegisterCallback = function(_, event, fn) callbacks[event] = fn end }
-		ns = Addon.Load({ "Options", "Groups", "ListLayout", "Tween",
-			"Chrome", "RowButton", "Skins", "Neutral", "Blizzlike", "Hypermodern", "ListView", "EditModeAnchor" })
+		ns = Addon.Load(Addon.WithEffects({ "Options", "Groups", "ListLayout", "Tween",
+			"Chrome", "RowButton", "Skins", "Neutral", "Blizzlike", "Hypermodern", "ListView", "EditModeAnchor" }))
 		ns.Player = { FullColor = function(_, normal) return normal end }
 		ns.Options.Init({ openAt = "fixed" })
 		ns.EditModeAnchor.Register()

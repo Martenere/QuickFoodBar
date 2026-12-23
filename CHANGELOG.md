@@ -1,4 +1,8 @@
-# QuickFoodBar 0.2.1
+# QuickFoodBar 0.3.0
 
-- Uses less of your computer while the list is open, at login and the first time you open it. Vendors, loot and the auction house no longer make the open list redraw.
-- The highlighted item no longer jumps back to the top when the list updates while it is open.
+CurseForge Hidden Gem update! Thanks for all the downloads.
+
+- **Feature:** Short food effects in Spanish, French, Portuguese, Russian, Korean and Chinese.
+- **Fix:** German colours for health, mana and bonuses in the Modern style.
+
+Of the new languages, only Spanish is tested in game. See a wrong word? Leave a comment.

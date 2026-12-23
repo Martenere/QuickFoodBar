@@ -14,8 +14,9 @@
 --     fold, slideX,            -- open animation: rows unfold from `fold` share closer; slide in from x
 --   },
 --   gear = { idle = { r, g, b }, hover = { r, g, b } },
---   NewRow(parent, name, handlers) -> a RowButton with Paint(entry, key), Fit(width) -> height,
---                                     SetSelected(selected) and a Name font string
+--   NewRow(parent, name, handlers) -> a RowButton with Paint(entry, key), where entry.effect says what the
+--                                     food does and entry.detail is only text to show; and with
+--                                     Fit(width) -> height, SetSelected(selected) and a Name font string
 --   NewTab(parent, onClick, onHover) -> a button with Set(label, count, active)
 --   NewPanel(frame) -> optional; a frame behind the list with SetTitle(text)
 -- }

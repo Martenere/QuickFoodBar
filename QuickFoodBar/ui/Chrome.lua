@@ -28,10 +28,9 @@ function Chrome.SetBorder(edges, color)
 	for _, t in ipairs(edges) do t:SetColorTexture(color[1], color[2], color[3], color[4]) end
 end
 
--- Rounded rectangle from three opaque rects: full width minus the corners, full height minus the
--- corners, and one step between, so each corner is cut in a small stair. inset moves it in (1 for a
--- fill inside a rim). Colours must be opaque: the rects overlap. Recolour with Chrome.SetColor.
--- Change the radius with Chrome.Reshape.
+-- Rounded rectangle from three rects, each corner cut in a small stair. inset moves it in (1 for a
+-- fill inside a rim). Colours must be opaque: the rects overlap. Recolour with Chrome.SetColor,
+-- change the radius with Chrome.Reshape.
 function Chrome.RoundRect(frame, radius, inset, sublevel, color)
 	local rects = {}
 	for i = 1, 3 do rects[i] = frame:CreateTexture(nil, "BACKGROUND", nil, sublevel) end

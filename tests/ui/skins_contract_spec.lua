@@ -1,26 +1,26 @@
 local Addon = require("tests.helpers.addon")
 local FakeUI = require("tests.helpers.fakeui")
+local Food = require("tests.helpers.food")
 
 -- Every skin must keep this contract (see ui/skins/Skins.lua). The list view uses nothing else, so
 -- a skin that passes works with the view, and view changes cannot break a skin.
 local METRICS = { "rowWidth", "rowGap", "keySpace", "tabHeight", "tabGap", "tabsGap", "inset", "titleHeight",
 	"cursorInset", "gearSize", "fold", "slideX" }
 
-local ENTRY = { itemID = 7, name = "Roasted Quail", icon = 1, count = 20, quality = 1, detail = "2584 HP (86/s)",
-	resource = "health", kind = "food" }
-local BONUS = { itemID = 8, name = "Spiced Wolf Meat", icon = 1, count = 1, detail = "72 HP (4/s) · +1 Agi · +5% XP",
-	bonus = true, kind = "food" }
-local LONG = { itemID = 9, name = "Specklefin Feast", icon = 1, count = 1,
-	detail = string.rep("Serve a delicious feast that lasts for 3 min. ", 6), kind = "food" }
-
 describe("skin contract", function()
-	local ns
+	local ns, ENTRY, BONUS, LONG
 
 	before_each(function()
 		FakeUI.Install()
-		ns = Addon.Load({ "Options", "Chrome", "RowButton", "Skins",
-			"Neutral", "Blizzlike", "Hypermodern" })
+		ns = Addon.Load(Addon.WithEffects({ "Options", "Chrome", "RowButton", "Skins",
+			"Neutral", "Blizzlike", "Hypermodern" }))
 		ns.Player = { FullColor = function(_, normal) return normal end }
+		ENTRY = Food.Entry(ns, { itemID = 7, name = "Roasted Quail", count = 20, quality = 1 },
+			{ restores = { Food.Health(2584, 30) } })
+		BONUS = Food.Entry(ns, { itemID = 8, name = "Spiced Wolf Meat" }, { restores = { Food.Health(72, 18) },
+			buffs = { { stat = "agility", amount = 1, sign = 1, unit = "flat", group = 1 } }, xp = { percent = 5 } })
+		LONG = Food.Entry(ns, { itemID = 9, name = "Specklefin Feast" },
+			{ text = string.rep("Serve a delicious feast that lasts for 3 min. ", 6) })
 	end)
 
 	after_each(function() FakeUI.Uninstall() end)
@@ -112,7 +112,8 @@ describe("skin contract", function()
 						return full[resource] and fullColor or normal
 					end
 					local row = Row()
-					local both = { itemID = 5, name = "Biscuit", icon = 1, count = 1, detail = "2584 HP · 4240 MP", kind = "food" }
+					local both = Food.Entry(ns, { itemID = 5, name = "Biscuit" },
+						{ restores = { Food.Health(2584), Food.Mana(4240) } })
 					row:SetEntry(both, nil)
 					local health, mana = row.chips[1].Bg[1].vertexColor, row.chips[2].Bg[1].vertexColor
 					assert.truthy(health[2] > health[1] and health[2] > health[3]) -- green
@@ -130,8 +131,8 @@ describe("skin contract", function()
 				ns.Player.FullColor = function(_, normal, fullColor) return full and fullColor or normal end
 				local row = Row()
 				local function Grey(c) return math.abs(c[1] - c[2]) < 0.01 and math.abs(c[2] - c[3]) < 0.01 and c[1] < 0.6 end
-				local food = { itemID = 1, name = "Bread", icon = 1, count = 1, quality = 1, detail = "72 HP",
-					resource = "health", dimWhenFull = true }
+				local food = Food.Entry(ns, { itemID = 1, name = "Bread", quality = 1, dimWhenFull = true },
+					{ restores = { Food.Health(72) } })
 				row:SetEntry(food, nil)
 				assert.is_false(Grey(row.Name.textColor))
 				full = true

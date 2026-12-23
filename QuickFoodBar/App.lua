@@ -37,13 +37,9 @@ local function InCategory(slot)
 	return ns.Categories.Matches(App.category, slot)
 end
 
--- Usable items in the category, strongest first, each with `detail` (its effect text, short or full)
--- `bonus` (the effect gives more than health or mana) and `resource` ("health", "mana" or "both":
--- what must be full for the item to be wasted; the view asks the client, as health can be secret).
--- App.waiting is true afterwards while some data may still arrive (item level, or effect text missing
--- or only partly loaded); App.waitingFor holds those items. With the debug option debugEffectTexts,
--- the entries are the sample texts of App.samples (all of EffectSamples until App.Open picks some)
--- instead of the bags.
+-- Usable items in the category, strongest first, with the fields of Effect.Fill (`detail` is only to
+-- show). Sets App.waiting while data may still arrive, and App.waitingFor to the items it is for.
+-- With the debug option debugEffectTexts: App.samples (or all of EffectSamples) instead of the bags.
 local function BagEntries()
 	local slots = ns.Bags.Scan(InCategory)
 	for _, slot in ipairs(slots) do
@@ -92,12 +88,15 @@ function App.Entries()
 	for _, entry in ipairs(entries) do
 		local id = entry.itemID
 		local text = entry.effectText or texts[id] or ns.Items.EffectText(id)
-		local effect = ns.Effect.Parse(text)
-		-- A partly loaded text would show half an effect: show none and wait for the rest. A missing
-		-- text may still be loading (the Use line comes from the item's spell, which loads apart):
-		-- wait for it too, but only MAX_TRIES times per open.
+		local effect = ns.Effect.Read(text, not entry.effectText and ns.Items.SpellID(id) or nil)
+		-- A partly loaded text would show half an effect, so show none and wait. A missing text may still
+		-- be loading, or may not exist: wait only MAX_TRIES times. So too for a stale effect, which can
+		-- show the client's own text meanwhile.
 		local known = effect
-		if effect and effect.partial then
+		if effect and effect.partial and effect.stale then
+			tries[id] = (tries[id] or 0) + 1
+			if tries[id] <= App.MAX_TRIES then Wait(id) end
+		elseif effect and effect.partial then
 			Wait(id)
 			known = nil
 		elseif effect == nil then
@@ -106,9 +105,7 @@ function App.Entries()
 		elseif not entry.effectText then
 			texts[id] = text
 		end
-		entry.detail = ns.Effect.Describe(known, full)
-		entry.bonus = ns.Effect.HasBonus(known)
-		entry.resource = ns.Effect.Resource(known)
+		ns.Effect.Fill(entry, known, full)
 		entry.kind = ns.Groups.Kind(effect)
 		entry.dimWhenFull = dim -- the view greys name and icon while `resource` is full
 	end

@@ -5,13 +5,22 @@
 	<Script file="core\list\ListLayout.lua"/>
 	<Script file="core\list\Groups.lua"/>
 	<Script file="core\Tween.lua"/>
-	<!-- Effect parser: the language registry, then the packs (only the client's is built), then the
-	     kinds that build them. -->
+	<!-- Effect parser: the language registry, then the packs and labels per language (only the
+	     client's pack is built), then the kinds that build them. -->
 	<Script file="core\effect\EffectLex.lua"/>
 	<Script file="core\effect\lang\enUS.lua"/>
 	<Script file="core\effect\lang\deDE.lua"/>
+	<Script file="core\effect\lang\esES.lua"/>
+	<Script file="core\effect\lang\frFR.lua"/>
+	<Script file="core\effect\lang\ptBR.lua"/>
+	<Script file="core\effect\lang\ruRU.lua"/>
+	<Script file="core\effect\lang\koKR.lua"/>
+	<Script file="core\effect\lang\zhCN.lua"/>
+	<Script file="core\effect\lang\zhTW.lua"/>
 	<Script file="core\effect\EffectRules.lua"/>
 	<Script file="core\effect\EffectParser.lua"/>
+	<Script file="core\effect\EffectData.lua"/>
+	<Script file="core\effect\EffectLive.lua"/>
 	<Script file="core\effect\EffectFormat.lua"/>
 	<Script file="core\effect\Effect.lua"/>
 	<Script file="core\effect\EffectSamples.lua"/>

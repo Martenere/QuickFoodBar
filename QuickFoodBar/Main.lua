@@ -176,6 +176,8 @@ SlashCmdList.QUICKFOODBAR = function(msg)
 		ns.Diagnostics.Request(msg == "selftest shots") -- for development: see scripts/selftest.sh
 	elseif ns.Harvest and (msg == "harvest" or msg == "harvest restart") then
 		ns.Harvest.Start(msg == "harvest restart") -- for development: see scripts/harvest.sh
+	elseif ns.Diagnostics and msg:match("^locale") then
+		ns.Diagnostics.Preview(msg:match("^locale%s+(%a+)")) -- for development: another language's labels
 	elseif msg == "dump" then
 		for _, slot in ipairs(ns.Bags.Scan(Never)) do
 			if slot.classID == 0 then

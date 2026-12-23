@@ -69,6 +69,12 @@ describe("harvest", function()
 		assert.truthy(popup)
 	end)
 
+	it("saves each item's Use spell, the key of the effect table", function()
+		items[5] = { name = "Cake", classID = 0, subClassID = 5, effect = "Restores 9 health.", spellID = 98 }
+		SlashCmdList.QUICKFOODBAR("harvest")
+		assert.equals(98, Harvested().items[5].spellID)
+	end)
+
 	it("keeps an item whose Use line never loads as missing, with its spell text", function()
 		SlashCmdList.QUICKFOODBAR("harvest")
 		assert.is_true(Harvested().missing[4])

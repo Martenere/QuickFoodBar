@@ -122,6 +122,41 @@ describe("self-test in the client", function()
 		assert.truthy(table.concat(ResultFor("errors").problems, "\n"):find("boom", 1, true))
 	end)
 
+	it("waits for reference items that load late, but not for ever", function()
+		local function Run(looksNeeded)
+			local looks = 0
+			SlashCmdList.QUICKFOODBAR("selftest")
+			Start(function()
+				ns.Diagnostics.TextItems = function() return { 2 } end
+				ns.Diagnostics.ItemTexts = function(id)
+					if id ~= 2 then return nil end
+					looks = looks + 1
+					return looks >= looksNeeded and { name = "Brew", complete = true } or nil
+				end
+			end)
+			return ResultFor("texts")
+		end
+		assert.is_true(Run(5).ok)
+		assert.is_false(Run(math.huge).ok)
+	end)
+
+	it("holds only the items the list can show against the effect table", function()
+		local OTHER = 8 -- Night Dragon's Breath and the grog are consumables, but not food to the client
+		local function Run(subClassID)
+			SlashCmdList.QUICKFOODBAR("selftest")
+			Start(function()
+				ns.Diagnostics.TextItems = function() return { 2 } end
+				ns.Diagnostics.ItemTexts = function(id)
+					return id == 2 and { name = "Brew", use = "Restores 5 health.", spellID = -1, complete = true } or nil
+				end
+				C_Item.GetItemInfoInstant = function(id) return id, "", "", "", 1, FakeWoW.BREAD.classID, subClassID end
+			end)
+			return ResultFor("table")
+		end
+		assert.is_true(Run(OTHER).ok)
+		assert.is_false(Run(FakeWoW.BREAD.subClassID).ok)
+	end)
+
 	it("with shots, takes one screenshot per style and keeps the player's style", function()
 		local style = QuickFoodBarDB.style
 		SlashCmdList.QUICKFOODBAR("selftest shots")

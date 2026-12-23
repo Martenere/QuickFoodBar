@@ -43,9 +43,23 @@ end
 -- Script files included by Load.xml, in load order, with "/" separators.
 function Addon.LoadFiles()
 	local files = {}
-	local xml = io.open(Addon.ROOT .. "Load.xml"):read("*a")
+	local f = assert(io.open(Addon.ROOT .. "Load.xml"))
+	local xml = f:read("*a")
+	f:close()
 	for file in xml:gmatch('<Script file="([^"]+)"') do
 		files[#files + 1] = (file:gsub("\\", "/"))
+	end
+	return files
+end
+
+-- What turns a food spell into what the list shows, then `modules`.
+function Addon.WithEffects(modules)
+	local files = { "Groups" }
+	for _, file in ipairs(Addon.LoadFiles()) do
+		if file:match("^core/effect/") then files[#files + 1] = file end
+	end
+	for _, module in ipairs(modules) do
+		if module ~= "Groups" then files[#files + 1] = module end
 	end
 	return files
 end

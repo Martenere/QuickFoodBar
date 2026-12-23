@@ -21,7 +21,8 @@ can stay as they are.
   Edit Mode.
 - Each row shows a short version of the item's effect: health and mana, per second, and buffs such
   as `+10 Sta` or `+5% XP`.
-- Works with English and German game clients.
+- Works with English, German and Spanish game clients. French, Portuguese, Russian, Korean and Chinese have
+  their own abbreviations too, but are not tested in the game yet.
 - Food or drink that only restores health or mana is greyed out while that is full.
 - Tabs for All, Food and Drink. Point at a tab or scroll the mouse wheel to change.
 - Three styles: Blizzlike (with a few variants), Neutral and Modern.

@@ -15,6 +15,8 @@ local Diagnostics = {}
 ns.Diagnostics = Diagnostics
 
 Diagnostics.DELAY = 3 -- seconds after entering the world, so item data and bindings are loaded
+Diagnostics.LOAD_WAIT = 20 -- seconds more, at most, for reference items that are still loading
+Diagnostics.LOAD_TICK = 0.5 -- seconds between looks at them
 Diagnostics.SHOT_WAIT = 0.6 -- seconds between opening the list and the screenshot (after the intro)
 Diagnostics.MAX_ERRORS = 50
 
@@ -34,6 +36,29 @@ function Diagnostics.Init(db)
 	saved = db or {}
 	saved.errors = errors -- this session's errors; the last session's are gone once the file is read
 	return saved
+end
+
+-- "/qfb locale esES": show the list as a client in that language does, until the next reload or
+-- "/qfb locale". The client's own texts stay: a language without a parser pack takes its effects from
+-- the table, so the way it reads them is the real one.
+function Diagnostics.Preview(locale)
+	local own = GetLocale and GetLocale() or ns.EffectLanguages.DEFAULT
+	ns.Effect.SetLocale(locale or own)
+	if not locale then
+		print(ns.TITLE .. ": effects in the client's language (" .. own .. ").")
+	elseif ns.EffectLanguages.labels[locale] or locale == ns.EffectLanguages.DEFAULT then
+		print(ns.TITLE .. ": effects as in " .. locale .. ". /qfb locale or a reload goes back.")
+	else
+		print(ns.TITLE .. ": effects as in " .. locale .. ", which has no labels: English ones. Labels: "
+			.. table.concat(Diagnostics.Locales(), ", ") .. ".")
+	end
+end
+
+function Diagnostics.Locales()
+	local locales = {}
+	for locale in pairs(ns.EffectLanguages.labels) do locales[#locales + 1] = locale end
+	table.sort(locales)
+	return locales
 end
 
 -- "/qfb selftest [shots]": run after a reload.
@@ -148,15 +173,27 @@ function Diagnostics.RunChecks(shots)
 	end
 end
 
+-- fn() once the texts of `ids` have loaded, or after `seconds`. Each look asks for the missing ones again:
+-- an item's spell can be asked for only once the item itself has loaded.
+local function WhenLoaded(ids, seconds, fn)
+	local missing = {}
+	for _, id in ipairs(ids) do
+		if not Diagnostics.ItemTexts(id) then missing[#missing + 1] = id end
+	end
+	if #missing == 0 or seconds <= 0 then return fn() end
+	After(Diagnostics.LOAD_TICK, function() WhenLoaded(missing, seconds - Diagnostics.LOAD_TICK, fn) end)
+end
+
 -- PLAYER_ENTERING_WORLD: run a requested self-test. The request is cleared first, so a run that
 -- breaks never reloads again and again.
 function Diagnostics.OnEnteringWorld()
 	local pending = saved.pending
 	if not pending then return end
 	saved.pending = nil
-	-- Ask for the reference items now, so their tooltips have loaded when the checks run.
 	for _, id in ipairs(Diagnostics.TextItems()) do Diagnostics.RequestItem(id) end
-	After(Diagnostics.DELAY, function() Diagnostics.Run(pending.shots) end)
+	After(Diagnostics.DELAY, function()
+		WhenLoaded(Diagnostics.TextItems(), Diagnostics.LOAD_WAIT, function() Diagnostics.Run(pending.shots) end)
+	end)
 end
 
 -- Reference items: the items of tests/pinned/effect_client_texts_spec.lua (every enUS wording the
@@ -175,9 +212,8 @@ function Diagnostics.RequestItem(id)
 end
 
 -- An item's texts: { name, lines (tooltip), use (Items.EffectText), spellID, spell (description),
--- complete }. nil while the item or its spell is loading: the item data has no name yet, the
--- tooltip does not start with it (it says "Retrieving item information" meanwhile), or the item has a
--- spell but no Use line yet. With `anyway`, what there is so far (complete = false).
+-- complete }. nil while the item, its tooltip or its Use line is loading; with `anyway`, what there
+-- is so far (complete = false).
 function Diagnostics.ItemTexts(id, anyway)
 	local spellID = Diagnostics.RequestItem(id)
 	local lines = ns.Items.TooltipLines(id)
@@ -217,15 +253,8 @@ Diagnostics.GLOBAL_STRINGS = {
 }
 
 -- Probe: what the open list costs ---------------------------------------------------------------
--- Runs for about 2 s before the checks (they are synchronous), and leaves its numbers in
--- Diagnostics.probe for the checks "refresh", "scan" and "tooltips". It opens the list, sends it
--- bursts of item data, opens it again, and counts through wrappers that exist only during the probe,
--- so outside it the addon counts nothing.
---   refresh:  the real item data that arrives meanwhile (the reference items of "texts" load then), then
---             synthetic GET_ITEM_INFO_RECEIVED bursts through the addon's own event frame: for other
---             items, then for an item the list waits for.
---   scan:     every item the bag scan read item data for (and so may have asked the client to load).
---   tooltips: tooltip reads on the first and the second open.
+-- Runs for about 2 s before the checks (they are synchronous) and leaves its numbers in
+-- Diagnostics.probe. It counts through wrappers that exist only while it runs.
 
 Diagnostics.BURST = 300 -- synthetic events per burst, all in one frame
 Diagnostics.REAL_WAIT = 1.5 -- seconds to collect the real events
@@ -446,9 +475,10 @@ SelfTest.Add("effects", function(t)
 		if ns.Categories.Matches(ns.Categories.FOOD, slot) and not seen[slot.itemID] then
 			seen[slot.itemID] = true
 			local text = ns.Items.EffectText(slot.itemID)
-			local effect = ns.Effect.Parse(text)
+			local spellID = ns.Items.SpellID(slot.itemID)
+			local effect = ns.Effect.Read(text, spellID)
 			local item = {
-				itemID = slot.itemID, name = slot.name, tooltip = ns.Items.TooltipLines(slot.itemID), text = text,
+				itemID = slot.itemID, spellID = spellID, name = slot.name, tooltip = ns.Items.TooltipLines(slot.itemID), text = text,
 				parsed = effect, short = ns.Effect.Describe(effect, false), full = ns.Effect.Describe(effect, true),
 			}
 			t.data[#t.data + 1] = item
@@ -579,7 +609,7 @@ SelfTest.Add("selection", function(t)
 			end
 			local row = view.rows[view.used]
 			if mode == "slide" then
-				view.slideFrom = view:CursorY() + (view.used - 1) * view.slideStep
+				view.slideFrom = view:CursorY() + (view.used - 0.5) * view.slideStep -- mid-step: the edge rounds either way
 				view:Slide()
 			else
 				view.handlers.OnEnter(row)
@@ -616,6 +646,72 @@ SelfTest.Add("texts", function(t)
 	end
 	for _, name in ipairs(Diagnostics.GLOBAL_STRINGS) do t.data.strings[name] = _G[name] end
 	t:Expect(#loading == 0, #loading .. " items still loading (" .. table.concat(loading, ", ") .. "): run it again")
+end)
+
+-- The effect table against this client: the reference items and the food in the bags. Saves how many
+-- texts fit exactly, with a new amount (changed), without XP (noXP), not at all (stale), or have no
+-- record (unknown). When it fails, harvest the English texts again.
+local PARTS = { "restores", "buffs", "procs", "xp", "seated", "drunk", "feast" }
+local FREE = { skill = true, zone = true, action = true, source = true } -- words, in the text's language
+local function Same(a, b)
+	if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+	for k, v in pairs(a) do if not FREE[k] and not Same(v, b[k]) then return false end end
+	for k in pairs(b) do if not FREE[k] and a[k] == nil then return false end end
+	return true
+end
+
+-- The list can show the item. Some reference items are not food to the client, so no harvest has them.
+local function Listed(id)
+	local _, _, _, _, _, classID, subClassID = C_Item.GetItemInfoInstant(id)
+	return IsFood({ classID = classID, subClassID = subClassID })
+end
+
+SelfTest.Add("table", function(t)
+	t.data = { exact = 0, changed = {}, noXP = {}, stale = {}, unknown = {}, differs = {} }
+	local ids = Diagnostics.TextItems()
+	for _, slot in ipairs(ns.Bags.Scan(IsFood)) do
+		if IsFood(slot) then ids[#ids + 1] = slot.itemID end
+	end
+	local seen = {}
+	for _, id in ipairs(ids) do
+		local texts = not seen[id] and Diagnostics.ItemTexts(id)
+		seen[id] = true
+		if texts and texts.use and texts.spellID and Listed(id) then
+			local effect = ns.EffectLive.Read(texts.use, texts.spellID)
+			local entry = { id = id, spellID = texts.spellID, name = texts.name, use = texts.use }
+			if not effect then
+				table.insert(t.data.unknown, entry)
+			elseif effect.partial and ns.EffectLex.Hole(texts.use) then
+				entry.partial = effect.partial -- still loading: says nothing about the table
+			elseif effect.stale then
+				table.insert(t.data.stale, entry)
+			else
+				if effect.changed then
+					table.insert(t.data.changed, entry)
+				elseif ns.EffectData[texts.spellID].xp and not effect.xp then
+					table.insert(t.data.noXP, entry)
+				else
+					t.data.exact = t.data.exact + 1
+				end
+				if ns.EffectParser.HasPack() then
+					local parsed = ns.EffectParser.Parse(texts.use)
+					for _, part in ipairs(PARTS) do
+						if not Same(effect[part], parsed[part]) then
+							entry.part = part
+							table.insert(t.data.differs, entry)
+							break
+						end
+					end
+				end
+			end
+		end
+	end
+	for _, kind in ipairs({ "stale", "unknown", "differs" }) do
+		for _, entry in ipairs(t.data[kind]) do
+			t:Fail("effect table out of date (" .. kind .. "): " .. entry.id .. " " .. tostring(entry.name)
+				.. ": /qfb harvest restart in the English client, then scripts/harvest.sh enUS")
+		end
+	end
 end)
 
 -- Errors the addon reported this session, before the self-test ran.
