@@ -53,6 +53,7 @@ function FakeWoW.Install(world)
 	C_TooltipInfo = {
 		GetItemByID = function(itemID)
 			local item = items[itemID]
+			if not item then return { lines = { { leftText = "Retrieving item information" } } } end
 			local lines = { { leftText = item.name } }
 			if item.effect and not item.effectLoading then lines[2] = { leftText = "Use: " .. item.effect } end
 			return { lines = lines }
@@ -120,7 +121,7 @@ function FakeWoW.Install(world)
 		end,
 		GetItemInfo = function(itemID)
 			local item = items[itemID]
-			if item.uncached then return nil end
+			if not item or item.uncached then return nil end
 			return item.name, "link", 1, item.itemLevel, item.minLevel
 		end,
 		GetItemSpell = function() return nil end,

@@ -15,6 +15,8 @@ local Diagnostics = {}
 ns.Diagnostics = Diagnostics
 
 Diagnostics.DELAY = 3 -- seconds after entering the world, so item data and bindings are loaded
+Diagnostics.LOAD_WAIT = 20 -- seconds more, at most, for reference items that are still loading
+Diagnostics.LOAD_TICK = 0.5 -- seconds between looks at them
 Diagnostics.SHOT_WAIT = 0.6 -- seconds between opening the list and the screenshot (after the intro)
 Diagnostics.MAX_ERRORS = 50
 
@@ -171,15 +173,27 @@ function Diagnostics.RunChecks(shots)
 	end
 end
 
+-- fn() once the texts of `ids` have loaded, or after `seconds`. Each look asks for the missing ones again:
+-- an item's spell can be asked for only once the item itself has loaded.
+local function WhenLoaded(ids, seconds, fn)
+	local missing = {}
+	for _, id in ipairs(ids) do
+		if not Diagnostics.ItemTexts(id) then missing[#missing + 1] = id end
+	end
+	if #missing == 0 or seconds <= 0 then return fn() end
+	After(Diagnostics.LOAD_TICK, function() WhenLoaded(missing, seconds - Diagnostics.LOAD_TICK, fn) end)
+end
+
 -- PLAYER_ENTERING_WORLD: run a requested self-test. The request is cleared first, so a run that
 -- breaks never reloads again and again.
 function Diagnostics.OnEnteringWorld()
 	local pending = saved.pending
 	if not pending then return end
 	saved.pending = nil
-	-- Ask for the reference items now, so their tooltips have loaded when the checks run.
 	for _, id in ipairs(Diagnostics.TextItems()) do Diagnostics.RequestItem(id) end
-	After(Diagnostics.DELAY, function() Diagnostics.Run(pending.shots) end)
+	After(Diagnostics.DELAY, function()
+		WhenLoaded(Diagnostics.TextItems(), Diagnostics.LOAD_WAIT, function() Diagnostics.Run(pending.shots) end)
+	end)
 end
 
 -- Reference items: the items of tests/pinned/effect_client_texts_spec.lua (every enUS wording the
@@ -595,7 +609,7 @@ SelfTest.Add("selection", function(t)
 			end
 			local row = view.rows[view.used]
 			if mode == "slide" then
-				view.slideFrom = view:CursorY() + (view.used - 1) * view.slideStep
+				view.slideFrom = view:CursorY() + (view.used - 0.5) * view.slideStep -- mid-step: the edge rounds either way
 				view:Slide()
 			else
 				view.handlers.OnEnter(row)
