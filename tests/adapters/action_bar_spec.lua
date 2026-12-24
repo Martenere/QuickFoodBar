@@ -79,3 +79,144 @@ describe("ActionBar", function()
 		assert.is_nil(ActionBar.Anchor())
 	end)
 end)
+
+-- Bar addons hide Blizzard's buttons and make their own, under names of their own.
+describe("ActionBar with any bar addon", function()
+	local ActionBar, actions, walks
+
+	before_each(function()
+		FakeUI.Install()
+		actions, walks = {}, 0
+		GetMacroIndexByName = function() return 121 end
+		GetActionInfo = function(slot) return actions[slot] and "macro", actions[slot] end
+		local enumerate = EnumerateFrames
+		EnumerateFrames = function(after)
+			if after == nil then walks = walks + 1 end
+			return enumerate(after)
+		end
+		ActionBar = Addon.Load({ "ActionBar" }).ActionBar
+	end)
+
+	after_each(function()
+		FakeUI.Uninstall()
+		GetMacroIndexByName, GetActionInfo, GetMouseFoci = nil, nil, nil
+	end)
+
+	-- A button with no known name; attrs are its secure attributes.
+	local function Button(attrs, left, parent)
+		local b = CreateFrame("CheckButton", nil, parent or UIParent)
+		for k, v in pairs(attrs) do b:SetAttribute(k, v) end
+		left = left or 600
+		b.GetLeft, b.GetRight = function() return left end, function() return left + 40 end
+		b.GetBottom, b.GetTop = function() return 20 end, function() return 60 end
+		b.IsVisible = function() return true end
+		return b
+	end
+
+	local function Others(n)
+		for _ = 1, n do CreateFrame("Frame", nil, UIParent) end
+	end
+
+	it("finds a button by the slot in its action attribute, whatever its name", function()
+		Others(5)
+		local own = Button({ type = "action", action = 70 })
+		own.action = 1 -- left on another slot: the attribute is what the click uses
+		Others(5)
+		actions[70] = 121
+		assert.is_true(ActionBar.Anchor().frame == own)
+	end)
+
+	it("skips a hidden button holding the macro for the shown one", function()
+		local hidden = Button({ type = "action" })
+		hidden.action, hidden.IsVisible = 10, function() return false end
+		local shown = Button({ type = "action", action = 10 }, 300)
+		actions[10] = 121
+		assert.is_true(ActionBar.Anchor().frame == shown)
+	end)
+
+	it("skips a button showing a spell, though an old action attribute is left on it", function()
+		Button({ type = "spell", action = 70 })
+		actions[70] = 121
+		assert.is_nil(ActionBar.Anchor())
+	end)
+
+	it("follows a button to the slot it shows now", function()
+		local button = Button({ type = "action", action = 1 })
+		actions[70] = 121
+		assert.is_nil(ActionBar.Anchor())
+		button:SetAttribute("action", 70)
+		assert.is_true(ActionBar.Anchor().frame == button)
+	end)
+
+	it("picks the same button each time when the macro is on several", function()
+		local first = Button({ type = "action", action = 1 }, 100)
+		Button({ type = "action", action = 61 }, 700)
+		actions[1], actions[61] = 121, 121
+		for _ = 1, 3 do assert.is_true(ActionBar.Anchor().frame == first) end
+	end)
+
+	it("takes the button under the mouse, and ignores a forbidden frame there", function()
+		local clicked = Button({ type = "action", action = 7 })
+		local forbidden = { IsForbidden = function() return true end,
+			GetAttribute = function() error("forbidden") end, IsVisible = function() error("forbidden") end }
+		GetMouseFoci = function() return { forbidden, clicked } end
+		actions[7] = 121
+		assert.is_true(ActionBar.Anchor().frame == clicked)
+	end)
+
+	it("uses the bar's edges, but not a parent that fills the screen", function()
+		local screen = CreateFrame("Frame", nil, UIParent)
+		screen.GetLeft, screen.GetRight = function() return 0 end, function() return UIParent:GetWidth() end
+		screen.GetBottom, screen.GetTop = function() return 0 end, function() return UIParent:GetHeight() end
+		Button({ type = "action", action = 7 }, 600, screen)
+		actions[7] = 121
+		local anchor = ActionBar.Anchor()
+		assert.is_true(anchor.top < UIParent:GetHeight())
+		assert.is_true(anchor.bottom > 0)
+	end)
+
+	it("warms up in small steps", function()
+		Others(ActionBar.SLICE * 2)
+		local steps = 0
+		local after = C_Timer.After
+		C_Timer.After = function(s, fn)
+			steps = steps + 1
+			after(s, fn)
+		end
+		ActionBar.Warm()
+		assert.is_true(steps > 2)
+		assert.equals(1, walks)
+	end)
+
+	it("finds a bar made after the warm-up without walking all frames again", function()
+		Others(3)
+		ActionBar.Warm()
+		local late = Button({ type = "action", action = 145 })
+		actions[145] = 121
+		assert.is_true(ActionBar.Anchor().frame == late)
+		assert.equals(1, walks)
+	end)
+
+	it("walks all frames again only when a slot holds the macro, and not again soon", function()
+		Others(1)
+		ActionBar.Warm()
+		assert.is_nil(ActionBar.Anchor()) -- the macro is on no slot
+		assert.equals(1, walks)
+		actions[145] = 121 -- on a slot, but on no button that is shown
+		assert.is_nil(ActionBar.Anchor())
+		assert.is_nil(ActionBar.Anchor())
+		assert.equals(2, walks)
+		FakeUI.SetTime(ActionBar.MISS_WAIT + 1)
+		assert.is_nil(ActionBar.Anchor())
+		assert.equals(3, walks)
+	end)
+
+	it("walks past a frame that errors, and finds the button after it", function()
+		local odd = CreateFrame("Frame", nil, UIParent)
+		odd.GetAttribute = function() error("odd frame") end
+		local own = Button({ type = "action", action = 70 })
+		actions[70] = 121
+		ActionBar.Warm()
+		assert.is_true(ActionBar.Anchor().frame == own)
+	end)
+end)

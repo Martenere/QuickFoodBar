@@ -151,7 +151,9 @@ function App.Toggle()
 	if App.view:IsShown() then
 		App.Close()
 	else
-		App.Open({ anchor = ns.ActionBar.Anchor(), press = true })
+		-- Without its button (an error in another addon's frame), the list still opens, by the cursor.
+		local ok, anchor = pcall(ns.ActionBar.Anchor)
+		App.Open({ anchor = ok and anchor or nil, press = true })
 	end
 end
 
