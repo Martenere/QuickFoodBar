@@ -431,7 +431,7 @@ Diagnostics.API = {
 		"C_TooltipInfo.GetItemByID", "C_Item.GetItemIconByID", "C_Item.GetItemQualityColor",
 		"C_Spell.GetSpellDescription", "C_CurveUtil.CreateColorCurve", "UnitHealthPercent", "UnitPowerPercent",
 		"C_EventUtils.IsEventValid", "C_Texture.GetAtlasInfo", "C_AddOns.GetAddOnMetadata", "issecretvalue",
-		"EventRegistry", "EditModeManagerFrame", "Screenshot",
+		"EventRegistry", "EditModeManagerFrame", "Screenshot", "GetMouseFoci", "EnumerateFrames",
 	},
 }
 
@@ -712,6 +712,21 @@ SelfTest.Add("table", function(t)
 				.. ": /qfb harvest restart in the English client, then scripts/harvest.sh enUS")
 		end
 	end
+end)
+
+-- The action button the list opens by (the macro's, found among all frames), when the macro is on a
+-- slot. Fails when a slot holds it but no shown button was found: a bar addon this does not see.
+SelfTest.Add("anchor", function(t)
+	local index = GetMacroIndexByName(ns.ActionBar.MACRO_NAME)
+	local slots = {}
+	for slot = 1, index ~= 0 and ns.ActionBar.SLOTS or 0 do
+		local kind, id = GetActionInfo(slot)
+		if kind == "macro" and id == index then slots[#slots + 1] = slot end
+	end
+	local anchor = ns.ActionBar.Anchor()
+	t.data = { slots = slots, button = anchor and (anchor.frame:GetName() or "unnamed"),
+		top = anchor and anchor.top, bottom = anchor and anchor.bottom }
+	if #slots > 0 then t:Expect(anchor ~= nil, "the macro is on slot " .. slots[1] .. " but no shown button was found") end
 end)
 
 -- Errors the addon reported this session, before the self-test ran.

@@ -163,6 +163,13 @@ function FakeUI.Install(world)
 	end
 	UIParent = New("Frame")
 	UIParent.width, UIParent.height = world.screen and world.screen[1] or 1920, world.screen and world.screen[2] or 1080
+	-- The client's walk over all frames: nil gives the first, a frame the one made after it.
+	EnumerateFrames = function(after)
+		if after == nil then return frames[1] end
+		for i, frame in ipairs(frames) do
+			if frame == after then return frames[i + 1] end
+		end
+	end
 	CreateColor = function(r, g, b, a)
 		return { r = r, g = g, b = b, a = a, GetRGB = function(c) return c.r, c.g, c.b end,
 			SetRGBA = function(c, r2, g2, b2, a2) c.r, c.g, c.b, c.a = r2, g2, b2, a2 end }
@@ -204,7 +211,7 @@ function FakeUI.Fire(event, ...)
 end
 
 function FakeUI.Uninstall()
-	CreateFrame, UIParent, CreateColor, GetCursorPosition, GetTime = nil, nil, nil, nil, nil
+	CreateFrame, UIParent, CreateColor, GetCursorPosition, GetTime, EnumerateFrames = nil, nil, nil, nil, nil, nil
 	geterrorhandler, SlashCmdList, UISpecialFrames, GetBuildInfo, C_Timer = nil, nil, nil, nil, nil
 	SetOverrideBindingClick, ClearOverrideBindings = nil, nil
 	print = _G.realprint or print

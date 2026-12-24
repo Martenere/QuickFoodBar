@@ -8,9 +8,9 @@ ns.ActionBar = ActionBar
 ActionBar.MACRO_NAME = addonName
 ActionBar.MACRO_BODY = "/qfb toggle"
 ActionBar.MACRO_ICON = "INV_Misc_Food_15" -- a chicken leg
--- Blizzard's action buttons: global name prefix, 12 buttons each.
-ActionBar.BUTTONS = { "ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton", "MultiBarRightButton",
-	"MultiBarLeftButton", "MultiBar5Button", "MultiBar6Button", "MultiBar7Button" }
+ActionBar.SLICE = 2000 -- frames per step of the warm-up walk (about 3 ms in the client)
+ActionBar.SLOTS = 180 -- action slots a player can place a macro in
+ActionBar.MISS_WAIT = 10 -- seconds before a full walk that found nothing may run again
 
 -- Find or make the macro (account-wide) and put it on the cursor, so the player can drop it on a
 -- bar. Returns true, or false and the reason.
@@ -26,39 +26,118 @@ function ActionBar.PickUpMacro()
 	return true
 end
 
+-- Every action button in the UI, any bar addon's, by walking all frames and keeping those with the
+-- secure contract a click needs (a "type" attribute, or Blizzard's numeric `action`). New frames come
+-- last in the client's walk, so a walk goes on from where the last one ended.
+local known, seen, last, missedAt = {}, {}, nil, nil
+
+local function Forbidden(f)
+	return f.IsForbidden and f:IsForbidden()
+end
+
+local function Kept(f)
+	return not Forbidden(f) and (f:GetAttribute("type") ~= nil or type(f.action) == "number")
+end
+
+-- Walk on, at most `budget` frames (all when nil). True when the walk reached the last frame.
+local function Walk(budget)
+	if not EnumerateFrames then return true end
+	local f, n = EnumerateFrames(last), 0
+	while f do
+		last, n = f, n + 1
+		local ok, kept = pcall(Kept, f)
+		if ok and kept and not seen[f] then
+			seen[f] = true
+			known[#known + 1] = f
+		end
+		if budget and n >= budget then return false end
+		f = EnumerateFrames(f)
+	end
+	return true
+end
+
+-- Walk the frames in small steps, one per rendered frame, so no step is felt.
+function ActionBar.Warm()
+	local function Step()
+		if not Walk(ActionBar.SLICE) then C_Timer.After(0, Step) end
+	end
+	C_Timer.After(0, Step)
+end
+
+-- The action slot a button shows now. Blizzard's buttons page by ID and have no "action" attribute.
+local function Slot(f)
+	local kind = f:GetAttribute("type")
+	if kind ~= nil and kind ~= "action" then return nil end
+	local slot = tonumber(f:GetAttribute("action")) or f.action
+	return type(slot) == "number" and slot or nil
+end
+
+local function Holds(f, index)
+	if not f:IsVisible() then return false end
+	local slot = Slot(f)
+	if not slot then return false end
+	local kind, id = GetActionInfo(slot)
+	return kind == "macro" and id == index
+end
+
+local function Pick(index)
+	for _, f in ipairs(GetMouseFoci and GetMouseFoci() or {}) do
+		if type(f) == "table" and f.GetAttribute and not Forbidden(f) and Holds(f, index) then return f end
+	end
+	local first
+	for _, f in ipairs(known) do
+		if Holds(f, index) then
+			if f:IsMouseOver() then return f end
+			first = first or f
+		end
+	end
+	return first
+end
+
+local function OnSomeSlot(index)
+	for slot = 1, ActionBar.SLOTS do
+		local kind, id = GetActionInfo(slot)
+		if kind == "macro" and id == index then return true end
+	end
+	return false
+end
+
+-- The button holding macro `index`, or nil.
+local function Find(index)
+	local hit = Pick(index)
+	if hit then return hit end
+	Walk()
+	hit = Pick(index)
+	if hit or (missedAt and GetTime() - missedAt < ActionBar.MISS_WAIT) or not OnSomeSlot(index) then return hit end
+	last = nil
+	Walk()
+	hit = Pick(index)
+	missedAt = not hit and GetTime() or nil
+	return hit
+end
+
 -- Edges of `frame` in UIParent units.
 local function Edges(frame)
 	local k = frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
 	return frame:GetLeft() * k, frame:GetRight() * k, frame:GetTop() * k, frame:GetBottom() * k
 end
 
--- Where the list should open after the macro ran: the Blizzard action button holding it (the one
--- under the mouse, else the first shown) and its bar. nil when none is found (another bar addon, or
--- the macro was typed). Returns { frame, centerX, top, bottom } in UIParent units.
+-- Where the list should open after the macro ran: the action button holding it and its bar. nil
+-- when none is found (the macro was typed, or is on no shown button). Returns { frame, centerX, top,
+-- bottom } in UIParent units.
 function ActionBar.Anchor()
 	local index = GetMacroIndexByName(ActionBar.MACRO_NAME)
 	if index == 0 then return nil end
-	local first, under
-	for _, prefix in ipairs(ActionBar.BUTTONS) do
-		for i = 1, 12 do
-			local button = _G[prefix .. i]
-			if button and button.action and button:IsVisible() then
-				local kind, id = GetActionInfo(button.action)
-				if kind == "macro" and id == index then
-					first = first or button
-					if button:IsMouseOver() then under = button end
-				end
-			end
-		end
-	end
-	local button = under or first
+	local button = Find(index)
 	if not button then return nil end
 	local left, right, top, bottom = Edges(button)
 	-- The whole bar, so the list does not cover its other rows.
 	local bar = button:GetParent()
 	if bar and bar ~= UIParent and bar:GetTop() then
 		local _, _, barTop, barBottom = Edges(bar)
-		top, bottom = math.max(top, barTop), math.min(bottom, barBottom)
+		if barTop - barBottom < UIParent:GetHeight() / 2 then
+			top, bottom = math.max(top, barTop), math.min(bottom, barBottom)
+		end
 	end
 	return { frame = button, centerX = (left + right) / 2, top = top, bottom = bottom }
 end

@@ -82,6 +82,9 @@ local function CheckWelcome()
 	ns.WelcomeBox.frame:HookScript("OnHide", function() Listen(WELCOME_EVENTS, false) end)
 end
 
+-- The action buttons are found once after login, in small steps, so the first press is quick.
+local warmed = false
+
 local handlers = {
 	-- Saved variables and Bindings.xml are loaded by now.
 	PLAYER_LOGIN = function()
@@ -95,6 +98,10 @@ local handlers = {
 	-- Every loading screen. The first-use check runs after each until it has run once out of combat.
 	PLAYER_ENTERING_WORLD = function()
 		if not welcomeChecked then C_Timer.After(2, Guarded(CheckWelcome)) end
+		if not warmed then
+			warmed = true
+			ns.ActionBar.Warm()
+		end
 		if ns.Diagnostics then ns.Diagnostics.OnEnteringWorld() end
 	end,
 	UPDATE_BINDINGS = function() ns.WelcomeBox.Refresh() end,
