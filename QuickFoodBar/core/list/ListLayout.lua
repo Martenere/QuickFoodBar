@@ -25,17 +25,37 @@ function ListLayout.Place(cursorX, cursorY, width, height, firstRowHeight, inset
 	return left, top
 end
 
--- Top-left corner for a list next to an action bar button; anchor = { centerX (the button's middle),
--- top, bottom (the bar's edges) }. `gap` above the bar, else below it, else on the side with more
--- room. Kept on the screen.
+-- Top-left corner for a list `gap` from an action bar; anchor = { centerX, centerY (the button), top,
+-- bottom, left, right (the bar; left, right optional) }. The spot above, below or beside the bar nearest
+-- the button where the list fits (a tie goes across the bar's narrow side), else the roomiest.
 function ListLayout.Beside(anchor, width, height, gap, screenWidth, screenHeight)
-	local left = math.max(0, math.min(anchor.centerX - width / 2, screenWidth - width))
-	local above, below = screenHeight - (anchor.top + gap), anchor.bottom - gap
-	local top
-	if height <= above or (height > below and above >= below) then
-		top = anchor.top + gap + height
-	else
-		top = anchor.bottom - gap
+	local x, y = anchor.centerX, anchor.centerY or (anchor.top + anchor.bottom) / 2
+	local function Spot(room, need, left, top)
+		left = math.max(0, math.min(left, screenWidth - width))
+		top = math.min(screenHeight, math.max(top, height))
+		local dx = math.max(0, left - x, x - (left + width))
+		local dy = math.max(0, (top - height) - y, y - top)
+		return { left = left, top = top, spare = room - need, distance = math.sqrt(dx * dx + dy * dy) }
 	end
-	return left, math.min(screenHeight, math.max(top, height))
+	local spots = {
+		Spot(screenHeight - (anchor.top + gap), height, x - width / 2, anchor.top + gap + height),
+		Spot(anchor.bottom - gap, height, x - width / 2, anchor.bottom - gap),
+	}
+	if anchor.left then
+		local near = Spot(screenWidth - (anchor.right + gap), width, anchor.right + gap, y + height / 2)
+		local far = Spot(anchor.left - gap, width, anchor.left - gap - width, y + height / 2)
+		if far.spare > near.spare then near, far = far, near end
+		local at = anchor.top - anchor.bottom > anchor.right - anchor.left and 1 or 3
+		table.insert(spots, at, far)
+		table.insert(spots, at, near)
+	end
+	local best
+	for _, spot in ipairs(spots) do
+		if not best
+			or (spot.spare >= 0 and (best.spare < 0 or spot.distance < best.distance - 1))
+			or (best.spare < 0 and spot.spare > best.spare) then
+			best = spot
+		end
+	end
+	return best.left, best.top
 end
