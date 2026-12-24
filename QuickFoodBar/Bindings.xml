@@ -6,5 +6,7 @@
 	<Binding name="QUICKFOODBAR_DEV" category="BINDING_HEADER_QUICKFOODBAR">
 		QuickFoodBar_OnDevBinding()
 	</Binding>
+	<Binding name="CLICK QuickFoodBarPotionHeal:LeftButton" category="BINDING_HEADER_QUICKFOODBAR"/>
+	<Binding name="CLICK QuickFoodBarPotionMana:LeftButton" category="BINDING_HEADER_QUICKFOODBAR"/>
 	<!--@end-debug@-->
 </Bindings>

@@ -4,6 +4,7 @@
 	<Script file="core\list\Inventory.lua"/>
 	<Script file="core\list\ListLayout.lua"/>
 	<Script file="core\list\Groups.lua"/>
+	<Script file="core\list\Potions.lua"/>
 	<Script file="core\Tween.lua"/>
 	<!-- Effect parser: the language registry, then the packs and labels per language (only the
 	     client's pack is built), then the kinds that build them. -->
@@ -52,6 +53,7 @@
 	<Script file="dev\Harvest.lua"/>
 	<Script file="dev\Suites.lua"/>
 	<Script file="dev\DevMenu.lua"/>
+	<Script file="dev\PotionSpike.lua"/>
 	<!--@end-debug@-->
 	<Script file="Main.lua"/>
 </Ui>

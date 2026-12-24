@@ -90,6 +90,7 @@ local handlers = {
 	PLAYER_LOGIN = function()
 		QuickFoodBarDB = ns.Options.Init(QuickFoodBarDB)
 		if ns.Diagnostics then QuickFoodBarSelfTest = ns.Diagnostics.Init(QuickFoodBarSelfTest) end
+		if ns.PotionSpike then ns.PotionSpike.Init() end
 		ns.SettingsPanel.Register(QuickFoodBarDB)
 		ns.EditModeAnchor.Register()
 	end,
@@ -181,6 +182,8 @@ SlashCmdList.QUICKFOODBAR = function(msg)
 		Export(msg:sub(7))
 	elseif ns.Suites and (msg == "selftest suites" or msg == "selftest suites restore") then
 		if msg == "selftest suites" then ns.Suites.Start() else ns.Suites.Stop() end -- for development
+	elseif ns.PotionSpike and msg:match("^potion") then
+		ns.PotionSpike.Command(msg:match("^potion%s*(.*)$")) -- for development: the potion key spike
 	elseif ns.DevMenu and msg == "dev" then
 		ns.DevMenu.Toggle() -- for development: the commands above in one window
 	elseif ns.Diagnostics and (msg == "selftest" or msg == "selftest shots") then
