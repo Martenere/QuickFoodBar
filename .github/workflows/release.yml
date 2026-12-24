@@ -24,6 +24,9 @@ jobs:
       - name: Install Lua 5.1
         run: sudo apt-get update && sudo apt-get install -y lua5.1
 
+      - name: No handoff notes # they belong to a parked branch, never to a release
+        run: scripts/check_handoff.sh HEAD
+
       - name: Test
         run: scripts/test.sh
 

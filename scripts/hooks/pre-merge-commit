@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# A merge into main must not bring a handoff note along (scripts/check_handoff.sh).
+# Enable once per clone: git config core.hooksPath scripts/hooks
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+if [[ "$(git symbolic-ref --short -q HEAD)" == main ]]; then scripts/check_handoff.sh; fi

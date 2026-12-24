@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# Block changes to pinned tests unless ALLOW_PIN_CHANGE=1, then run all tests on the staged content.
+# Block changes to pinned tests unless ALLOW_PIN_CHANGE=1, and a handoff note on main
+# (scripts/check_handoff.sh), then run all tests on the staged content.
 # Enable once per clone: git config core.hooksPath scripts/hooks
 set -euo pipefail
+
+if [[ "$(git symbolic-ref --short -q HEAD)" == main ]]; then scripts/check_handoff.sh; fi
 
 # --no-renames: a file moved out of tests/pinned/ shows as a delete there, not only as a new path.
 if git diff --cached --no-renames --name-only | grep -q '^tests/pinned/' && [[ "${ALLOW_PIN_CHANGE:-}" != 1 ]]; then
