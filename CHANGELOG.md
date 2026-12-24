@@ -1,8 +1,3 @@
-# QuickFoodBar 0.3.0
+# QuickFoodBar 0.3.1
 
-CurseForge Hidden Gem update! Thanks for all the downloads.
-
-- **Feature:** Short food effects in Spanish, French, Portuguese, Russian, Korean and Chinese.
-- **Fix:** German colours for health, mana and bonuses in the Modern style.
-
-Of the new languages, only Spanish is tested in game. See a wrong word? Leave a comment.
+- **Fix:** The action bar button now opens the list next to itself when you use a UI suite that replaces the action bars, such as FlareUI, EllesmereUI or DaylightUI. Before, the list opened at your mouse pointer.
