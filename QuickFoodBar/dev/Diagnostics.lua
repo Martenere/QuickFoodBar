@@ -131,7 +131,8 @@ function Diagnostics.Finish(report)
 	saved.run = (saved.run or 0) + 1
 	report.run = saved.run
 	saved.last = report
-	Diagnostics.AskReload(ns.TITLE .. " self-test " .. report.run .. ": " .. report.summary .. ".")
+	local suites = ns.Suites and ns.Suites.Next(report) or ""
+	Diagnostics.AskReload(ns.TITLE .. " self-test " .. report.run .. ": " .. report.summary .. "." .. suites)
 end
 
 -- Say `text` and ask for the reload that writes the saved variables (a popup button: the client
@@ -188,7 +189,10 @@ end
 -- breaks never reloads again and again.
 function Diagnostics.OnEnteringWorld()
 	local pending = saved.pending
-	if not pending then return end
+	if not pending then
+		if ns.Suites then ns.Suites.Remind() end
+		return
+	end
 	saved.pending = nil
 	for _, id in ipairs(Diagnostics.TextItems()) do Diagnostics.RequestItem(id) end
 	After(Diagnostics.DELAY, function()
@@ -432,6 +436,8 @@ Diagnostics.API = {
 		"C_Spell.GetSpellDescription", "C_CurveUtil.CreateColorCurve", "UnitHealthPercent", "UnitPowerPercent",
 		"C_EventUtils.IsEventValid", "C_Texture.GetAtlasInfo", "C_AddOns.GetAddOnMetadata", "issecretvalue",
 		"EventRegistry", "EditModeManagerFrame", "Screenshot", "GetMouseFoci", "EnumerateFrames",
+		"C_AddOns.GetAddOnInfo", "C_AddOns.GetAddOnEnableState", "C_AddOns.EnableAddOn", "C_AddOns.DisableAddOn",
+		"C_AddOns.IsAddOnLoaded", "C_AddOns.SaveAddOns",
 	},
 }
 
@@ -725,7 +731,8 @@ SelfTest.Add("anchor", function(t)
 	end
 	local anchor = ns.ActionBar.Anchor()
 	t.data = { slots = slots, button = anchor and (anchor.frame:GetName() or "unnamed"),
-		top = anchor and anchor.top, bottom = anchor and anchor.bottom }
+		top = anchor and anchor.top, bottom = anchor and anchor.bottom, left = anchor and anchor.left,
+		right = anchor and anchor.right }
 	if #slots > 0 then t:Expect(anchor ~= nil, "the macro is on slot " .. slots[1] .. " but no shown button was found") end
 end)
 

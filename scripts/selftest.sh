@@ -7,6 +7,8 @@
 #        scripts/selftest.sh --check NAME      # one check's data in full
 #        scripts/selftest.sh --full            # every check's data
 #        scripts/selftest.sh --path            # the saved variables file
+#        scripts/selftest.sh --suites          # the last "/qfb selftest suites" run, per suite
+#        scripts/selftest.sh --wait-suites [s] # wait for a newer suite run (default 1800 s), then print it
 # With "/qfb selftest shots" the report ends with the screenshot files, newest last.
 # Exit code: 0 all checks passed, 1 a check failed, 2 no report or timed out.
 # Needs WOW_DIR (and Lua 5.1, see LUA) in .env; WOW_ACCOUNT picks the account folder.
@@ -49,6 +51,31 @@ case "${1:-}" in
 		}
 		sleep 2
 	done
+	;;
+--wait-suites)
+	timeout="${2:-1800}"
+	file="$(saved_file)"
+	before=0
+	[[ -n "$file" && -f "$file" ]] && before="$(lua51 "$REPORT" "$file" suitesrun)"
+	echo "Waiting up to ${timeout}s for suite run $((before + 1)). In game: /qfb selftest suites, then click Reload at each popup"
+	end=$((SECONDS + timeout))
+	while :; do
+		file="$(saved_file)"
+		if [[ -n "$file" && -f "$file" ]] && (($(lua51 "$REPORT" "$file" suitesrun) > before)); then break; fi
+		((SECONDS < end)) || {
+			echo "No new suite run after ${timeout}s."
+			exit 2
+		}
+		sleep 2
+	done
+	lua51 "$REPORT" "$file" suites
+	exit 0
+	;;
+--suites)
+	file="$(saved_file)"
+	[[ -n "$file" && -f "$file" ]] || { echo "No saved variables yet." >&2; exit 2; }
+	lua51 "$REPORT" "$file" suites
+	exit 0
 	;;
 --path)
 	file="$(saved_file)"

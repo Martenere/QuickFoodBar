@@ -1,5 +1,5 @@
 -- WoW entry points: keybind, events and slash command. Loaded last.
--- The development tools in dev/ (ns.Diagnostics, ns.Harvest) are not in the release zip
+-- The development tools in dev/ (ns.Diagnostics, ns.Harvest, ns.Suites, ns.DevMenu) are not in the release zip
 -- (scripts/package.sh): everything here works without them.
 local _, ns = ...
 
@@ -179,6 +179,10 @@ SlashCmdList.QUICKFOODBAR = function(msg)
 		toggle() -- the action bar button's macro
 	elseif msg:match("^export") then
 		Export(msg:sub(7))
+	elseif ns.Suites and (msg == "selftest suites" or msg == "selftest suites restore") then
+		if msg == "selftest suites" then ns.Suites.Start() else ns.Suites.Stop() end -- for development
+	elseif ns.DevMenu and msg == "dev" then
+		ns.DevMenu.Toggle() -- for development: the commands above in one window
 	elseif ns.Diagnostics and (msg == "selftest" or msg == "selftest shots") then
 		ns.Diagnostics.Request(msg == "selftest shots") -- for development: see scripts/selftest.sh
 	elseif ns.Harvest and (msg == "harvest" or msg == "harvest restart") then

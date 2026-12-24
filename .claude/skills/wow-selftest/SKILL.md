@@ -44,6 +44,21 @@ Code: `QuickFoodBar/dev/Diagnostics.lua` (checks and flow), `QuickFoodBar/core/S
 6. Fix the code and repeat from step 1. Once the cause is clear, turn what you learned into a
    spec, so the fakes catch it next time without the game.
 
+## Each UI suite (`/qfb selftest suites`)
+
+To check the addon with each bar addon suite, ask for `/qfb selftest suites` and start
+`scripts/selftest.sh --wait-suites 1800` in the background. It runs the self-test with Blizzard's UI,
+then once per installed suite in `Suites.LIST` (`dev/Suites.lua`) with only that suite on. The player
+clicks Reload at each popup (one reload per step). The last step puts their addons back as they were.
+`--suites` prints the last finished run: per suite its summary, failures and `anchor` data.
+`/qfb selftest suites restore` stops a run halfway and restores the addons. Each suite needs the macro
+on one of its bars, set up by the player once.
+
+## Dev window
+
+`/qfb dev`, or the "Development commands" key binding, opens a window with the dev commands
+(`DevMenu.COMMANDS` in `dev/DevMenu.lua`). Keys 1-9 run them. It ships only in dev builds.
+
 ## What the checks save
 
 | Check   | Data                                                              | Fails when                                    |
