@@ -1,44 +1,26 @@
 #!/usr/bin/env bash
-# Whoever adds comments must have looked at them: list the added comments and block the commit until
-# its message has "Comments-checked: <code>". The code comes from exactly those comments, so it
-# changes when they do. Moved comments do not count.
+# Whoever adds comments must have looked at them: block the commit until its message has the
+# "Comments-checked: <code>" line scripts/comments_code.sh prints for the added comments.
 # Enable once per clone: git config core.hooksPath scripts/hooks
 set -euo pipefail
 
 # A merge brings in comments that were checked in their own commits.
 if git rev-parse -q --verify MERGE_HEAD >/dev/null; then exit 0; fi
 
-added="$(git diff --cached --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ -U0 -- '*.lua' ':!tests/fixtures' ':!QuickFoodBar/core/effect/EffectData.lua' | awk '
-	function comment(line) {
-		if (!match(line, /(^|[ \t])--/)) return ""
-		line = substr(line, RSTART)
-		sub(/^[ \t]+/, "", line); sub(/[ \t\r]+$/, "", line)
-		return line ~ /^-+$/ ? "" : line
-	}
-	/^diff --git / { header = 1; next }
-	/^@@/ { header = 0; next }
-	header { if (/^\+\+\+ b\//) file = substr($0, 7); next }
-	/^-/ { text = comment(substr($0, 2)); if (text != "") removed[text] = 1; next }
-	/^\+/ { text = comment(substr($0, 2)); if (text != "") { n++; files[n] = file; texts[n] = text } }
-	END {
-		for (i = 1; i <= n; i++) if (!(texts[i] in removed)) {
-			if (files[i] != last) { print files[i]; last = files[i] }
-			print "  " texts[i]
-		}
-	}')"
-[[ -n "$added" ]] || exit 0
+report="$(scripts/comments_code.sh)"
+[[ -n "$report" ]] || exit 0
+line="$(tail -n 1 <<<"$report")"
+if grep -qE "^${line}[[:space:]]*$" "$1"; then exit 0; fi
 
-code="$(git hash-object --stdin <<<"$added" | cut -c1-8)"
-if grep -qE "^Comments-checked: $code[[:space:]]*$" "$1"; then exit 0; fi
-
-cat >&2 <<EOF
+cat >&2 <<EOF2
 commit-msg: this commit adds these comments:
 
-$added
+$(sed '$d' <<<"$report" | sed '$d')
 
 For each one: does a test already cover it? Does it explain a change? Does it name its callers?
-If so, delete it. When the rest should stay, add this line to the commit message:
+If so, delete it. When the rest should stay, add this line to the commit message
+(scripts/comments_code.sh prints it before you commit):
 
-Comments-checked: $code
-EOF
+$line
+EOF2
 exit 1

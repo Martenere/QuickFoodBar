@@ -9,6 +9,10 @@ if git diff --cached --no-renames --name-only | grep -q '^tests/pinned/' && [[ "
 	exit 1
 fi
 
+# The snapshot below has no .env (git ignores it): take LUA from this clone's, as an absolute path.
+. scripts/env.sh
+if [[ -n "${LUA:-}" && "$LUA" != /* && "$LUA" != [A-Za-z]:* ]]; then export LUA="$ROOT/$LUA"; fi
+
 # Test what is committed, not the working tree: unstaged fixes must not hide a broken commit.
 snapshot="$(mktemp -d)"
 trap 'rm -rf "$snapshot"' EXIT
