@@ -143,7 +143,7 @@ function Diagnostics.AskReload(text)
 		StaticPopupDialogs.QUICKFOODBAR_SAVE = {
 			text = "%s\n\nReload to save it?", button1 = "Reload", button2 = "Later",
 			OnAccept = function() ReloadUI() end,
-			timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+			timeout = 0, whileDead = true, hideOnEscape = true, enterClicksFirstButton = true, preferredIndex = 3,
 		}
 		StaticPopup_Show("QUICKFOODBAR_SAVE", text)
 	end
