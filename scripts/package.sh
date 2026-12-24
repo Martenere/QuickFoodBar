@@ -30,10 +30,10 @@ if grep -rq "@project-version@" "$stage/$ADDON"; then
 	exit 1
 fi
 rm -rf "${stage:?}/${ADDON:?}/dev"
-sed -i '/<!--@debug@-->/,/<!--@end-debug@-->/d' "$stage/$ADDON/Load.xml"
+sed -i '/<!--@debug@-->/,/<!--@end-debug@-->/d' "$stage/$ADDON/Load.xml" "$stage/$ADDON/Bindings.xml"
 sed -i -e '/#@debug@/,/#@end-debug@/d' -e '/#@non-debug@/,/#@end-non-debug@/s/^#[[:blank:]]\{1,\}//' \
 	-e '/#@\(end-\)\{0,1\}non-debug@/d' "$stage/$ADDON/$ADDON.toc"
-if grep -q 'dev\\' "$stage/$ADDON/Load.xml" || grep -q QuickFoodBarSelfTest "$stage/$ADDON/$ADDON.toc"; then
+if grep -q 'dev\\' "$stage/$ADDON/Load.xml" || grep -q QUICKFOODBAR_DEV "$stage/$ADDON/Bindings.xml" || grep -q QuickFoodBarSelfTest "$stage/$ADDON/$ADDON.toc"; then
 	echo "package: the development tools are still in the package." >&2
 	exit 1
 fi

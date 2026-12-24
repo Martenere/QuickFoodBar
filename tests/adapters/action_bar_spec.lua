@@ -219,4 +219,74 @@ describe("ActionBar with any bar addon", function()
 		ActionBar.Warm()
 		assert.is_true(ActionBar.Anchor().frame == own)
 	end)
+
+	-- A bar of `cols` x `rows` buttons of 40, the macro's button in its first cell.
+	local previous
+	local function OnBar(cols, rows)
+		if previous then previous.IsVisible = function() return false end end
+		local bar = CreateFrame("Frame", nil, UIParent)
+		bar.GetLeft, bar.GetRight = function() return 1500 end, function() return 1500 + cols * 40 end
+		bar.GetBottom, bar.GetTop = function() return 300 end, function() return 300 + rows * 40 end
+		local b = Button({ type = "action", action = 7 }, 1500, bar)
+		previous = b
+		b.GetBottom, b.GetTop = function() return 300 + (rows - 1) * 40 end, function() return 300 + rows * 40 end
+		actions[7] = 121
+		return ActionBar.Anchor(), bar
+	end
+
+	it("gives the edges of the bar of any shape, and the button's middle", function()
+		for _, shape in ipairs({ { 1, 12 }, { 2, 6 }, { 12, 1 }, { 6, 2 }, { 3, 4 } }) do
+			local anchor, bar = OnBar(shape[1], shape[2])
+			local name = shape[1] .. "x" .. shape[2]
+			assert.equals(bar:GetLeft(), anchor.left, name)
+			assert.equals(bar:GetRight(), anchor.right, name)
+			assert.equals(bar:GetTop(), anchor.top, name)
+			assert.equals(bar:GetBottom(), anchor.bottom, name)
+			assert.is_true(anchor.centerY < bar:GetTop() and anchor.centerY > bar:GetTop() - 40, name)
+		end
+	end)
+
+	it("skips a parent that does not enclose the button, and takes the bar above it", function()
+		local bar = CreateFrame("Frame", nil, UIParent)
+		bar.GetLeft, bar.GetRight = function() return 1500 end, function() return 1540 end
+		bar.GetBottom, bar.GetTop = function() return 0 end, function() return 480 end
+		local header = CreateFrame("Frame", nil, bar)
+		header.GetLeft, header.GetRight = function() return 100 end, function() return 300 end
+		header.GetBottom, header.GetTop = function() return 900 end, function() return 940 end
+		Button({ type = "action", action = 7 }, 1500, header)
+		actions[7] = 121
+		local anchor = ActionBar.Anchor()
+		assert.equals(bar:GetLeft(), anchor.left)
+		assert.equals(bar:GetRight(), anchor.right)
+		assert.equals(bar:GetTop(), anchor.top)
+		assert.equals(bar:GetBottom(), anchor.bottom)
+	end)
+
+	it("takes the bar when its button is drawn a little past the bar's edge", function()
+		local bar = CreateFrame("Frame", nil, UIParent)
+		local b = Button({ type = "action", action = 7 }, 600, bar)
+		local buttonTop = b:GetTop()
+		bar.GetLeft, bar.GetRight = function() return 400 end, function() return 900 end
+		bar.GetBottom, bar.GetTop = function() return 0 end, function() return buttonTop - 3 end
+		actions[7] = 121
+		local anchor = ActionBar.Anchor()
+		assert.equals(bar:GetLeft(), anchor.left)
+		assert.equals(bar:GetRight(), anchor.right)
+		assert.equals(bar:GetTop(), anchor.top)
+	end)
+
+	it("takes the bar around a wrapper frame of the button's own size", function()
+		local bar = CreateFrame("Frame", nil, UIParent)
+		bar.GetLeft, bar.GetRight = function() return 1500 end, function() return 1545 end
+		bar.GetBottom, bar.GetTop = function() return 100 end, function() return 640 end
+		local wrapper = CreateFrame("Frame", nil, bar)
+		wrapper.GetLeft, wrapper.GetRight = function() return 1500 end, function() return 1545 end
+		wrapper.GetBottom, wrapper.GetTop = function() return 595 end, function() return 640.5 end
+		local b = Button({ type = "action", action = 7 }, 1500, wrapper)
+		b.GetBottom, b.GetTop = function() return 595 end, function() return 640 end
+		actions[7] = 121
+		local anchor = ActionBar.Anchor()
+		assert.equals(bar:GetTop(), anchor.top)
+		assert.equals(bar:GetBottom(), anchor.bottom)
+	end)
 end)

@@ -122,22 +122,39 @@ local function Edges(frame)
 	return frame:GetLeft() * k, frame:GetRight() * k, frame:GetTop() * k, frame:GetBottom() * k
 end
 
+local function AnchorFor(button)
+	local left, right, top, bottom = Edges(button)
+	local anchor = { frame = button, centerX = (left + right) / 2, centerY = (top + bottom) / 2,
+		left = left, right = right, top = top, bottom = bottom }
+	-- The whole bar, so the list does not cover its other buttons: the first parent that (all but a
+	-- quarter of the button, which bar addons draw past the edge) encloses the button and is clearly
+	-- bigger. Blizzard wraps each button in a frame of its own size; a parent need not enclose its children.
+	local slackX, slackY = (right - left) / 4, (top - bottom) / 4
+	local bar = button:GetParent()
+	while bar and bar ~= UIParent do
+		if bar:GetTop() then
+			local barLeft, barRight, barTop, barBottom = Edges(bar)
+			local width, height = barRight - barLeft, barTop - barBottom
+			local encloses = barLeft <= left + slackX and barRight >= right - slackX
+				and barTop >= top - slackY and barBottom <= bottom + slackY
+			if encloses and (width > (right - left) * 1.5 or height > (top - bottom) * 1.5) then
+				if width < UIParent:GetWidth() / 2 or height < UIParent:GetHeight() / 2 then
+					anchor.left, anchor.right, anchor.top, anchor.bottom = barLeft, barRight, barTop, barBottom
+				end
+				break
+			end
+		end
+		bar = bar:GetParent()
+	end
+	return anchor
+end
+
 -- Where the list should open after the macro ran: the action button holding it and its bar. nil
--- when none is found (the macro was typed, or is on no shown button). Returns { frame, centerX, top,
--- bottom } in UIParent units.
+-- when none is found (the macro was typed, or is on no shown button). Returns { frame, centerX,
+-- centerY, top, bottom, left, right } in UIParent units (see ListLayout.Beside).
 function ActionBar.Anchor()
 	local index = GetMacroIndexByName(ActionBar.MACRO_NAME)
 	if index == 0 then return nil end
 	local button = Find(index)
-	if not button then return nil end
-	local left, right, top, bottom = Edges(button)
-	-- The whole bar, so the list does not cover its other rows.
-	local bar = button:GetParent()
-	if bar and bar ~= UIParent and bar:GetTop() then
-		local _, _, barTop, barBottom = Edges(bar)
-		if barTop - barBottom < UIParent:GetHeight() / 2 then
-			top, bottom = math.max(top, barTop), math.min(bottom, barBottom)
-		end
-	end
-	return { frame = button, centerX = (left + right) / 2, top = top, bottom = bottom }
+	return button and AnchorFor(button)
 end

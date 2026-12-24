@@ -5,6 +5,8 @@
 --   check NAME   one check's data in full
 --   run          only the run number (0 when there is no report yet)
 --   shots        only how many screenshots the newest run took
+--   suites       the last "/qfb selftest suites" run: per suite its summary, failures and anchor
+--   suitesrun    only how many suite runs have finished
 -- Exit code: 0 all checks passed, 1 a check failed, 2 no report.
 
 local file, mode, name = arg[1], arg[2] or "summary", arg[3]
@@ -75,6 +77,31 @@ local function Print(prefix, v, indent)
 	local out = { prefix }
 	Dump(v, indent or "", out)
 	print(table.concat(out, "\n"))
+end
+
+if mode == "suitesrun" then
+	print(saved.suitesRun or 0)
+	os.exit(0)
+elseif mode == "suites" then
+	if saved.suites then print("A suite run is going on: step " .. saved.suites.at .. " of " .. #saved.suites.steps .. ".") end
+	if saved.suitesProbe then print("Character names tried (none matched what loaded): " .. Show(saved.suitesProbe)) end
+	local reports = saved.suitesLast
+	if not reports then
+		print("No finished suite run yet. In game, type: /qfb selftest suites")
+		os.exit(2)
+	end
+	local failed = 0
+	for _, r in ipairs(reports) do
+		print("")
+		print(string.format("%s (run %s, suites loaded: %s): %s", r.suite, tostring(r.run),
+			#r.loaded > 0 and table.concat(r.loaded, ", ") or "none", r.summary))
+		for _, check in ipairs(SortedKeys(r.problems or {})) do
+			for _, problem in ipairs(r.problems[check]) do print("  FAIL " .. check .. ": " .. problem) end
+		end
+		if r.anchor then print("  anchor: " .. Show(r.anchor)) end
+		failed = failed + (r.failed or 0)
+	end
+	os.exit(failed == 0 and 0 or 1)
 end
 
 if not last then

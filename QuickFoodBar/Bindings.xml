@@ -2,4 +2,9 @@
 	<Binding name="QUICKFOODBAR_OPEN" category="BINDING_HEADER_QUICKFOODBAR" runOnUp="true">
 		QuickFoodBar_OnBinding(keystate)
 	</Binding>
+	<!--@debug@-->
+	<Binding name="QUICKFOODBAR_DEV" category="BINDING_HEADER_QUICKFOODBAR">
+		QuickFoodBar_OnDevBinding()
+	</Binding>
+	<!--@end-debug@-->
 </Bindings>
