@@ -476,7 +476,7 @@ describe("ListView", function()
 		end)
 	end)
 
-	describe("with the animation off", function()
+	describe("with Show instantly on", function()
 		-- Where every placed part sits, as "x,y" per part.
 		local function Points()
 			local out = {}
@@ -489,7 +489,7 @@ describe("ListView", function()
 
 		it("shows the whole list at once in every style, where the open animation ends", function()
 			for key in pairs(ns.Skins.list) do
-				ns.Options.db.style, ns.Options.db.animate = key, true
+				ns.Options.db.style, ns.Options.db.instant = key, false
 				FakeUI.SetTime(0)
 				view:Show()
 				FakeUI.SetTime(1)
@@ -497,7 +497,7 @@ describe("ListView", function()
 				local settled = Points()
 				view:HideNow()
 
-				ns.Options.db.animate = false
+				ns.Options.db.instant = true
 				FakeUI.SetTime(2)
 				view:Show()
 				assert.equals(1, view.frame:GetAlpha(), key)
@@ -507,7 +507,7 @@ describe("ListView", function()
 		end)
 
 		it("hides in the same call, and the next open takes clicks", function()
-			ns.Options.db.animate = false
+			ns.Options.db.instant = true
 			view:Show()
 			view:Hide()
 			assert.is_false(view.frame:IsOwnShown())
@@ -518,17 +518,17 @@ describe("ListView", function()
 		end)
 
 		it("does nothing on Hide while closed", function()
-			ns.Options.db.animate = false
+			ns.Options.db.instant = true
 			view:Show()
 			view:Hide()
 			view:Hide()
 			assert.is_false(view.frame:IsOwnShown())
 		end)
 
-		it("stays open when switched off during a fade-out", function()
+		it("stays open when switched on during a fade-out", function()
 			view:Show()
 			view:Hide()
-			ns.Options.db.animate = false
+			ns.Options.db.instant = true
 			view:Show()
 			FakeUI.SetTime(1)
 			FakeUI.Update()

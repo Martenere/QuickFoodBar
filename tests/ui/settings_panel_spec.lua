@@ -122,14 +122,14 @@ describe("SettingsPanel.Register", function()
 		Uninstall()
 	end)
 
-	it("adds an animate checkbox bound to the saved options", function()
+	it("adds a Show instantly checkbox bound to the saved options", function()
 		local panel = InstallSettings()
 		SettingsPanel.Register(db)
-		local row = RowFor(panel, "animate")
+		local row = RowFor(panel, "instant")
 		assert.equals("checkbox", row.kind)
 		assert.equals(db, row.setting.tbl)
 		assert.equals("Boolean", row.setting.varType)
-		assert.equals(ns.Options.DEFAULTS.animate, row.setting.default)
+		assert.equals(ns.Options.DEFAULTS.instant, row.setting.default)
 		Uninstall()
 	end)
 
@@ -353,7 +353,7 @@ describe("SettingsPanel.Register", function()
 		SettingsPanel.Register(db)
 		assert.same({ "# Open the list", "Show", "Set keybind", "keyMode", "Put on action bar", "# Look", "style" }, Order(panel.rows))
 		assert.is_true(pages.Advanced.parent == panel)
-		assert.same({ "# Open the list", "openAt", "animate", "# Pick an item", "selectMode", "slideStep",
+		assert.same({ "# Open the list", "openAt", "instant", "# Pick an item", "selectMode", "slideStep",
 			"# Text", "fullEffectText", "dimWhenFull" },
 			Order(pages.Advanced.rows))
 		assert.is_true(pages.Style.parent == panel)

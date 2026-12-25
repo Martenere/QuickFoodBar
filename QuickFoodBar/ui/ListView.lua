@@ -20,7 +20,7 @@
 --          click outside the list closes it without using anything; that outside click still
 --          reaches the world (target, move, loot), as with Blizzard's drop-down menus.
 -- Left-click always uses (as abilities do).
--- Animation (Options "animate"): off shows and hides the list at once, with no fade, fold or slide.
+-- Show instantly (Options "instant"): on shows and hides the list at once, with no fade, fold or slide.
 -- Selection (Options "selectMode"):
 --   free   The lit row is the row under the mouse; click it to use it.
 --   slide  The lit row follows how far the mouse moved up or down since the list opened (one row
@@ -348,9 +348,9 @@ function View:Show(opts)
 	self.mode = ns.Options.Get("selectMode")
 	self.slideStep = ns.Options.Get("slideStep")
 	self.press = opts.press or ns.Options.Get("keyMode") == "press"
-	self.animate = ns.Options.Get("animate")
+	self.instant = ns.Options.Get("instant")
 	self.closing = false
-	if not self.animate then self.anim = nil end
+	if self.instant then self.anim = nil end
 	self:Select(nil)
 	self:SetUpPick()
 	self.frame:Show()
@@ -358,7 +358,7 @@ function View:Show(opts)
 	if self.mode == "slide" then self:StartSlide() end
 	if self.anchor then self:PlaceBeside(self.anchor) else self:Place(ns.Options.Get("openAt") == "fixed") end
 	self:SetClickable(true)
-	if self.animate then self:Animate(false) else self.frame:SetAlpha(1) end
+	if self.instant then self.frame:SetAlpha(1) else self:Animate(false) end
 end
 
 -- Put the list at the fixed position (Options openX, openY), or under the cursor. Returns its
@@ -403,11 +403,11 @@ function View:ShowPreview()
 	return left, top
 end
 
--- Fade out, then hide; nothing takes clicks or keys while it fades. With Options "animate" off,
+-- Fade out, then hide; nothing takes clicks or keys while it fades. With Options "instant" on,
 -- hide at once.
 function View:Hide()
 	if not self.frame:IsShown() or self.closing then return end
-	if not self.animate then return self:HideNow() end
+	if self.instant then return self:HideNow() end
 	self.closing = true
 	self:SetClickable(false)
 	ClearOverrideBindings(self.frame)
