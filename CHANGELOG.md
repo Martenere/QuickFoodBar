@@ -1,3 +1,3 @@
-# QuickFoodBar next
+# QuickFoodBar 0.4.0
 
-- **New:** You can turn off the list animation, so the list shows and hides at once. Tick "Show instantly" in Settings > Advanced.
+- **New:** The list can now show and hide at once, with no animation. Tick "Show instantly" in Settings > Advanced.
