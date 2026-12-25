@@ -148,6 +148,8 @@ function SettingsPanel.Register(db)
 	Header(advanced, "Open the list")
 	Dropdown(advanced, "QuickFoodBar_OpenAt", "openAt", "List position on screen", SettingsPanel.OPEN_AT,
 		"Follow the mouse: the strongest item opens under the cursor.\n\nFixed spot: the list opens at one spot, the middle of the screen until you move it. To move it, open Edit Mode (Game Menu > Edit Mode) and drag the QuickFoodBar box.")
+	Checkbox(advanced, "QuickFoodBar_Animate", "animate", "Animate the list",
+		"On: the list fades in and out. Off: the list shows and hides at once.")
 	Header(advanced, "Pick an item")
 	local modeRow = Dropdown(advanced, "QuickFoodBar_SelectMode", "selectMode", "Selection", SettingsPanel.SELECT_MODES,
 		"Free cursor: point at a row and click it.\n\nSlide select: move the mouse up or down to highlight an item. Click anywhere on screen to use the highlighted item. Release the key to cancel.")

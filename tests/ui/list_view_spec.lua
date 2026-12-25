@@ -476,6 +476,68 @@ describe("ListView", function()
 		end)
 	end)
 
+	describe("with the animation off", function()
+		-- Where every placed part sits, as "x,y" per part.
+		local function Points()
+			local out = {}
+			for i, region in ipairs(view.placed) do
+				local p = region.points[1]
+				out[i] = p.x .. "," .. p.y
+			end
+			return out
+		end
+
+		it("shows the whole list at once in every style, where the open animation ends", function()
+			for key in pairs(ns.Skins.list) do
+				ns.Options.db.style, ns.Options.db.animate = key, true
+				FakeUI.SetTime(0)
+				view:Show()
+				FakeUI.SetTime(1)
+				FakeUI.Update()
+				local settled = Points()
+				view:HideNow()
+
+				ns.Options.db.animate = false
+				FakeUI.SetTime(2)
+				view:Show()
+				assert.equals(1, view.frame:GetAlpha(), key)
+				assert.same(settled, Points(), key)
+				view:HideNow()
+			end
+		end)
+
+		it("hides in the same call, and the next open takes clicks", function()
+			ns.Options.db.animate = false
+			view:Show()
+			view:Hide()
+			assert.is_false(view.frame:IsOwnShown())
+			assert.same({}, FakeUI.bindings)
+			view:Show()
+			assert.is_true(view:IsShown())
+			assert.is_true(view.rows[1]:IsMouseEnabled())
+		end)
+
+		it("does nothing on Hide while closed", function()
+			ns.Options.db.animate = false
+			view:Show()
+			view:Hide()
+			view:Hide()
+			assert.is_false(view.frame:IsOwnShown())
+		end)
+
+		it("stays open when switched off during a fade-out", function()
+			view:Show()
+			view:Hide()
+			ns.Options.db.animate = false
+			view:Show()
+			FakeUI.SetTime(1)
+			FakeUI.Update()
+			assert.is_true(view.frame:IsOwnShown())
+			assert.equals(1, view.frame:GetAlpha())
+			assert.is_true(view.rows[1]:IsMouseEnabled())
+		end)
+	end)
+
 	it("says so when the bags have nothing in the category", function()
 		view:Render({}, FOOD)
 		assert.equals("No Food & Drink", view.empty:GetText())
