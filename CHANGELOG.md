@@ -1,4 +1,3 @@
-# QuickFoodBar 0.3.1
+# QuickFoodBar next
 
-- **Fix:** The action bar button now opens the list next to itself when you use a UI suite that replaces the action bars, such as FlareUI, EllesmereUI or DaylightUI. Before, the list opened at your mouse pointer.
-- **Fix:** On a vertical action bar, the list now opens beside the bar instead of covering it.
+- **New:** You can turn off the list animation, so the list shows and hides at once. Untick "Animate the list" in Settings > Advanced.
