@@ -73,6 +73,9 @@ on one of its bars, set up by the player once.
 | scan    | items the bag scan read item data for (and may have asked to load) | any of them is not food or drink              |
 | tooltips | tooltip reads on the first and the second open                    | the second open reads more tooltips than items without a whole Use text |
 | selection | per select mode: the lit item before and after a refresh (the last row is lit first) | the refresh lit another item           |
+| texts   | the reference items' tooltip lines, Use text and spell description, and the client strings, in the client's language | an item or its spell is still loading (run it again) |
+| table   | how the reference items' and bag food's texts compare with the effect table: exact, changed, without XP, stale, unknown, or parsed differently | a text is stale, unknown or parsed differently (harvest the English texts again) |
+| anchor  | the action slots that hold the macro, and the button the list opens by, with its edges | the macro is on a slot but no shown button was found |
 | errors  | errors the addon reported in this session                         | any error was reported                        |
 
 The `effects` tooltip lines are the real client texts. They are the source for parser fixtures.
@@ -101,7 +104,8 @@ probe before committing. Run `scripts/test.sh` and `scripts/sync.sh` as usual.
 - The game must be running and the player logged in. You cannot start or drive it. Never send
   keystrokes or clicks to the client (AutoHotkey, computer use): automating input breaks
   Blizzard's terms and puts the player's account at risk. Reading the saved file and screenshots is fine.
-- In combat, `list` and the screenshots are skipped. The report says so.
+- In combat, the probe (so `refresh`, `scan` and `tooltips` get no numbers), `list`, `selection`
+  and the screenshots are skipped. The report says so.
 - If the player closed the popup with Later, the report waits in memory. Any `/reload` or logout
   writes it.
 - Do not edit the saved variables file while the game runs: the client overwrites it.
