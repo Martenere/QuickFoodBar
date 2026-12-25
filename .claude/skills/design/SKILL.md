@@ -31,6 +31,9 @@ suite does), find out before you plan around it.
 
 ## 3. Neutral review of the plan
 
+Run the review before you ask the user to approve the plan: the plan they approve is the reviewed
+one. In plan mode you cannot write to `.briefs/`, so give the reviewer the plan file's path instead.
+
 Write the plan to `.briefs/<name>.plan.md`. Start the `neutral-reviewer` agent with that path and
 nothing else: no summary, no opinion, not what you expect it to find. Give the user its decision
 and findings as they came, then what you would change. If the approach changes after this review,
