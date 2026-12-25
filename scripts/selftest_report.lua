@@ -5,6 +5,7 @@
 --   check NAME   one check's data in full
 --   run          only the run number (0 when there is no report yet)
 --   shots        only how many screenshots the newest run took
+--   at           only when the newest run ran, in seconds since 1970 (0 when there is no report yet)
 --   suites       the last "/qfb selftest suites" run: per suite its summary, failures and anchor
 --   suitesrun    only how many suite runs have finished
 -- Exit code: 0 all checks passed, 1 a check failed, 2 no report.
@@ -24,6 +25,9 @@ if mode == "run" then
 	os.exit(0)
 elseif mode == "shots" then
 	print(last and last.shots and #last.shots or 0)
+	os.exit(0)
+elseif mode == "at" then
+	print(last and last.at or 0)
 	os.exit(0)
 end
 

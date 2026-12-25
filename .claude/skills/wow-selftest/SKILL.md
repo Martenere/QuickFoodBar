@@ -30,24 +30,24 @@ Code: `QuickFoodBar/dev/Diagnostics.lua` (checks and flow), `QuickFoodBar/core/S
 
 1. Change the code and run `scripts/test.sh`. Fix it until it passes. The fakes catch most things
    faster than the game does.
-2. Run `scripts/sync.sh`.
-3. Start the watcher in the background: `scripts/selftest.sh --wait 900`, with a background shell
-   so you are told when it ends.
-4. Ask the player to type `/qfb selftest` in game, then click Reload in the popup that comes a few
+2. Run `scripts/check.sh` with a background shell, so you are told when it ends. It syncs
+   (`scripts/sync.sh`) and then waits for the report (`scripts/selftest.sh --wait 900`).
+3. Ask the player to type `/qfb selftest` in game, then click Reload in the popup that comes a few
    seconds later. If you need to see the list, ask for `/qfb selftest shots` instead. Say why in
    one short sentence.
-5. When the watcher returns, read its output. Exit code 0 means every check passed, 1 means a
+4. When the watcher returns, read its output. Exit code 0 means every check passed, 1 means a
    check failed, 2 means no report (timed out, or nothing saved yet).
    - `scripts/selftest.sh --check NAME` prints one check's data in full. `--full` prints all of it.
    - With `shots`, the output ends with the screenshot paths, one per style in `Skins.ORDER`.
      Open them with your file reader: they are images.
-6. Fix the code and repeat from step 1. Once the cause is clear, turn what you learned into a
+5. Fix the code and repeat from step 1. Once the cause is clear, turn what you learned into a
    spec, so the fakes catch it next time without the game.
 
 ## Each UI suite (`/qfb selftest suites`)
 
 To check the addon with each bar addon suite, ask for `/qfb selftest suites` and start
-`scripts/selftest.sh --wait-suites 1800` in the background. It runs the self-test with Blizzard's UI,
+`scripts/check.sh suites` in the background (a sync, then `scripts/selftest.sh --wait-suites 1800`).
+The command runs the self-test with Blizzard's UI,
 then once per installed suite in `Suites.LIST` (`dev/Suites.lua`) with only that suite on. The player
 clicks Reload at each popup (one reload per step). The last step puts their addons back as they were.
 `--suites` prints the last finished run: per suite its summary, failures and `anchor` data.
