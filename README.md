@@ -25,6 +25,9 @@ can stay as they are.
   their own abbreviations too, but are not tested in the game yet.
 - Food or drink that only restores health or mana is greyed out while that is full.
 - Tabs for All, Food and Drink. Point at a tab or scroll the mouse wheel to change.
+- A Buffs tab shows your elixirs and flasks, scrolls, weapon items (sharpening stones, oils,
+  poisons) and camp items, when you carry any. One click puts a weapon item on your weapon. An item
+  whose effect is already active is greyed out. A setting turns the tab off.
 - Three styles: Blizzlike (with a few variants), Neutral and Modern.
 
 ## Install
@@ -40,7 +43,7 @@ see the addon. Move the inner `QuickFoodBar` folder up one level into `AddOns/`,
 empty `QuickFoodBar-0.1.0` folder.
 
 Start the game. A welcome window helps you set a key or an action bar button. `/qfb help` shows a
-short overview. The settings are in Options > AddOns > QuickFoodBar.
+short overview. The settings are in Options > AddOns > QuickFoodBar; typing `/qfb` opens them.
 
 ## Development
 

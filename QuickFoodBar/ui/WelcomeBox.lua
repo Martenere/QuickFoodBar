@@ -14,23 +14,14 @@ local DONE, NOT_DONE = { 0.3, 1, 0.3 }, { 0.6, 0.6, 0.6 }
 local PREVIEW_GAP = 12
 local PREVIEW_CATEGORY = { key = "food", label = "Food & Drink" }
 
--- A sample item per buff category (Categories key), for the preview.
-WelcomeBox.BUFF_SAMPLES = {
-	elixir = { itemID = 13452, name = "Elixir of the Mongoose", count = 3 },
-	scroll = { itemID = 10307, name = "Scroll of Stamina IV", count = 5 },
-	weapon = { itemID = 12404, name = "Dense Sharpening Stone", count = 8 },
-	camp = { itemID = 279981, name = "Basic Campfire Kit", count = 1 },
-}
-
--- The food samples, then the buff samples in category order while the buff items are on.
+-- The food samples, and while the buff items are on an entry per buff category: the preview stays
+-- on All, so only the Buffs tab and its count show of them.
 local function Samples(buffItems)
 	local entries = ns.EditModeAnchor.Samples()
 	for _, category in ipairs(buffItems and ns.Categories.list or {}) do
-		local sample = category.buff and WelcomeBox.BUFF_SAMPLES[category.key]
-		if sample then
-			entries[#entries + 1] = { itemID = sample.itemID, name = sample.name, count = sample.count, quality = 1,
-				icon = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(sample.itemID),
-				kind = category.key, group = category.label, buff = true }
+		if category.buff then
+			entries[#entries + 1] = { name = category.label, count = 1, quality = 1, kind = category.key,
+				group = category.label, buff = true }
 		end
 	end
 	return entries

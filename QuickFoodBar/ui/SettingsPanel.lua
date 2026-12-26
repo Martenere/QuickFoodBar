@@ -60,8 +60,9 @@ SettingsPanel.HOW_TO = {
 	"Hold your key to open the list. Let go to close it.",
 	"Or put a button on your action bar: Settings > Put on action bar.",
 	"Your best food or drink opens right under your mouse. For a fixed spot instead, set List position on screen in Settings > Advanced.",
-	"Click an item, or press 1-9, to eat or drink it.",
-	"Point at All, Food or Drink to filter. Or scroll the mouse wheel.",
+	"Click an item, or press 1-9, to use it.",
+	"Point at a tab (All, Food, Drink, Buffs) to filter. Or scroll the mouse wheel.",
+	"Buffs holds your elixirs, scrolls, weapon and camp items, when you carry any.",
 	"Click the gear for settings.",
 	"Rather tap than hold? Set Key behaviour to Press once.",
 }
@@ -184,9 +185,10 @@ function SettingsPanel.Register(db)
 		"Grey out food and drink that would be wasted at full health or mana, and buff items whose effect is already active.")
 
 	-- Items: what the list shows besides food and drink.
-	-- The main page's setting again, so both rows show one value.
-	local items = Child("Items")
-	if items ~= main then Settings.CreateCheckbox(items.category, buffItems, SettingsPanel.BUFF_ITEMS.tooltip) end
+	-- The main page's setting again on a page of its own, so both rows show one value.
+	if Settings.RegisterVerticalLayoutSubcategory then
+		Settings.CreateCheckbox(Child("Items").category, buffItems, SettingsPanel.BUFF_ITEMS.tooltip)
+	end
 
 	-- Style: options of one style each, greyed out unless that style is chosen.
 	local style = Child("Style")
