@@ -189,6 +189,59 @@ describe("Main wiring", function()
 		end)
 	end)
 
+	describe("the buff items setting", function()
+		local setting
+
+		before_each(function()
+			QuickFoodBarWelcome = nil
+			GetBindingKey = function() return nil end
+			GetMacroIndexByName = function() return 0 end
+			-- The Settings page shows and changes a setting through the table and key it was registered with.
+			Settings.RegisterAddOnSetting = function(_, _, key, tbl)
+				if key == "buffItems" then setting = { tbl = tbl, key = key } end
+				return {}
+			end
+			FakeUI.Fire("PLAYER_LOGIN")
+			FakeUI.Fire("PLAYER_ENTERING_WORLD")
+		end)
+
+		after_each(function() GetBindingKey, GetMacroIndexByName = nil, nil end)
+
+		local function Tick(box)
+			box:SetChecked(not box:GetChecked())
+			FakeUI.Run(box, "OnClick")
+		end
+
+		it("has a checkbox in the first-use window that starts at the option's default", function()
+			local box = QuickFoodBarWelcome.BuffItems
+			assert.equals(ns.Options.DEFAULTS.buffItems, box:GetChecked())
+			assert.equals(ns.SettingsPanel.BUFF_ITEMS.label, box.Label:GetText())
+		end)
+
+		it("changes the one option from the first-use window, where the Settings page reads it", function()
+			local box = QuickFoodBarWelcome.BuffItems
+			Tick(box)
+			assert.equals(not ns.Options.DEFAULTS.buffItems, ns.Options.Get("buffItems"))
+			assert.equals(ns.Options.Get("buffItems"), setting.tbl[setting.key])
+			Tick(box)
+			assert.equals(ns.Options.DEFAULTS.buffItems, setting.tbl[setting.key])
+		end)
+
+		it("shows in the first-use window what the Settings page set", function()
+			setting.tbl[setting.key] = not ns.Options.DEFAULTS.buffItems
+			QuickFoodBarWelcome:Hide()
+			FakeUI.Fire("PLAYER_ENTERING_WORLD")
+			ns.WelcomeBox.Show(QuickFoodBarWelcome.actions)
+			assert.equals(not ns.Options.DEFAULTS.buffItems, QuickFoodBarWelcome.BuffItems:GetChecked())
+		end)
+
+		it("keeps the food samples in the first-use preview", function()
+			local preview = ns.WelcomeBox.preview
+			for _, entry in ipairs(preview.entries) do assert.is_nil(entry.buff) end
+			assert.same(ns.Groups.TABS, ns.Groups.Tabs(preview.entries))
+		end)
+	end)
+
 	it("creates the saved options on login", function()
 		FakeUI.Fire("PLAYER_LOGIN")
 		assert.same(ns.Options.DEFAULTS, QuickFoodBarDB)

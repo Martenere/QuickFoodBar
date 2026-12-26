@@ -73,3 +73,27 @@ describe("Player", function()
 		end)
 	end)
 end)
+
+describe("Player.Weapons", function()
+	after_each(function() FakeWoW.Uninstall() end)
+
+	local Player = Addon.Load({ "Player" }).Player
+	local items = { [1] = FakeWoW.MACE, [2] = FakeWoW.DAGGER, [3] = FakeWoW.SHIELD }
+
+	it("gives the main hand and off hand weapons with their slot, name, icon and quality", function()
+		FakeWoW.Install({ items = items, equipped = { [16] = 1, [17] = 2 } })
+		local weapons = Player.Weapons()
+		assert.equals(2, #weapons)
+		assert.same({ slot = 16, name = FakeWoW.MACE.name, icon = FakeWoW.MACE.icon, quality = FakeWoW.MACE.quality }, weapons[1])
+		assert.equals(17, weapons[2].slot)
+		assert.equals(FakeWoW.DAGGER.name, weapons[2].name)
+	end)
+
+	it("leaves out an off hand that is a shield, and empty hands", function()
+		FakeWoW.Install({ items = items, equipped = { [16] = 1, [17] = 3 } })
+		assert.equals(1, #Player.Weapons())
+		assert.equals(16, Player.Weapons()[1].slot)
+		FakeWoW.Install({ items = items, equipped = {} })
+		assert.same({}, Player.Weapons())
+	end)
+end)

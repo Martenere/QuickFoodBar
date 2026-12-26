@@ -1,6 +1,11 @@
 -- List of entries that opens with its first row under the cursor: the strongest item is the quickest
 -- pick, and the rest follow below. All / Food / Drink tabs sit above the rows and filter on hover
 -- (or click); the mouse wheel changes tab anywhere while the list is open. Every open starts on All.
+-- Buff entries (entry.buff: elixirs, scrolls, ...) get a tab per kind after Drink, shown only while
+-- it has entries. All tabs stay on one line: the list is as wide as the skin's rows, or wider when
+-- the tabs and the gear need more. The lit buff row shows the item's tooltip beside the list.
+-- A weapon item with two weapons to go on opens a step in the tab line's place: a title and a row
+-- per weapon. A right-click on a step row (in press mode Escape too) goes back to the list.
 -- Keys 1-9 use a row while the list is open; each row shows its key. A gear at the end of the tab
 -- line opens the settings (lights up on hover). Open and render only out of combat (rows are secure
 -- buttons, see RowButton).
@@ -41,6 +46,15 @@ local MAX_KEYS = 9
 -- Blizzard's interface gear (as on its own settings buttons); the first atlas this client has wins.
 local GEAR_ATLASES = { "QuestLog-icon-setting", "GM-icon-settings" }
 local GEAR_FALLBACK = "Interface\\Icons\\INV_Misc_Gear_01" -- item art; only if no atlas exists
+local GEAR_GAP = 6 -- at least this much between the last tab and the gear
+local TOOLTIP_GAP = 6 -- between the list and the lit buff row's tooltip
+local SLOT_LABELS = { [16] = INVTYPE_WEAPONMAINHAND or "Main Hand", [17] = INVTYPE_WEAPONOFFHAND or "Off Hand" }
+
+-- What tells rows apart across a refresh: the item, or in a step (every row holds the same item)
+-- the weapon slot.
+local function Key(entry)
+	return entry.targetSlot and "slot" .. entry.targetSlot or entry.itemID
+end
 
 local View = {}
 
@@ -58,7 +72,7 @@ function ListView.New(onClose, onSettings, name)
 	for k, v in pairs(View) do view[k] = v end
 
 	view.handlers = {
-		OnClick = function() onClose() end, -- used (or, in press mode, a right-click that closes)
+		OnClick = function(row, button) view:Clicked(row, button) end,
 		OnEnter = function(row) view:Select(row) end,
 		-- The released row stays lit while the list fades out.
 		OnLeave = function(row)
@@ -67,13 +81,15 @@ function ListView.New(onClose, onSettings, name)
 	}
 
 	view.empty = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	view.stepTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	view.stepTitle:Hide()
 
 	-- Pick: secure button over the whole screen; set up per open in View:SetUpPick.
 	local pick = CreateFrame("Button", name .. "Pick", frame, "SecureActionButtonTemplate")
 	pick:SetAllPoints(UIParent)
 	pick:SetAttribute("useOnKeyDown", false)
 	pick:SetScript("PostClick", function(_, button)
-		onClose()
+		view:Clicked(view.mode == "slide" and view.selected or nil, button)
 	end)
 	pick:Hide()
 	view.pick = pick
@@ -81,7 +97,9 @@ function ListView.New(onClose, onSettings, name)
 
 	-- Escape closes the list in press mode (override binding).
 	view.closeButton = CreateFrame("Button", name .. "Close", frame)
-	view.closeButton:SetScript("OnClick", function() onClose() end)
+	view.closeButton:SetScript("OnClick", function()
+		if view.step then view:SetStep(nil) else onClose() end
+	end)
 
 	-- The mouse wheel changes tab anywhere on screen while the list is open: override bindings click
 	-- these two hidden buttons (no frame of ours takes the wheel, so it always reaches the bindings).
@@ -177,31 +195,87 @@ function View:AddRow(entry, left, top, key)
 		self.rows[self.used] = row
 	end
 	row:SetEntry(entry, key)
-	row:SetRightClickCloses(self.press)
+	row:SetRightClickCloses(self.press or self.step ~= nil)
 	-- The gap below a row, and a key cap outside it, belong to it: no click falls through to the world.
 	local m = self.skin.metrics
 	row:SetHitRectInsets(key and m.keyOutside and -m.keySpace or 0, 0, 0, -m.rowGap)
-	row.height = row:Fit(m.rowWidth)
+	row.height = row:Fit(self.width)
 	if row ~= self.selected then row:SetSelected(false) end
 	row:EnableMouse(self:PointerTakesMouse())
 	self:Put(row, left, top)
 	return row
 end
 
--- Tabs in a line from `left`, the gear above the rows' right edge; returns the depth below them.
-function View:AddTabs(top, left)
+-- This skin's button for the tab, made on first use.
+function View:TabButton(key)
+	local b = self.tabs[key]
+	if not b then
+		local function choose() self:SetTab(key) end
+		b = self.skin.NewTab(self.frame, choose, choose)
+		self.tabs[key] = b
+	end
+	return b
+end
+
+-- `tabs` (Groups.Tabs) in a line from `left`, the gear above the rows' right edge; returns the depth
+-- below them. Sets self.width, the width of the rows: it depends on which tabs show and their
+-- counts, not on the chosen one. stepTitle: the text that takes the tabs' place while a step shows.
+function View:AddTabs(tabs, counts, top, left, stepTitle)
 	local m = self.skin.metrics
-	local counts = ns.Groups.Counts(self.entries or {})
-	local x = left
-	for _, tab in ipairs(ns.Groups.TABS) do
-		local b = self.tabs[tab.key]
-		b:Set(tab.label, counts[tab.key], self.tab == tab.key)
-		self:Put(b, x, top + (m.tabHeight - b:GetHeight()) / 2)
+	local shown, x = {}, left
+	for _, tab in ipairs(tabs) do
+		local b = self:TabButton(tab.key)
+		shown[b] = true
+		b:Set(tab.label, not tab.buff and counts[tab.key] or nil, self.tab == tab.key)
+		if stepTitle then b:Hide() else self:Put(b, x, top + (m.tabHeight - b:GetHeight()) / 2) end
 		x = x + b:GetWidth() + m.tabGap
 	end
+	for _, b in pairs(self.tabs) do
+		if not shown[b] then b:Hide() end
+	end
+	self.tabsWidth = x - m.tabGap - left
+	self.width = math.max(m.rowWidth, self.tabsWidth + GEAR_GAP + m.gearSize + 2)
+	if stepTitle then
+		self.stepTitle:SetText(stepTitle)
+		self:Put(self.stepTitle, left + 2, top + (m.tabHeight - self.stepTitle:GetStringHeight()) / 2)
+	end
 	self.gear:EnableMouse(not self.closing)
-	self:Put(self.gear, left + m.rowWidth - m.gearSize - 2, top + (m.tabHeight - m.gearSize) / 2)
+	self:Put(self.gear, left + self.width - m.gearSize - 2, top + (m.tabHeight - m.gearSize) / 2)
 	return top + m.tabHeight + m.tabsGap
+end
+
+-- The rows of the step: an entry per weapon the step's item can go on, and the item's own entry.
+-- nil when no step shows. A step whose item is gone, or with fewer than two weapons left, ends.
+function View:StepEntries(entries)
+	if not self.step then return nil end
+	for _, entry in ipairs(entries) do
+		if entry.itemID == self.step.itemID and entry.weapons and #entry.weapons > 1 then
+			local rows = {}
+			for i, weapon in ipairs(entry.weapons) do
+				rows[i] = { itemID = entry.itemID, count = 1, targetSlot = weapon.slot, name = weapon.name,
+					icon = weapon.icon, quality = weapon.quality, detail = SLOT_LABELS[weapon.slot] }
+			end
+			return rows, entry
+		end
+	end
+	self.step = nil
+end
+
+-- Show the step for `entry` (see StepEntries), or with nil go back to the list.
+function View:SetStep(entry)
+	self.step = entry and { itemID = entry.itemID } or nil
+	self:Layout()
+	if self.mode == "slide" and self:IsShown() then self:StartSlide() end
+end
+
+-- A click on `row` after its secure action ran; in slide mode the pick button's click, for the lit
+-- row. A row that asks which weapon opens the step and a right-click in the step goes back; any
+-- other click used the row, or closes without using (a right-click in press mode).
+function View:Clicked(row, button)
+	local right = button == "RightButton"
+	if self.step and right then return self:SetStep(nil) end
+	if not self.step and not right and row and row.choose then return self:SetStep(row.entry) end
+	self.onClose()
 end
 
 -- Rows and tabs take the mouse only in free mode, and not while the list fades out.
@@ -211,54 +285,66 @@ end
 
 function View:Layout()
 	local kept, keptIndex = self.selected, nil
-	local keptID = kept and kept.entry.itemID -- the row gets its new entry below
+	local keptKey = kept and Key(kept.entry) -- the row gets its new entry below
 	for i = 1, self.used do
 		if self.rows[i] == kept then keptIndex = i end
 	end
 	self.used, self.placed = 0, {}
 	self.empty:Hide()
+	self.stepTitle:Hide()
+	self.tipStale = true
 
 	local entries = self.entries or {}
 	local m = self.skin.metrics
 	local label = self.category and self.category.label or "items"
+	local tabs, counts = ns.Groups.Tabs(entries), ns.Groups.Counts(entries)
+	local tab
+	for _, t in ipairs(tabs) do
+		if t.key == self.tab then tab = t end
+	end
+	-- The shown tab lost its last entry: back to the first one.
+	if not tab then tab, self.tab, self.step = tabs[1], tabs[1].key, nil end
+	local stepRows, stepItem = self:StepEntries(entries)
+	self:SetPickClicks()
 	if self.panel then
-		self.panel:SetTitle(label)
+		self.panel:SetTitle(tab.buff and tab.label or label)
 		self.panel:Show()
 	end
 	-- Room on the left for key caps outside the rows; the title line above the tabs.
 	local left = m.inset + (m.keyOutside and m.keySpace or 0)
-	local depth = self:AddTabs(m.inset + m.titleHeight, left)
+	local depth = self:AddTabs(tabs, counts, m.inset + m.titleHeight, left,
+		stepItem and "Apply " .. (stepItem.name or "it") .. " to")
 	local first
-	for i, entry in ipairs(ns.Groups.Filter(entries, self.tab)) do
+	for i, entry in ipairs(stepRows or ns.Groups.Filter(entries, self.tab)) do
 		local row = self:AddRow(entry, left, depth, i <= MAX_KEYS and tostring(i) or nil)
 		first = first or row
 		depth = depth + row.height + m.rowGap
 	end
 	if not first then
-		self.empty:SetText(#entries == 0 and "No " .. label or "Nothing here")
+		self.empty:SetText(counts.all == 0 and "No " .. label or "Nothing here")
 		self:Put(self.empty, left + 4, depth + 4)
 		depth = depth + 24
 	end
 	for i = self.used + 1, #self.rows do self.rows[i]:Hide() end
 
-	self.frame:SetSize(left + m.rowWidth + m.inset, depth + m.inset)
+	self.frame:SetSize(left + self.width + m.inset, depth + m.inset)
 	-- The cursor goes over the first row's icon, at its middle.
 	self.anchorLeft = left
 	self.anchorDepth = first and (first.top + first:GetHeight() / 2) or depth / 2
 	self:PlaceAll(self.anim and self.anim.k or 1)
 	self:BindKeys()
 	for _, b in pairs(self.tabs) do b:EnableMouse(self:PointerTakesMouse()) end
-	self:KeepSelection(kept, keptIndex, keptID)
+	self:KeepSelection(kept, keptIndex, keptKey)
 end
 
 -- After a refresh while open, light what a click should use. Free mode: the same row frame, as it is
 -- still under the mouse (the client sends leave and enter itself). Slide mode: the same item, with the
 -- mouse travel shifted to point at it; when the item is gone, the row the travel points at.
-function View:KeepSelection(kept, keptIndex, keptID)
+function View:KeepSelection(kept, keptIndex, keptKey)
 	if not keptIndex then return self:Select(nil) end
 	if self.mode ~= "slide" then return self:Select(keptIndex <= self.used and kept or nil) end
 	for i = 1, self.used do
-		if self.rows[i].entry.itemID == keptID then
+		if Key(self.rows[i].entry) == keptKey then
 			self.slideFrom = self.slideFrom + (i - keptIndex) * self.slideStep
 			return self:Select(self.rows[i])
 		end
@@ -297,15 +383,15 @@ end
 
 function View:SetTab(key)
 	if self.tab == key then return end
-	self.tab = key
+	self.tab, self.step = key, nil
 	self:Layout()
 	-- Slide mode: a new tab starts again from its first row.
 	if self.mode == "slide" and self:IsShown() then self:StartSlide() end
 end
 
--- Mouse wheel: up goes left, down goes right, round the ends.
+-- Mouse wheel: up goes left, down goes right, round the ends, over the tabs that show.
 function View:CycleTab(delta)
-	local tabs = ns.Groups.TABS
+	local tabs = ns.Groups.Tabs(self.entries or {})
 	for i, tab in ipairs(tabs) do
 		if tab.key == self.tab then
 			self:SetTab(tabs[((i - 1 - delta) % #tabs) + 1].key)
@@ -333,8 +419,18 @@ function View:SetUpPick()
 	local watch = press and not slide and self.watchClicks
 	pick:SetShown(slide or (press and not watch))
 	pick:SetFrameLevel(self.baseLevel + (slide and 20 or 0))
-	if press then pick:RegisterForClicks("LeftButtonUp", "RightButtonUp") else pick:RegisterForClicks("LeftButtonUp") end
+	self:SetPickClicks()
 	pick:SetAttribute("type1", slide and "item" or nil)
+end
+
+-- The pick button takes right-clicks where they mean something: closing in press mode, going back
+-- in a step.
+function View:SetPickClicks()
+	if self.press or self.step then
+		self.pick:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	else
+		self.pick:RegisterForClicks("LeftButtonUp")
+	end
 end
 
 -- Open on All, placed by Options "openAt", or next to opts.anchor (an action bar button, see
@@ -343,7 +439,7 @@ function View:Show(opts)
 	if self:IsShown() then return end
 	opts = opts or {}
 	self.anchor = opts.anchor
-	self.tab = "all"
+	self.tab, self.step = "all", nil
 	self:UseSkin(ns.Skins.ForStyle(ns.Options.Get("style")))
 	self.mode = ns.Options.Get("selectMode")
 	self.slideStep = ns.Options.Get("slideStep")
@@ -377,6 +473,7 @@ function View:Place(fixed)
 	local left, top = ns.ListLayout.Place(x, y, width, height, self.anchorDepth * 2, inset, screenW, screenH)
 	self.frame:ClearAllPoints()
 	self.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+	self.left = left
 	return left, top
 end
 
@@ -387,12 +484,14 @@ function View:PlaceBeside(anchor)
 		UIParent:GetWidth(), UIParent:GetHeight())
 	self.frame:ClearAllPoints()
 	self.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+	self.left = left
 end
 
 -- Show as a still picture at the fixed position: no animation, no clicks, no keys (Edit Mode).
 -- Returns its top-left corner, as Place.
 function View:ShowPreview()
 	self.preview, self.tab, self.mode, self.press, self.closing, self.anchor = true, "all", "free", false, false, nil
+	self.step = nil
 	self:UseSkin(ns.Skins.ForStyle(ns.Options.Get("style")))
 	self:SetUpPick()
 	self.frame:SetAlpha(1)
@@ -409,6 +508,7 @@ function View:Hide()
 	if not self.frame:IsShown() or self.closing then return end
 	if self.instant then return self:HideNow() end
 	self.closing = true
+	self:ShowTooltip(nil)
 	self:SetClickable(false)
 	ClearOverrideBindings(self.frame)
 	self:Animate(true)
@@ -416,7 +516,7 @@ end
 
 -- Hide at once, with no animation (before combat starts).
 function View:HideNow()
-	self.anim, self.closing = nil, false
+	self.anim, self.closing, self.step = nil, false, nil
 	ClearOverrideBindings(self.frame)
 	self.frame:UnregisterEvent("GLOBAL_MOUSE_DOWN")
 	self:Select(nil)
@@ -486,10 +586,43 @@ function View:Select(row)
 		self.selected = row
 		if row then row:SetSelected(true) end
 	end
-	-- After a refresh the same row can hold another item.
+	-- After a refresh the same row can hold another item, or the same item for another weapon.
 	local item = row and "item:" .. row.entry.itemID or nil
-	if item ~= self.pickItem then
-		self.pickItem = item
+	local pick = row and item .. ":" .. tostring(row.target) .. ":" .. tostring(row.choose) or nil
+	if pick ~= self.pickKey then
+		self.pickKey = pick
 		self.pick:SetAttribute("item", item)
+		self.pick:SetAttribute("target-slot", row and row.target or nil)
+		self.pick:SetAttribute("type1", self.mode == "slide" and not (row and row.choose) and "item" or nil)
+	end
+	-- Set per lit item and again after a refresh (late item data), never per frame.
+	local tip = row and row.entry.buff and not self.preview and not self.closing and row.entry.itemID or nil
+	if tip ~= self.tipItem or (tip and self.tipStale) then self:ShowTooltip(tip) end
+	self.tipStale = false
+end
+
+-- The item's tooltip beside the list, on the left when the right has no room; nil hides it. The
+-- list's own frame: the shared GameTooltip goes to whatever is under the cursor, which in slide mode
+-- roams the world.
+function View:ShowTooltip(itemID)
+	self.tipItem = itemID
+	local tip = self.tooltip
+	if not itemID then
+		if tip then tip:Hide() end
+		return
+	end
+	if not tip then
+		tip = CreateFrame("GameTooltip", self.name .. "Tooltip", UIParent, "GameTooltipTemplate")
+		self.tooltip = tip
+	end
+	tip:SetOwner(self.frame, "ANCHOR_NONE")
+	if tip.SetItemByID then tip:SetItemByID(itemID) else tip:SetHyperlink("item:" .. itemID) end
+	tip:Show()
+	local right = (self.left or 0) + self.frame:GetWidth() + TOOLTIP_GAP + tip:GetWidth()
+	tip:ClearAllPoints()
+	if right <= UIParent:GetWidth() then
+		tip:SetPoint("TOPLEFT", self.frame, "TOPRIGHT", TOOLTIP_GAP, 0)
+	else
+		tip:SetPoint("TOPRIGHT", self.frame, "TOPLEFT", -TOOLTIP_GAP, 0)
 	end
 end

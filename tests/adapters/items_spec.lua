@@ -37,3 +37,20 @@ describe("Items.EffectText", function()
 		assert.is_nil(Items.EffectText(1))
 	end)
 end)
+
+describe("Items.CanUse", function()
+	after_each(function() FakeWoW.Uninstall() end)
+
+	local Items = Addon.Load({ "Items" }).Items
+
+	it("is what the client says, and false while the item's data is not loaded", function()
+		FakeWoW.Install({ items = {
+			[1] = FakeWoW.BREAD,
+			[2] = { name = "Mage scroll", classID = 0, subClassID = 4, unusable = true },
+			[3] = { name = "Scroll", classID = 0, subClassID = 4, uncached = true },
+		} })
+		assert.is_true(Items.CanUse(1))
+		assert.is_false(Items.CanUse(2))
+		assert.is_false(Items.CanUse(3))
+	end)
+end)

@@ -394,7 +394,7 @@ function Diagnostics.Probe(done)
 		ns.App.Open()
 		local missing = 0
 		for _, e in ipairs(ns.App.view.entries or {}) do
-			if e.detail == nil then missing = missing + 1 end
+			if e.detail == nil and not e.buff then missing = missing + 1 end
 		end
 		probe.tooltips.secondOpen = { reads = counts.reads, entries = #(ns.App.view.entries or {}), withoutText = missing }
 		Finish()
@@ -430,6 +430,7 @@ Diagnostics.API = {
 		"Settings.RegisterAddOnSetting", "Settings.RegisterAddOnCategory", "Settings.CreateCheckbox",
 		"Settings.CreateDropdown", "Settings.CreateSlider", "Settings.CreateSliderOptions",
 		"Settings.CreateControlTextContainer", "Settings.OpenToCategory", "CreateSettingsButtonInitializer",
+		"C_PlayerInfo.CanUseItem", "GetInventoryItemID",
 	},
 	optional = {
 		"C_TooltipInfo.GetItemByID", "C_Item.GetItemIconByID", "C_Item.GetItemQualityColor",
@@ -505,7 +506,20 @@ SelfTest.Add("entries", function(t)
 	end
 end)
 
--- The list opened in each style: where it is, its size, its rows, and that it is on screen.
+-- An entry of every buff kind after `entries`, so the list shows every tab.
+local function WithEveryPill(entries)
+	local all = {}
+	for i, entry in ipairs(entries) do all[i] = entry end
+	for _, category in ipairs(ns.Categories.list) do
+		if category.buff then
+			all[#all + 1] = { itemID = Diagnostics.PINNED_ITEMS[1], count = 1, name = category.label, kind = category.key, buff = true }
+		end
+	end
+	return all
+end
+
+-- The list opened in each style: where it is, its size, its rows, and that it is on screen. Then
+-- with every tab shown (allPills): the tab line's width and the list's.
 SelfTest.Add("list", function(t)
 	if ns.Player.InCombat() then
 		t.data.skipped = "in combat"
@@ -524,6 +538,8 @@ SelfTest.Add("list", function(t)
 				local inside = left >= -1 and top <= screenH + 1 and left + width <= screenW + 1 and top - height >= -1
 				t:Expect(inside, style .. ": the list is partly off screen")
 			end
+			view:Render(WithEveryPill(view.entries or {}), view.category)
+			t.data[style].allPills = { tabs = view.tabsWidth, list = frame:GetWidth(), rows = view.skin.metrics.rowWidth }
 		end)
 	end
 end)
@@ -567,7 +583,7 @@ SelfTest.Add("refresh", function(t)
 	end
 end)
 
--- The bag scan reads item data (and asks the client to load it) only for food and drink.
+-- The bag scan reads item data (and asks the client to load it) only for items of a category.
 SelfTest.Add("scan", function(t)
 	if not Probed(t, "scan") then return end
 	local seen, other = {}, {}
@@ -575,15 +591,39 @@ SelfTest.Add("scan", function(t)
 		if not seen[id] then
 			seen[id] = true
 			local _, _, _, _, _, classID, subClassID = C_Item.GetItemInfoInstant(id)
-			if not IsFood({ classID = classID, subClassID = subClassID }) then other[#other + 1] = id end
+			if not ns.Categories.Of({ itemID = id, classID = classID, subClassID = subClassID }) then other[#other + 1] = id end
 		end
 	end
 	t.data.slots = #ns.Bags.Scan(function() return false end)
 	t.data.other = other
-	t:Expect(#other == 0, "item data read for " .. #other .. " items that are not food: " .. table.concat(other, ", "))
+	t:Expect(#other == 0, "item data read for " .. #other .. " items of no category: " .. table.concat(other, ", "))
 end)
 
--- The second open reads no tooltip for an item whose Use text it already read whole.
+-- The generated camp and weapon IDs (core/list/BuffItems.lua) against the bags: an item BuffRule
+-- picks must be in the list. Only in the English client, whose texts the rule reads.
+SelfTest.Add("buffitems", function(t)
+	local version, build = GetBuildInfo()
+	t.data = { list = ns.BuffItems.client, client = tostring(version) .. " build " .. tostring(build), missing = {} }
+	if (GetLocale and GetLocale() or "enUS") ~= "enUS" then
+		t.data.skipped = "the rule reads English"
+		return
+	end
+	local seen = {}
+	for _, slot in ipairs(ns.Bags.Scan(function() return false end)) do
+		if not seen[slot.itemID] and ns.BuffRule.Judges(slot.classID, slot.subClassID) then
+			seen[slot.itemID] = true
+			local kind = ns.BuffRule.Kind(Diagnostics.ItemTexts(slot.itemID, true))
+			if kind and not ns.BuffItems[kind][slot.itemID] then
+				table.insert(t.data.missing, { itemID = slot.itemID, name = slot.name, kind = kind })
+				t:Fail(slot.itemID .. " " .. tostring(slot.name) .. " is a " .. kind
+					.. " item but not in the list: run /qfb harvest, then scripts/harvest.sh enUS")
+			end
+		end
+	end
+end)
+
+-- The second open reads no tooltip for an item whose Use text it already read whole; buff entries
+-- never need one.
 SelfTest.Add("tooltips", function(t)
 	if not Probed(t, "tooltips") then return end
 	local second = t.data.secondOpen

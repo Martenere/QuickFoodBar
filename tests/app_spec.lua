@@ -124,3 +124,101 @@ describe("App.Entries", function()
 		end
 	end)
 end)
+
+describe("App.Entries with buff items in the bags", function()
+	local Buffs = require("tests.helpers.buffs")
+	local ns, items, ids
+
+	-- The bags hold bread, water and one item per buff category; `without` leaves the buff items out.
+	local function Install(without, equipped)
+		local bag = { size = 16, [1] = { itemID = 1, count = 2 }, [2] = { itemID = 2, count = 1 } }
+		if not without then
+			for _, id in pairs(ids) do bag[#bag + 1] = { itemID = id, count = 1 } end
+		end
+		FakeWoW.Install({ items = items, bags = { [0] = bag }, equipped = equipped })
+	end
+
+	local function Find(entries, itemID)
+		for _, entry in ipairs(entries) do
+			if entry.itemID == itemID then return entry end
+		end
+	end
+
+	before_each(function()
+		ns = Addon.Load(Addon.LogicFiles())
+		items, ids = Buffs.Items(ns)
+		items[1], items[2] = FakeWoW.BREAD, FakeWoW.WATER
+		items[3], items[4], items[5] = FakeWoW.MACE, FakeWoW.DAGGER, FakeWoW.SHIELD
+	end)
+
+	after_each(function() FakeWoW.Uninstall() end)
+
+	it("makes an entry of its category's kind for each, with no effect label", function()
+		Install()
+		local entries = ns.App.Entries()
+		for key, id in pairs(ids) do
+			local entry = Find(entries, id)
+			assert.truthy(entry, key)
+			assert.equals(key, entry.kind)
+			assert.is_true(entry.buff)
+			assert.is_nil(entry.detail)
+			assert.equals(items[id].name, entry.name)
+		end
+	end)
+
+	it("builds the food and drink entries as without them, and puts them first", function()
+		Install(true)
+		local food = ns.App.Entries()
+		Install()
+		local entries = ns.App.Entries()
+		for i, entry in ipairs(food) do assert.same(entry, entries[i]) end
+		assert.truthy(#entries > #food)
+	end)
+
+	it("leaves out an item the client says the character cannot use", function()
+		for _, id in pairs(ids) do items[id].unusable = true end
+		Install()
+		for _, id in pairs(ids) do assert.is_nil(Find(ns.App.Entries(), id)) end
+	end)
+
+	it("shows an item whose data is not loaded and waits for it; it leaves when the client then says no", function()
+		for _, id in pairs(ids) do items[id].uncached, items[id].unusable = true, true end
+		Install()
+		local entries = ns.App.Entries()
+		for _, id in pairs(ids) do
+			assert.truthy(Find(entries, id))
+			assert.is_true(ns.App.waitingFor[id])
+		end
+		for _, id in pairs(ids) do items[id].uncached = nil end
+		entries = ns.App.Entries()
+		for _, id in pairs(ids) do assert.is_nil(Find(entries, id)) end
+		assert.is_false(ns.App.waiting)
+	end)
+
+	it("gives an item that goes on a weapon the equipped weapons, and no other item", function()
+		Install(false, { [16] = 3, [17] = 4 })
+		local entries = ns.App.Entries()
+		for _, category in ipairs(Buffs.Categories(ns)) do
+			local weapons = Find(entries, ids[category.key]).weapons
+			if category.onWeapon then
+				assert.same({ 16, 17 }, { weapons[1].slot, weapons[2].slot })
+				assert.equals(FakeWoW.MACE.name, weapons[1].name)
+			else
+				assert.is_nil(weapons)
+			end
+		end
+		assert.is_nil(Find(entries, 1).weapons)
+	end)
+
+	it("with the option off, gives the entries of bags without them", function()
+		Install(true)
+		local food = ns.App.Entries()
+		ns.Options.Init({ buffItems = false })
+		Install()
+		assert.same(food, ns.App.Entries())
+	end)
+
+	it("shows them by default", function()
+		assert.is_true(ns.Options.DEFAULTS.buffItems)
+	end)
+end)

@@ -56,3 +56,9 @@ function Items.TooltipLines(itemID)
 	end
 	return out
 end
+
+-- Whether the character can use the item (class, level, skill), as the client judges it. False
+-- while the item's data is not loaded.
+function Items.CanUse(itemID)
+	return C_PlayerInfo.CanUseItem(itemID) and true or false
+end

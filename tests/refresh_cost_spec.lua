@@ -176,6 +176,88 @@ describe("cost of the open list", function()
 		assert.equals(ns.Effect.Short(ns.Effect.Parse(FakeWoW.BREAD.effect)), ns.App.view.rows[1].entry.detail)
 	end)
 
+	describe("with buff items in the bags", function()
+		local Buffs = require("tests.helpers.buffs")
+		local items, ids, list
+
+		before_each(function()
+			items, ids = Buffs.Items(ns)
+			list = {}
+			for _, id in pairs(ids) do list[#list + 1] = id end
+			table.sort(list)
+		end)
+
+		local function Requested()
+			local out = {}
+			for _, id in ipairs(FakeWoW.requested) do out[#out + 1] = id end
+			table.sort(out)
+			return out
+		end
+
+		it("reads no tooltip for them, on the first open and on later ones", function()
+			Install({ items = items, bags = Bag(unpack(list)) })
+			Open()
+			assert.equals(#list, #ns.App.view.entries)
+			assert.equals(0, reads)
+			ns.App.view:HideNow()
+			Open()
+			assert.equals(0, reads)
+		end)
+
+		it("redraws once on the next frame for a burst of data of one it waits for", function()
+			local id = list[1]
+			items[id].uncached = true
+			Install({ items = items, bags = Bag(id) })
+			Open()
+			scans = 0
+			items[id].uncached = nil
+			Burst(id, 300)
+			assert.equals(0, scans)
+			EndFrame()
+			assert.equals(1, scans)
+			Burst(id, 300)
+			EndFrame()
+			assert.equals(1, scans)
+		end)
+
+		it("asks the client to load them, and still no item the list does not show", function()
+			for _, id in pairs(ids) do items[id].uncached = true end
+			items[1], items[2] = Copy(FakeWoW.BREAD, { uncached = true }), SWORD
+			Install({ items = items, bags = Bag(1, 2, unpack(list)) })
+			Open()
+			local expected = { 1, unpack(list) }
+			table.sort(expected)
+			assert.same(expected, Requested())
+		end)
+
+		it("with the option off, asks the client to load what it asks for without them", function()
+			for _, id in pairs(ids) do items[id].uncached = true end
+			items[1], items[2] = Copy(FakeWoW.BREAD, { uncached = true }), SWORD
+			ns.Options.db.buffItems = false
+			Install({ items = items, bags = Bag(1, 2) })
+			Open()
+			local without = Requested()
+			ns.App.view:HideNow()
+			Install({ items = items, bags = Bag(1, 2, unpack(list)) })
+			Open()
+			assert.same(without, Requested())
+			assert.equals(0, #ns.Groups.Filter(ns.App.view.entries, ns.Categories.Get(next(ids)).key))
+		end)
+
+		it("in slide mode, sets the lit row's tooltip once, not on every frame", function()
+			ns.Options.db.selectMode = "slide"
+			Install({ items = items, bags = Bag(unpack(list)) })
+			Open()
+			local key = next(ids)
+			ns.App.view:SetTab(key)
+			local tooltip = ns.App.view.tooltip
+			assert.equals(ids[key], tooltip.item)
+			local sets = tooltip.itemSets
+			for _ = 1, 5 do FakeUI.Update() end
+			assert.equals(sets, tooltip.itemSets)
+		end)
+	end)
+
 	it("starts the first-use timer only until the first-use check has run", function()
 		FakeUI.Fire("PLAYER_ENTERING_WORLD")
 		FakeUI.Fire("PLAYER_ENTERING_WORLD")

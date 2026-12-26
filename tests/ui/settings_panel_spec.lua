@@ -133,6 +133,24 @@ describe("SettingsPanel.Register", function()
 		Uninstall()
 	end)
 
+	it("adds a Show buff items checkbox bound to the saved options, on its own page", function()
+		local panel = InstallSettings()
+		local pages = WithPages()
+		SettingsPanel.Register(db)
+		local page
+		for _, candidate in pairs(pages) do
+			if RowFor(candidate, "buffItems") then page = candidate end
+		end
+		local row = RowFor(page, "buffItems")
+		assert.equals("checkbox", row.kind)
+		assert.equals(db, row.setting.tbl)
+		assert.equals("Boolean", row.setting.varType)
+		assert.equals(ns.Options.DEFAULTS.buffItems, row.setting.default)
+		assert.equals(SettingsPanel.BUFF_ITEMS.label, row.setting.label)
+		assert.is_true(page.parent == panel)
+		Uninstall()
+	end)
+
 	it("adds a debug checkbox for the sample effect texts, off by default", function()
 		local panel = InstallSettings()
 		SettingsPanel.Register(db)

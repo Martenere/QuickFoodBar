@@ -2,6 +2,11 @@
 -- press mode a right-click is taken too (the view closes the list on it). Change rows only out of
 -- combat.
 --
+-- An item that goes on a weapon (entry.weapons, see Player.Weapons): with one weapon the click applies
+-- it there (the secure attribute "target-slot"); with two the click uses nothing and the view asks
+-- which (row.choose). A step entry names its weapon itself (entry.targetSlot). With no weapon the
+-- item goes to the cursor, as from the bags.
+--
 -- A skin builds the look on top (see skins/Skins.lua): it gives the row Paint(entry, key),
 -- Fit(width) -> height, SetSelected(selected) and a Name font string. The behaviour here never
 -- depends on the look.
@@ -16,13 +21,13 @@ RowButton.GREY = GRAY_FONT_COLOR or CreateColor(0.5, 0.5, 0.5)
 RowButton.UNKNOWN_ICON = 134400
 local COMMON = 1
 
--- handlers: { OnClick(row), OnEnter(row), OnLeave(row) }
+-- handlers: { OnClick(row, mouseButton), OnEnter(row), OnLeave(row) }
 function RowButton.New(parent, name, handlers)
 	local row = CreateFrame("Button", name, parent, "SecureActionButtonTemplate")
 	row:RegisterForClicks("LeftButtonUp")
 	row:SetAttribute("useOnKeyDown", false) -- act on release: slide off the row to cancel
 	row:SetAttribute("type1", "item")
-	row:SetScript("PostClick", function(self) handlers.OnClick(self) end)
+	row:SetScript("PostClick", function(self, button) handlers.OnClick(self, button) end)
 	row:SetScript("OnEnter", function(self) handlers.OnEnter(self) end)
 	row:SetScript("OnLeave", function(self) handlers.OnLeave(self) end)
 	row.SetEntry = RowButton.SetEntry
@@ -30,10 +35,19 @@ function RowButton.New(parent, name, handlers)
 	return row
 end
 
+-- The weapon slot a click on `entry` applies it to (or nil), and whether the player must choose one.
+function RowButton.Target(entry)
+	local weapons = entry.weapons or {}
+	return entry.targetSlot or (#weapons == 1 and weapons[1].slot) or nil, entry.targetSlot == nil and #weapons > 1
+end
+
 -- entry: a list entry (App.Entries). key: hotkey text ("1".."9") or nil.
 function RowButton.SetEntry(row, entry, key)
 	row.entry = entry
+	row.target, row.choose = RowButton.Target(entry)
 	row:SetAttribute("item", "item:" .. entry.itemID)
+	row:SetAttribute("target-slot", row.target)
+	row:SetAttribute("type1", not row.choose and "item" or nil)
 	row:Paint(entry, key)
 end
 

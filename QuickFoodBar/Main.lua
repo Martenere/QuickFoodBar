@@ -71,6 +71,8 @@ local welcomeActions = {
 	Style = function() return ns.Options.Get("style") end,
 	SetStyle = function(style) ns.Options.db.style = style end,
 	CanPreview = function() return not ns.Player.InCombat() end,
+	BuffItems = function() return ns.Options.Get("buffItems") end,
+	SetBuffItems = function(on) ns.Options.db.buffItems = on end,
 }
 local function CheckWelcome()
 	if welcomeChecked or ns.Options.Get("welcomeDismissed") or ns.Player.InCombat() then return end

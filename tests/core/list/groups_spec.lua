@@ -41,3 +41,55 @@ describe("Groups", function()
 		assert.same({ all = 4, food = 2, drink = 2 }, Groups.Counts(list))
 	end)
 end)
+
+describe("Groups with buff entries", function()
+	local Buffs = require("tests.helpers.buffs")
+	local ns = Addon.Load({ "Categories", "Groups" })
+	local Groups = ns.Groups
+	local food = { { name = "Quail", kind = "food" }, { name = "Dew", kind = "drink" } }
+
+	-- The food, then one entry per category in `categories`.
+	local function With(categories)
+		local entries = { food[1], food[2] }
+		for i, category in ipairs(categories) do entries[#entries + 1] = Buffs.Entry(category, 100 + i) end
+		return entries
+	end
+
+	local function Keys(tabs)
+		local keys = {}
+		for i, tab in ipairs(tabs) do keys[i] = tab.key end
+		return keys
+	end
+
+	it("keeps every buff kind out of All, in the list and in its count", function()
+		local entries = With(Buffs.Categories(ns))
+		assert.same(food, Groups.Filter(entries, "all"))
+		assert.equals(#food, Groups.Counts(entries).all)
+	end)
+
+	it("filters each buff tab to its kind", function()
+		local entries = With(Buffs.Categories(ns))
+		for _, category in ipairs(Buffs.Categories(ns)) do
+			local shown = Groups.Filter(entries, category.key)
+			assert.equals(1, #shown)
+			assert.equals(category.key, shown[1].kind)
+		end
+	end)
+
+	it("shows a buff tab only while it has entries, after the food tabs, in category order", function()
+		assert.same(Keys(Groups.TABS), Keys(Groups.Tabs(food)))
+		for _, category in ipairs(Buffs.Categories(ns)) do
+			local keys = Keys(Groups.Tabs(With({ category })))
+			assert.equals(#Groups.TABS + 1, #keys)
+			assert.equals(category.key, keys[#keys])
+		end
+		local all = Keys(Groups.Tabs(With(Buffs.Categories(ns))))
+		for i, category in ipairs(Buffs.Categories(ns)) do assert.equals(category.key, all[#Groups.TABS + i]) end
+	end)
+
+	it("gives a buff tab its category's label", function()
+		local category = Buffs.Categories(ns)[1]
+		local tabs = Groups.Tabs(With({ category }))
+		assert.equals(category.label, tabs[#tabs].label)
+	end)
+end)

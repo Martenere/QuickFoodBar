@@ -1,5 +1,6 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
 	<!-- Load order. /reload reads this file again, so new files here need no client restart. -->
+	<Script file="core\list\BuffItems.lua"/>
 	<Script file="core\list\Categories.lua"/>
 	<Script file="core\list\Inventory.lua"/>
 	<Script file="core\list\ListLayout.lua"/>
@@ -49,6 +50,7 @@
 	<!-- Development tools: left out of releases (the packager comments this block out). -->
 	<!--@debug@-->
 	<Script file="dev\Diagnostics.lua"/>
+	<Script file="dev\BuffRule.lua"/>
 	<Script file="dev\Harvest.lua"/>
 	<Script file="dev\Suites.lua"/>
 	<Script file="dev\DevMenu.lua"/>

@@ -131,6 +131,68 @@ describe("harvest", function()
 		assert.is_true(Harvested().started > 1)
 	end)
 
+	describe("with other consumables in the client", function()
+		local KIT = "Builds a basic campfire."
+
+		before_each(function()
+			items[6] = { name = "Campfire Kit", classID = 0, subClassID = 8, effect = KIT, spellID = 97 }
+			items[7] = { name = "Old Key", classID = 0, subClassID = 8, effect = "Opens a door.", effectLoading = true, spellID = 96 }
+		end)
+
+		local function Ids(t)
+			local ids = {}
+			for id in pairs(t) do ids[#ids + 1] = id end
+			table.sort(ids)
+			return ids
+		end
+
+		it("saves their texts apart from the food and drink, which stay as they are without them", function()
+			SlashCmdList.QUICKFOODBAR("harvest")
+			local with = Harvested()
+			assert.truthy(with.other.items[6].use:find(KIT, 1, true))
+			assert.is_true(with.done)
+			items[6], items[7] = nil, nil
+			QuickFoodBarSelfTest = nil
+			Start()
+			SlashCmdList.QUICKFOODBAR("harvest")
+			assert.same(Ids(Harvested().items), Ids(with.items))
+			assert.same(Ids(Harvested().missing), Ids(with.missing))
+		end)
+
+		it("keeps one whose Use line never loads as missing, with its spell text", function()
+			SlashCmdList.QUICKFOODBAR("harvest")
+			assert.is_true(Harvested().other.missing[7])
+			assert.equals("spell 96", Harvested().other.items[7].spell)
+			assert.is_nil(Harvested().other.missing[6])
+		end)
+
+		it("goes on from a finished harvest that has none of them yet", function()
+			QuickFoodBarSelfTest = { harvest = { enUS = { client = "x", done = true, missing = {},
+				items = { [1] = { name = "Bread", use = "kept" }, [2] = { name = "Water", use = "kept" }, [4] = { name = "Stale Bread", use = "kept" } } } } }
+			Start()
+			SlashCmdList.QUICKFOODBAR("harvest")
+			assert.equals("kept", Harvested().items[1].use)
+			assert.truthy(Harvested().other.items[6])
+			assert.is_true(Harvested().done)
+		end)
+
+		it("says in the reload question how many camp and weapon items the rule picks", function()
+			SlashCmdList.QUICKFOODBAR("harvest")
+			assert.truthy(popup.text:find("1 camp", 1, true))
+		end)
+	end)
+
+	it("keeps an item as missing when the harvest stops before it is read again", function()
+		QuickFoodBarSelfTest = { harvest = { enUS = { client = "x", items = { [4] = { name = "Stale Bread" } }, missing = { [4] = true } } } }
+		Start()
+		local after = C_Timer.After
+		C_Timer.After = function() end -- a reload while item 4 is still loading
+		SlashCmdList.QUICKFOODBAR("harvest")
+		C_Timer.After = after
+		assert.is_true(requested[4])
+		assert.is_true(Harvested().missing[4])
+	end)
+
 	it("starts over with restart", function()
 		QuickFoodBarSelfTest = { harvest = { enUS = { client = "x", items = { [1] = { name = "Bread", use = "kept" } }, missing = {} } } }
 		Start()

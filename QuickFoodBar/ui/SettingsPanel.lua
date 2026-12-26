@@ -48,6 +48,13 @@ SettingsPanel.SELECT_MODES = {
 	{ value = "slide", label = "Slide select", tooltip = "Move the mouse up or down to highlight an item. Click anywhere on screen to use the highlighted item." },
 }
 
+-- The checkbox of Options "buffItems", here and in the first-use window.
+SettingsPanel.BUFF_ITEMS = {
+	label = "Show buff items",
+	names = "Elixirs, flasks, scrolls, weapon and camp items",
+	tooltip = "On: elixirs, flasks, scrolls, weapon stones and oils, and camp items in your bags get their own tabs after Food and Drink. Off: food and drink only.\n\nShows the next time the list opens.",
+}
+
 -- The quick overview (HelpBox): the whole list behaviour, for players who look for it.
 SettingsPanel.HOW_TO = {
 	"Hold your key to open the list. Let go to close it.",
@@ -171,6 +178,10 @@ function SettingsPanel.Register(db)
 		"Off: a short summary under each item name, like \"875 HP (32/s) · +12 Sta/Spi\". On: the whole effect text.")
 	Checkbox(advanced, "QuickFoodBar_DimWhenFull", "dimWhenFull", "Grey out wasted food and drink",
 		"Grey out food and drink that would be wasted at full health or mana.")
+
+	-- Items: what the list shows besides food and drink.
+	local items = Child("Items")
+	Checkbox(items, "QuickFoodBar_BuffItems", "buffItems", SettingsPanel.BUFF_ITEMS.label, SettingsPanel.BUFF_ITEMS.tooltip)
 
 	-- Style: options of one style each, greyed out unless that style is chosen.
 	local style = Child("Style")

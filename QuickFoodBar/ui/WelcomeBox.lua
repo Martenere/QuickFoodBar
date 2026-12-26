@@ -1,20 +1,21 @@
 -- First-use window: shown at login while the list has no way to open (no key, no action bar macro),
 -- unless the player ticked "Don't show this again". Two buttons do the setup; each shows when its
 -- part is done, and the window stays open until Okay (or Escape), so the player can do both. Three
--- style buttons pick the list's look, shown in a preview with sample items under the window.
+-- style buttons pick the list's look, shown in a preview with sample items under the window. A
+-- checkbox turns the buff items (Options "buffItems") on or off.
 local _, ns = ...
 
 local WelcomeBox = {}
 ns.WelcomeBox = WelcomeBox
 
-local WIDTH, HEIGHT = 340, 230
+local WIDTH, HEIGHT = 340, 268
 local DONE, NOT_DONE = { 0.3, 1, 0.3 }, { 0.6, 0.6, 0.6 }
 local PREVIEW_GAP = 12
 local PREVIEW_CATEGORY = { key = "food", label = "Food & Drink" }
 
--- actions: { SetKey(), PutOnActionBar(), Dismiss(), Key() -> key or nil, HasMacro() -> bool,
---   Style() -> style, SetStyle(style), CanPreview() -> bool (false in combat) }
--- Dismiss: the box was closed with the box ticked.
+-- actions: { SetKey(), PutOnActionBar(), Dismiss() (closed with the box ticked), Key() -> key or nil,
+--   HasMacro() -> bool, Style() -> style, SetStyle(style), CanPreview() -> bool (false in combat),
+--   BuffItems() -> bool, SetBuffItems(bool) (Options "buffItems") }
 local function Create(actions)
 	local f = CreateFrame("Frame", "QuickFoodBarWelcome", UIParent, "BasicFrameTemplateWithInset")
 	f.actions = actions
@@ -78,6 +79,18 @@ local function Create(actions)
 		b.value = style.value
 		f.Styles[i] = b
 	end
+
+	local buff = ns.SettingsPanel.BUFF_ITEMS
+	f.BuffItems = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+	f.BuffItems:SetSize(24, 24)
+	f.BuffItems:SetPoint("TOPLEFT", 14, -180)
+	f.BuffItems:SetScript("OnClick", function(self) actions.SetBuffItems(self:GetChecked()) end)
+	f.BuffItems.Label = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	f.BuffItems.Label:SetPoint("TOPLEFT", f.BuffItems, "TOPRIGHT", 2, -5)
+	f.BuffItems.Label:SetText(buff.label)
+	f.BuffItems.Names = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	f.BuffItems.Names:SetPoint("TOPLEFT", f.BuffItems.Label, "BOTTOMLEFT", 0, -2)
+	f.BuffItems.Names:SetText(buff.names .. ", when you carry them.")
 
 	f.DontShow = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
 	f.DontShow:SetSize(24, 24)
@@ -149,6 +162,7 @@ function WelcomeBox.Refresh()
 	for _, b in ipairs(f.Styles) do
 		if b.value == style then b:LockHighlight() else b:UnlockHighlight() end
 	end
+	f.BuffItems:SetChecked(a.BuffItems())
 	ShowPreview(f)
 end
 

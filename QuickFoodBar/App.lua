@@ -37,15 +37,52 @@ local function InCategory(slot)
 	return ns.Categories.Matches(App.category, slot)
 end
 
--- Usable items in the category, strongest first, with the fields of Effect.Fill (`detail` is only to
--- show). Sets App.waiting while data may still arrive, and App.waitingFor to the items it is for.
--- With the debug option debugEffectTexts: App.samples (or all of EffectSamples) instead of the bags.
-local function BagEntries()
-	local slots = ns.Bags.Scan(InCategory)
+-- The slot's buff category (elixirs, scrolls, ...), or nil: food stays food, and Options "buffItems"
+-- off leaves every buff category out.
+local function BuffCategory(slot)
+	if InCategory(slot) or not ns.Options.Get("buffItems") then return nil end
+	local category = ns.Categories.Of(slot)
+	return category and category.buff and category or nil
+end
+
+-- Buff entries { itemID, count, name, icon, quality, itemLevel, kind, buff = true, weapons (see
+-- Player.Weapons; only for items that go on a weapon) }, per category, highest item level first.
+-- An item the character cannot use is left out, once its data is loaded. No tooltip is read.
+local function BuffEntries(slots)
+	local byCategory = {}
 	for _, slot in ipairs(slots) do
-		if slot.itemLevel == nil and InCategory(slot) then Wait(slot.itemID) end
+		local category = BuffCategory(slot)
+		if category then
+			byCategory[category] = byCategory[category] or {}
+			table.insert(byCategory[category], slot)
+		end
 	end
-	return ns.Inventory.Collect(slots, App.category, ns.Player.Level())
+	local entries, weapons = {}, nil
+	for _, category in ipairs(ns.Categories.list) do
+		for _, entry in ipairs(byCategory[category] and ns.Inventory.Collect(byCategory[category], category) or {}) do
+			if entry.itemLevel == nil or ns.Items.CanUse(entry.itemID) then
+				entry.kind, entry.buff = category.key, true
+				if category.onWeapon then
+					weapons = weapons or ns.Player.Weapons()
+					entry.weapons = weapons
+				end
+				entries[#entries + 1] = entry
+			end
+		end
+	end
+	return entries
+end
+
+-- Usable items in the category, strongest first, with the fields of Effect.Fill (`detail` is only to
+-- show); then the buff entries. Sets App.waiting while data may still arrive, and App.waitingFor to
+-- the items it is for.
+local function BagEntries()
+	local function Listed(slot) return InCategory(slot) or BuffCategory(slot) ~= nil end
+	local slots = ns.Bags.Scan(Listed)
+	for _, slot in ipairs(slots) do
+		if slot.itemLevel == nil and Listed(slot) then Wait(slot.itemID) end
+	end
+	return ns.Inventory.Collect(slots, App.category, ns.Player.Level()), BuffEntries(slots)
 end
 
 -- Debug option: how many samples one open shows, so the list does not fill the screen.
@@ -81,9 +118,11 @@ local function SampleEntries()
 	return entries
 end
 
+-- With the debug option debugEffectTexts: App.samples (or all of EffectSamples) instead of the bags.
 function App.Entries()
 	App.waiting, App.waitingFor = false, {}
-	local entries = ns.Options.Get("debugEffectTexts") and SampleEntries() or BagEntries()
+	local entries, buffs
+	if ns.Options.Get("debugEffectTexts") then entries = SampleEntries() else entries, buffs = BagEntries() end
 	local full, dim = ns.Options.Get("fullEffectText"), ns.Options.Get("dimWhenFull")
 	for _, entry in ipairs(entries) do
 		local id = entry.itemID
@@ -109,6 +148,7 @@ function App.Entries()
 		entry.kind = ns.Groups.Kind(effect)
 		entry.dimWhenFull = dim -- the view greys name and icon while `resource` is full
 	end
+	for _, entry in ipairs(buffs or {}) do entries[#entries + 1] = entry end
 	return entries
 end
 

@@ -1,5 +1,6 @@
 -- Harvest, for development: the Use text of every food and drink item, in the client's language, as
--- test data for the language packs (scripts/harvest.sh writes it to tests/fixtures/).
+-- test data for the language packs (scripts/harvest.sh writes it to tests/fixtures/). Also the texts
+-- of the items BuffRule judges, which scripts/harvest.sh enUS turns into core/list/BuffItems.lua.
 --
 -- "/qfb harvest" finds the items in the client's own item data (GetItemInfoInstant asks the server
 -- nothing), then loads their tooltips and spells a few at a time (about 50 items a second, so the
@@ -12,6 +13,7 @@
 --   started = time() of the last "/qfb harvest" (scripts/harvest.sh --wait takes only a newer one),
 --   items = { [itemID] = { name, use = Items.EffectText, spellID, spell = spell description } },
 --   missing = { [itemID] = true } for items whose Use line never loaded (their spell text is kept),
+--   other = { items, missing } the same two tables for the items BuffRule judges,
 -- }
 local _, ns = ...
 
@@ -40,34 +42,37 @@ local function Store(restart)
 		saved.harvest[locale] = { client = tostring(version) .. " build " .. tostring(build), items = {}, missing = {} }
 	end
 	local store = saved.harvest[locale]
+	store.other = store.other or { items = {}, missing = {} }
 	store.done, store.started = nil, time and time() or nil
 	return store, locale
 end
 
--- Food and drink item IDs from the client's item data, then done(ids); a slice per frame.
+-- Item IDs from the client's item data, then done(ids, others): food and drink, and the items
+-- BuffRule judges. A slice per frame.
 local function Scan(done)
-	local food, ids, from = ns.Categories.FOOD, {}, 1
+	local food, ids, others, from = ns.Categories.FOOD, {}, {}, 1
 	local function Step()
 		local to = math.min(from + Harvest.SCAN_STEP - 1, Harvest.MAX_ID)
 		for id = from, to do
 			local _, _, _, _, _, classID, subClassID = C_Item.GetItemInfoInstant(id)
-			if classID == food.classID and subClassID == food.subClassID then ids[#ids + 1] = id end
+			if classID == food.classID and subClassID == food.subClassID then
+				ids[#ids + 1] = id
+			elseif ns.BuffRule.Judges(classID, subClassID) then
+				others[#others + 1] = id
+			end
 		end
 		from = to + 1
-		if from > Harvest.MAX_ID then return done(ids) end
+		if from > Harvest.MAX_ID then return done(ids, others) end
 		C_Timer.After(0, Step)
 	end
 	Step()
 end
 
--- Load the items not yet in `store`, a few per tick, then done().
+-- Load the items not yet in `store` ({ items, missing }), a few per tick, then done().
 local function Load(store, ids, done)
 	local queue, active, total, pos = {}, {}, 0, 1
 	for _, id in ipairs(ids) do
-		if not store.items[id] or store.missing[id] then
-			store.missing[id] = nil
-			queue[#queue + 1] = id
-		end
+		if not store.items[id] or store.missing[id] then queue[#queue + 1] = id end
 	end
 	total = #queue
 	local reported = 0
@@ -84,7 +89,7 @@ local function Load(store, ids, done)
 			if texts or tries >= Harvest.TRIES then
 				texts = texts or ns.Diagnostics.ItemTexts(id, true)
 				store.items[id] = { name = texts.name, use = texts.use, spellID = texts.spellID, spell = texts.spell }
-				if not texts.complete then store.missing[id] = true end
+				store.missing[id] = not texts.complete or nil
 				active[id] = nil
 			else
 				active[id] = tries + 1
@@ -114,16 +119,25 @@ function Harvest.Start(restart)
 	running = true
 	local store, locale = Store(restart)
 	Say("finding the food and drink items (" .. locale .. ")...")
-	Scan(function(ids)
+	Scan(function(ids, others)
 		Say(#ids .. " food and drink items; loading their texts...")
 		Load(store, ids, function()
-			running = false
-			store.done = true
-			local count, missing = 0, 0
-			for _ in pairs(store.items) do count = count + 1 end
-			for _ in pairs(store.missing) do missing = missing + 1 end
-			ns.Diagnostics.AskReload(ns.TITLE .. " harvest (" .. locale .. "): " .. count .. " items, "
-				.. missing .. " without a Use line.")
+			Say(#others .. " other consumables; loading their texts...")
+			Load(store.other, others, function()
+				running = false
+				store.done = true
+				local count, missing = 0, 0
+				for _ in pairs(store.items) do count = count + 1 end
+				for _ in pairs(store.missing) do missing = missing + 1 end
+				local kinds = { camp = 0, weapon = 0 }
+				for _, item in pairs(store.other.items) do
+					local kind = ns.BuffRule.Kind(item)
+					if kind then kinds[kind] = kinds[kind] + 1 end
+				end
+				ns.Diagnostics.AskReload(ns.TITLE .. " harvest (" .. locale .. "): " .. count .. " items, "
+					.. missing .. " without a Use line; " .. #others .. " other consumables, " .. kinds.camp
+					.. " camp and " .. kinds.weapon .. " weapon items.")
+			end)
 		end)
 	end)
 end

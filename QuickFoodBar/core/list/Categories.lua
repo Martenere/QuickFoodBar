@@ -1,5 +1,8 @@
--- Item categories the wheel can show. Pure Lua: no WoW API.
--- Add a category (potions, bandages, ...) by adding an entry to Categories.list.
+-- Item categories the list can show. Pure Lua: no WoW API.
+-- A category matches by class and subclass (`subClassID`, or a set `subClasses`), or by a set of item
+-- IDs (`ids`). A category with `buff` is a pill of its own after Food and Drink, outside "All": its
+-- key is the kind of its entries and its label the pill's text; `onWeapon`: its items go on an equipped
+-- weapon. Add a category to Categories.list.
 local _, ns = ...
 
 local Categories = {}
@@ -7,11 +10,20 @@ ns.Categories = Categories
 
 -- Enum.ItemClass.Consumable and Enum.ItemConsumableSubclass values.
 local CONSUMABLE = 0
-local FOOD_AND_DRINK = 5
+local ELIXIR, FLASK, SCROLL, FOOD_AND_DRINK = 2, 3, 4, 5
+
+local generated = ns.BuffItems or {}
 
 Categories.FOOD = { key = "food", label = "Food & Drink", classID = CONSUMABLE, subClassID = FOOD_AND_DRINK }
 
-Categories.list = { Categories.FOOD }
+-- Food and drink first: an item belongs to the first category it matches.
+Categories.list = {
+	Categories.FOOD,
+	{ key = "elixir", label = "Elixirs", buff = true, classID = CONSUMABLE, subClasses = { [ELIXIR] = true, [FLASK] = true } },
+	{ key = "scroll", label = "Scrolls", buff = true, classID = CONSUMABLE, subClasses = { [SCROLL] = true } },
+	{ key = "weapon", label = "Weapon", buff = true, onWeapon = true, ids = generated.weapon or {} },
+	{ key = "camp", label = "Camp", buff = true, ids = generated.camp or {} },
+}
 
 function Categories.Get(key)
 	for _, category in ipairs(Categories.list) do
@@ -19,6 +31,17 @@ function Categories.Get(key)
 	end
 end
 
+-- item: { itemID, classID, subClassID }.
 function Categories.Matches(category, item)
-	return item.classID == category.classID and item.subClassID == category.subClassID
+	if category.ids then return category.ids[item.itemID] == true end
+	if item.classID ~= category.classID then return false end
+	if category.subClasses then return category.subClasses[item.subClassID] == true end
+	return item.subClassID == category.subClassID
+end
+
+-- The item's category, or nil. buff = false leaves the buff categories out.
+function Categories.Of(item, buff)
+	for _, category in ipairs(Categories.list) do
+		if (buff ~= false or not category.buff) and Categories.Matches(category, item) then return category end
+	end
 end

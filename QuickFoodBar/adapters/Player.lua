@@ -57,3 +57,23 @@ function Player.FullColor(resource, normal, full)
 	end
 	return normal
 end
+
+local MAIN_HAND, OFF_HAND = 16, 17
+local WEAPON = Enum and Enum.ItemClass and Enum.ItemClass.Weapon or 2
+
+-- The equipped weapons a stone or oil can go on: { { slot, name, icon, quality } }, main hand first.
+-- An off hand that holds a shield or a held item is left out.
+function Player.Weapons()
+	local weapons = {}
+	for _, slot in ipairs({ MAIN_HAND, OFF_HAND }) do
+		local itemID = GetInventoryItemID("player", slot)
+		if itemID then
+			local _, _, _, _, icon, classID = C_Item.GetItemInfoInstant(itemID)
+			if classID == WEAPON then
+				local name, _, quality = C_Item.GetItemInfo(itemID)
+				weapons[#weapons + 1] = { slot = slot, name = name, icon = icon, quality = quality }
+			end
+		end
+	end
+	return weapons
+end

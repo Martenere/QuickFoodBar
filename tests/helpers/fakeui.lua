@@ -5,6 +5,7 @@
 -- FakeUI.Fire(event, ...)   -- send an event to every frame that registered it
 -- FakeUI.SetTime(t)         -- move GetTime()
 -- FakeUI.bindings            -- override key bindings: key -> button name
+-- FakeUI.Click(button, mouseButton) -- a click on a secure button; FakeUI.uses lists what it used
 local FakeUI = {}
 
 local FONT_SIZE, CHAR_WIDTH, LINE_HEIGHT = 10, 5, 12
@@ -50,6 +51,9 @@ function Region:SetSize(w, h) self.width, self.height = w, h end
 function Region:SetWidth(w) self.width = w end
 function Region:SetHeight(h) self.height = h end
 function Region:GetWidth() return self.width end
+-- Screen positions are not modelled: a region is nowhere until the client lays it out.
+function Region:GetLeft() end
+function Region:GetTop() end
 function Region:GetHeight() return self.height end
 function Region:GetEffectiveScale() return 1 end
 
@@ -140,6 +144,10 @@ function Region:SetVertexColor(...) self.vertexColor = { ... } end
 function Region:LockHighlight() self.highlightLocked = true end
 function Region:UnlockHighlight() self.highlightLocked = false end
 function Region:EnableMouseWheel(enabled) self.mouseWheel = enabled end
+-- Game tooltips: `item` is the item shown, `itemSets` how often one was set.
+function Region:SetOwner(owner, anchor) self.owner, self.anchor, self.item = owner, anchor, nil end
+function Region:GetOwner() return self.owner end
+function Region:SetItemByID(itemID) self.item, self.itemSets = itemID, (self.itemSets or 0) + 1 end
 
 -- Run a script the way the client would, e.g. FakeUI.Run(row, "OnEnter").
 function FakeUI.Run(region, name, ...)
@@ -147,10 +155,27 @@ function FakeUI.Run(region, name, ...)
 	if fn then fn(region, ...) end
 end
 
+-- A click with `mouseButton` (default "LeftButton") as the client's secure code handles it: a button
+-- registered for it does what its attributes say, then runs PostClick. An item use is added to
+-- FakeUI.uses as { item, slot }: `slot` is the button's "target-slot" (the inventory slot the item
+-- is applied to), whatever item it was set for.
+function FakeUI.Click(button, mouseButton)
+	mouseButton = mouseButton or "LeftButton"
+	local registered = false
+	for _, click in ipairs(button.clicks or { "LeftButtonUp" }) do registered = registered or click == mouseButton .. "Up" end
+	if not registered then return end
+	local suffix = mouseButton == "RightButton" and "2" or "1"
+	if (button:GetAttribute("type" .. suffix) or button:GetAttribute("type")) == "item" then
+		table.insert(FakeUI.uses, { item = button:GetAttribute("item"), slot = button:GetAttribute("target-slot") })
+	end
+	FakeUI.Run(button, "PostClick", mouseButton)
+end
+
 function FakeUI.Install(world)
 	world = world or {}
 	local frames = {}
 	FakeUI.frames = frames
+	FakeUI.uses = {}
 	FakeUI.cursor = world.cursor or { 500, 600 }
 	FakeUI.time = world.time or 0
 

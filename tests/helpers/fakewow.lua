@@ -3,9 +3,13 @@
 -- FakeWoW.Install({
 --   level = 60, combat = false, health = { 100, 100 }, mana = { 50, 100 },  -- { current, max }
 --   secretMana = false,
---   items = { [itemID] = { name, icon, quality, classID, subClassID, itemLevel, minLevel, effect, uncached } },
+--   items = { [itemID] = { name, icon, quality, classID, subClassID, itemLevel, minLevel, effect, uncached,
+--     unusable } },
 --   bags  = { [bagID] = { size = 16, [slot] = { itemID, count } } },
+--   equipped = { [inventorySlot] = itemID },  -- 16 main hand, 17 off hand
 -- })
+-- unusable = true: the character cannot use the item (C_PlayerInfo.CanUseItem). Like the client,
+-- CanUseItem is also false for an item whose data is not loaded (uncached).
 -- An item with uncached = true has no GetItemInfo data yet. effect: its "Use:" text;
 -- effectLoading = true hides it from the tooltip (data not loaded yet).
 --
@@ -114,15 +118,27 @@ function FakeWoW.Install(world)
 		end,
 	}
 
+	C_PlayerInfo = {
+		CanUseItem = function(itemID)
+			local item = items[itemID]
+			return item ~= nil and not item.uncached and not item.unusable
+		end,
+	}
+	GetInventoryItemID = function(unit, slot)
+		assert(unit == "player")
+		return world.equipped and world.equipped[slot] or nil
+	end
+
 	C_Item = {
 		GetItemInfoInstant = function(itemID)
 			local item = items[itemID]
+			if not item then return nil end
 			return itemID, "", "", "", item.icon, item.classID, item.subClassID
 		end,
 		GetItemInfo = function(itemID)
 			local item = items[itemID]
 			if not item or item.uncached then return nil end
-			return item.name, "link", 1, item.itemLevel, item.minLevel
+			return item.name, "link", item.quality or 1, item.itemLevel, item.minLevel
 		end,
 		GetItemSpell = function() return nil end,
 		RequestLoadItemDataByID = function(itemID)
@@ -136,6 +152,7 @@ function FakeWoW.Uninstall()
 	C_TooltipInfo, ITEM_SPELL_TRIGGER_ONUSE, InCombatLockdown = nil, nil, nil
 	UnitHealth, UnitHealthMax, UnitPower, UnitPowerMax = nil, nil, nil, nil
 	issecretvalue, Enum, C_CurveUtil, UnitHealthPercent, UnitPowerPercent = nil, nil, nil, nil, nil
+	C_PlayerInfo, GetInventoryItemID = nil, nil
 end
 
 -- Shared fixture data.
@@ -149,5 +166,8 @@ FakeWoW.WATER = {
 }
 FakeWoW.POTION = { name = "Potion", icon = 103, classID = 0, subClassID = 1, itemLevel = 10, minLevel = 1 }
 FakeWoW.FEAST = { name = "Feast", icon = 104, classID = 0, subClassID = 5, itemLevel = 55, minLevel = 45 }
+FakeWoW.MACE = { name = "Mace", icon = 105, quality = 2, classID = 2, subClassID = 4, itemLevel = 20, minLevel = 1 }
+FakeWoW.DAGGER = { name = "Dagger", icon = 106, quality = 1, classID = 2, subClassID = 15, itemLevel = 20, minLevel = 1 }
+FakeWoW.SHIELD = { name = "Shield", icon = 107, quality = 1, classID = 4, subClassID = 6, itemLevel = 20, minLevel = 1 }
 
 return FakeWoW
