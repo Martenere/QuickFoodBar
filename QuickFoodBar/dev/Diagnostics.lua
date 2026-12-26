@@ -431,7 +431,7 @@ Diagnostics.API = {
 		"Settings.CreateDropdown", "Settings.CreateSlider", "Settings.CreateSliderOptions",
 		"Settings.CreateControlTextContainer", "Settings.OpenToCategory", "CreateSettingsButtonInitializer",
 		"C_PlayerInfo.CanUseItem", "GetInventoryItemID", "C_UnitAuras.GetPlayerAuraBySpellID",
-		"GetWeaponEnchantInfo", "C_Item.GetItemCooldown",
+		"C_Item.GetWeaponEnchantInfo", "C_Item.GetItemCooldown",
 	},
 	optional = {
 		"C_TooltipInfo.GetItemByID", "C_Item.GetItemIconByID", "C_Item.GetItemQualityColor",
@@ -507,23 +507,39 @@ SelfTest.Add("entries", function(t)
 	end
 end)
 
--- Which buff entries the list would grey now: per entry its Use spell and `active`, and the client's
--- own weapon read. Never fails: inside an instance the reads may be secret.
+-- Which buff entries the list would grey now: per entry its Use spell, its aura and `active`, and every
+-- effect the client lists per weapon. Never fails: inside an instance the reads may be secret.
 SelfTest.Add("buffactive", function(t)
 	local function Plain(v)
 		if issecretvalue and issecretvalue(v) then return "<secret>" end
 		return v
 	end
-	t.data = { dimWhenFull = ns.Options.Get("dimWhenFull"), entries = {}, weaponEnchant = {} }
+	t.data = { dimWhenFull = ns.Options.Get("dimWhenFull"), entries = {}, weaponEffects = {} }
 	for _, e in ipairs(ns.App.Entries()) do
 		if e.buff then
 			table.insert(t.data.entries, { itemID = e.itemID, name = e.name, kind = e.kind,
-				spellID = Plain(ns.Items.SpellID(e.itemID)), active = e.active or false })
+				spellID = Plain(ns.Items.SpellID(e.itemID)), active = e.active or false,
+				aura = ns.Player.HasBuff(ns.Items.SpellID(e.itemID)) })
 		end
 	end
-	if GetWeaponEnchantInfo then
-		local results = { pcall(GetWeaponEnchantInfo) }
-		for i = 2, 9 do t.data.weaponEnchant[i - 1] = tostring(Plain(results[i])) end
+	if C_Item.GetWeaponEnchantInfo then
+		for weaponSlot = 0, 1 do
+			local ok, list = pcall(C_Item.GetWeaponEnchantInfo, weaponSlot)
+			local out = { ok = ok, type = type(list) }
+			if ok and type(list) == "table" and not (issecretvalue and issecretvalue(list)) then
+				for i, e in ipairs(list) do
+					out[i] = {}
+					if type(e) == "table" then
+						for k, v in pairs(e) do out[i][tostring(k)] = tostring(Plain(v)) end
+					else
+						out[i].value = tostring(Plain(e))
+					end
+				end
+			elseif not ok then
+				out.error = tostring(list)
+			end
+			t.data.weaponEffects[tostring(weaponSlot)] = out
+		end
 	end
 end)
 

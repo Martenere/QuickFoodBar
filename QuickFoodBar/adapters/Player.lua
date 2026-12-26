@@ -61,27 +61,28 @@ end
 local MAIN_HAND, OFF_HAND = 16, 17
 local WEAPON = Enum and Enum.ItemClass and Enum.ItemClass.Weapon or 2
 
--- Where GetWeaponEnchantInfo says that a hand carries a temporary effect.
-local ENCHANT_RESULT = { [MAIN_HAND] = 1, [OFF_HAND] = 5 }
+local WEAPON_SLOT = { [MAIN_HAND] = 0, [OFF_HAND] = 1 } -- Enum.WeaponSlot
+local TEMPORARY = Enum and Enum.ItemEnchantType and Enum.ItemEnchantType.Temporary or 2
 
--- slot -> true for each hand that carries a temporary effect. Empty when the client does not say.
-local function Enchanted()
-	local out = {}
-	if not GetWeaponEnchantInfo then return out end
-	local results = { pcall(GetWeaponEnchantInfo) }
-	if not results[1] then return out end
-	for slot, index in pairs(ENCHANT_RESULT) do
-		local has = results[index + 1]
-		if not (issecretvalue and issecretvalue(has)) and has == true then out[slot] = true end
+-- The weapon in `slot` carries a stone or an oil with time left. A class effect (a shaman's weapon
+-- spell) is another type and shares the weapon with one. False when the client does not say.
+local function Enchanted(slot)
+	if not C_Item.GetWeaponEnchantInfo then return false end
+	local ok, effects = pcall(C_Item.GetWeaponEnchantInfo, WEAPON_SLOT[slot])
+	if not ok or not Readable(effects) or type(effects) ~= "table" then return false end
+	for _, e in ipairs(effects) do
+		if Readable(e) and type(e) == "table" and Readable(e.hasEnchant) and Readable(e.enchantType)
+			and Readable(e.timeLeft) and e.hasEnchant and e.enchantType == TEMPORARY and e.timeLeft > 0 then
+			return true
+		end
 	end
-	return out
+	return false
 end
 
 -- The equipped weapons a stone or oil can go on: { { slot, name, icon, quality, enchanted } }, main
--- hand first. enchanted: the weapon carries a temporary effect now. An off hand that holds a shield
--- or a held item is left out.
+-- hand first. enchanted: see Enchanted. An off hand that holds a shield or a held item is left out.
 function Player.Weapons()
-	local weapons, enchanted = {}, Enchanted()
+	local weapons = {}
 	for _, slot in ipairs({ MAIN_HAND, OFF_HAND }) do
 		local itemID = GetInventoryItemID("player", slot)
 		if itemID then
@@ -89,7 +90,7 @@ function Player.Weapons()
 			if classID == WEAPON then
 				local name, _, quality = C_Item.GetItemInfo(itemID)
 				weapons[#weapons + 1] = { slot = slot, name = name, icon = icon, quality = quality,
-					enchanted = enchanted[slot] or false }
+					enchanted = Enchanted(slot) }
 			end
 		end
 	end

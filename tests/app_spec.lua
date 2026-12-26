@@ -336,6 +336,11 @@ describe("App.Entries and buff items whose effect is active", function()
 		assert.is_nil(Active({}, { [16] = true, [17] = true }))
 	end)
 
+	it("does not mark a weapon item for a class effect on the weapon", function()
+		world = { equipped = { [16] = MACE }, weaponImbues = { [16] = true } }
+		for _, entry in ipairs(Entries()) do assert.is_nil(entry.active, entry.name) end
+	end)
+
 	it("asks the view to grey them unless the option is off, and marks them either way", function()
 		for _, category in ipairs(Buffs.Categories(ns)) do Activate(category) end
 		for _, dim in ipairs({ true, false }) do
@@ -360,7 +365,7 @@ describe("App.Entries and buff items whose effect is active", function()
 		local function Break(api)
 			for _, category in ipairs(Buffs.Categories(ns)) do Activate(category) end
 			local count = #Entries()
-			C_UnitAuras.GetPlayerAuraBySpellID, GetWeaponEnchantInfo, C_Item.GetItemCooldown = api, api, api
+			C_UnitAuras.GetPlayerAuraBySpellID, C_Item.GetWeaponEnchantInfo, C_Item.GetItemCooldown = api, api, api
 			local entries = ns.App.Entries()
 			assert.equals(count, #entries)
 			for _, entry in ipairs(entries) do assert.is_nil(entry.active, entry.name) end

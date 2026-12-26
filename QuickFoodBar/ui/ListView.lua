@@ -276,7 +276,7 @@ function View:AddTabs(tabs, counts, top, left, stepTitle)
 end
 
 -- The rows of the step: an entry per weapon the step's item can go on (active: that weapon carries a
--- temporary effect already), and the item's own entry.
+-- stone or an oil already), and the item's own entry.
 -- nil when no step shows. A step whose item is gone, or with fewer than two weapons left, ends.
 function View:StepEntries(entries)
 	if not self.step then return nil end

@@ -46,7 +46,7 @@ local function BuffCategory(slot)
 end
 
 -- The entry's effect is there already, so using the item now would waste it: every weapon it can go on
--- carries a temporary effect, its cooldown runs, or the player has the buff of this very item.
+-- carries a stone or an oil, its cooldown runs, or the player has the buff of this very item.
 local function Active(entry, category)
 	if category.onWeapon then
 		for _, weapon in ipairs(entry.weapons) do

@@ -128,7 +128,7 @@ describe("Player.HasBuff", function()
 	end)
 end)
 
-describe("Player.Weapons and temporary weapon effects", function()
+describe("Player.Weapons and the effects on a weapon", function()
 	after_each(function() FakeWoW.Uninstall() end)
 
 	local Player = Addon.Load({ "Player" }).Player
@@ -154,9 +154,21 @@ describe("Player.Weapons and temporary weapon effects", function()
 		world.secretWeaponEnchants = true
 		FakeWoW.Install(world)
 		assert.same(none, Enchanted())
-		GetWeaponEnchantInfo = function() error("blocked") end
+		C_Item.GetWeaponEnchantInfo = function() error("blocked") end
 		assert.same(none, Enchanted())
-		GetWeaponEnchantInfo = nil
+		C_Item.GetWeaponEnchantInfo = nil
 		assert.same(none, Enchanted())
+	end)
+
+	it("does not count a class effect: a stone still fits beside it", function()
+		FakeWoW.Install({ items = items, equipped = BOTH, weaponImbues = { [16] = true, [17] = true } })
+		assert.same({ [16] = false, [17] = false }, Enchanted())
+		FakeWoW.Install({ items = items, equipped = BOTH, weaponImbues = { [16] = true }, weaponEnchants = { [16] = true } })
+		assert.same({ [16] = true, [17] = false }, Enchanted())
+	end)
+
+	it("does not count a stone that wore off and is still listed", function()
+		FakeWoW.Install({ items = items, equipped = BOTH, weaponEnchants = { [16] = 0, [17] = 1000 } })
+		assert.same({ [16] = false, [17] = true }, Enchanted())
 	end)
 end)

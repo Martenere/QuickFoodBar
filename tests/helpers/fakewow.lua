@@ -8,7 +8,9 @@
 --   bags  = { [bagID] = { size = 16, [slot] = { itemID, count } } },
 --   equipped = { [inventorySlot] = itemID },  -- 16 main hand, 17 off hand
 --   auras = { [spellID] = true },             -- the buffs on the player
---   weaponEnchants = { [16] = true },         -- the hands whose weapon carries a temporary effect
+--   weaponEnchants = { [16] = true },         -- the hands whose weapon carries a stone or an oil;
+--                                             -- a number: its time left in milliseconds
+--   weaponImbues = { [16] = true },           -- the hands whose weapon carries a class effect
 --   cooldowns = { [itemID] = { start, duration } },
 --   secretAuras = false, secretWeaponEnchants = false, secretCooldowns = false,
 -- })
@@ -143,19 +145,6 @@ function FakeWoW.Install(world)
 			return { spellId = spellID }
 		end,
 	}
-	-- Twelve results, four per hand (main, off, ranged): has a temporary effect, its time left in
-	-- milliseconds, its charges, its enchant ID.
-	GetWeaponEnchantInfo = function()
-		local results, enchants = {}, world.weaponEnchants or {}
-		for hand, slot in ipairs({ 16, 17, 18 }) do
-			local has = enchants[slot] and true or false
-			local first = (hand - 1) * 4
-			results[first + 1] = world.secretWeaponEnchants and FakeWoW.Secret(has) or has
-			results[first + 2], results[first + 3], results[first + 4] = has and 60000 or 0, 0, has and 1 or 0
-		end
-		return unpack(results, 1, 12)
-	end
-
 	C_Item = {
 		GetItemInfoInstant = function(itemID)
 			local item = items[itemID]
@@ -171,6 +160,21 @@ function FakeWoW.Install(world)
 			local item = items[itemID]
 			if item and item.spell then return item.name, item.spell end
 			return nil
+		end,
+		-- Every effect on the weapon in weaponSlot (0 main hand, 1 off hand), a table each. A stone or
+		-- an oil is of type 2 (Temporary) and a class effect of type 3 (Imbue): a weapon can carry one
+		-- of each. An effect that wore off can stay listed, with no time left.
+		GetWeaponEnchantInfo = function(weaponSlot)
+			local slot, effects = 16 + weaponSlot, {}
+			local function Add(left, enchantType, id)
+				if not left then return end
+				local function S(v) return world.secretWeaponEnchants and FakeWoW.Secret(v) or v end
+				effects[#effects + 1] = { hasEnchant = S(true), enchantType = S(enchantType), enchantID = id,
+					timeLeft = S(left == true and 60000 or left), charges = 0 }
+			end
+			Add(world.weaponEnchants and world.weaponEnchants[slot], 2, 19)
+			Add(world.weaponImbues and world.weaponImbues[slot], 3, 3)
+			return effects
 		end,
 		-- start (on the GetTime clock), duration in seconds, enable. At rest: 0, 0, true.
 		GetItemCooldown = function(itemID)
@@ -190,7 +194,7 @@ function FakeWoW.Uninstall()
 	UnitHealth, UnitHealthMax, UnitPower, UnitPowerMax = nil, nil, nil, nil
 	issecretvalue, Enum, C_CurveUtil, UnitHealthPercent, UnitPowerPercent = nil, nil, nil, nil, nil
 	C_PlayerInfo, GetInventoryItemID = nil, nil
-	C_UnitAuras, GetWeaponEnchantInfo = nil, nil
+	C_UnitAuras = nil
 end
 
 -- Shared fixture data.
