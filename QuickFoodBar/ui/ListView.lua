@@ -196,7 +196,7 @@ function View:AddHeading(text, left, top)
 	self.headed = self.headed + 1
 	local heading = self.headings[self.headed]
 	if not heading then
-		heading = self.frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+		heading = self.frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 		self.headings[self.headed] = heading
 	end
 	heading:SetText(text)
