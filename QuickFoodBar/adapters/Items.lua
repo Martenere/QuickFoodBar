@@ -68,6 +68,6 @@ end
 function Items.OnCooldown(itemID)
 	if not C_Item.GetItemCooldown then return false end
 	local ok, _, duration = pcall(C_Item.GetItemCooldown, itemID)
-	if not ok or (issecretvalue and issecretvalue(duration)) or type(duration) ~= "number" then return false end
+	if not ok or (issecretvalue and issecretvalue(duration)) or duration == nil then return false end
 	return duration > 0
 end
