@@ -235,10 +235,20 @@ describe("Main wiring", function()
 			assert.equals(not ns.Options.DEFAULTS.buffItems, QuickFoodBarWelcome.BuffItems:GetChecked())
 		end)
 
-		it("keeps the food samples in the first-use preview", function()
-			local preview = ns.WelcomeBox.preview
-			for _, entry in ipairs(preview.entries) do assert.is_nil(entry.buff) end
-			assert.same(ns.Groups.TABS, ns.Groups.Tabs(preview.entries))
+		it("shows the Buffs tab in the first-use preview while the box is ticked, and only then", function()
+			local box, preview = QuickFoodBarWelcome.BuffItems, ns.WelcomeBox.preview
+			local function HasBuffsTab()
+				for _, tab in ipairs(ns.Groups.Tabs(preview.entries)) do
+					if tab == ns.Groups.BUFFS then return true end
+				end
+				return false
+			end
+			assert.equals(box:GetChecked(), HasBuffsTab())
+			Tick(box)
+			assert.equals(box:GetChecked(), HasBuffsTab())
+			Tick(box)
+			assert.equals(box:GetChecked(), HasBuffsTab())
+			assert.is_true(#ns.Groups.Filter(preview.entries, "all") > 0)
 		end)
 	end)
 
