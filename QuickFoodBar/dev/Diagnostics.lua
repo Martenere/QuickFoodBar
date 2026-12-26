@@ -96,7 +96,7 @@ local function WithListIn(style, fn)
 	if not ok then error(err, 0) end
 end
 
--- Screenshots, one style at a time, then done().
+-- Screenshots, one style at a time: the tab the list opens on, then the Buffs tab. Then done().
 local function Shots(report, done)
 	local styles, i = Styles(), 0
 	report.shots = {}
@@ -108,14 +108,25 @@ local function Shots(report, done)
 		local before = db.style
 		db.style = style
 		ns.App.Open()
-		After(Diagnostics.SHOT_WAIT, function()
-			Screenshot()
-			report.shots[#report.shots + 1] = { style = style, at = time() }
-			After(0.4, function()
-				ns.App.view:HideNow()
-				db.style = before
-				Next()
+		local view = ns.App.view
+		local function Close()
+			view:HideNow()
+			db.style = before
+			Next()
+		end
+		local function Shoot(after)
+			After(Diagnostics.SHOT_WAIT, function()
+				Screenshot()
+				report.shots[#report.shots + 1] = { style = style, tab = view.tab, at = time() }
+				After(0.4, after)
 			end)
+		end
+		Shoot(function()
+			-- Without buff items in the bags the view stays on its own tab: one shot.
+			local buffs = ns.Groups.BUFFS.key
+			view:SetTab(buffs)
+			if view.tab ~= buffs then return Close() end
+			Shoot(Close)
 		end)
 	end
 	if ns.Player.InCombat() then

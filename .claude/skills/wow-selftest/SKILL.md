@@ -38,7 +38,7 @@ Code: `QuickFoodBar/dev/Diagnostics.lua` (checks and flow), `QuickFoodBar/core/S
 4. When the watcher returns, read its output. Exit code 0 means every check passed, 1 means a
    check failed, 2 means no report (timed out, or nothing saved yet).
    - `scripts/selftest.sh --check NAME` prints one check's data in full. `--full` prints all of it.
-   - With `shots`, the output ends with the screenshot paths, one per style in `Skins.ORDER`.
+   - With `shots`, the output ends with the screenshot paths, per style in `Skins.ORDER` the tab the list opens on, then the Buffs tab when the bags hold buff items.
      Open them with your file reader: they are images.
 5. Fix the code and repeat from step 1. Once the cause is clear, turn what you learned into a
    spec, so the fakes catch it next time without the game.

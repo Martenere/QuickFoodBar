@@ -146,6 +146,6 @@ end
 if last.shots then
 	print("")
 	if last.shots.skipped then print("Screenshots skipped: " .. last.shots.skipped) end
-	for i, shot in ipairs(last.shots) do print("Screenshot " .. i .. ": " .. shot.style) end
+	for i, shot in ipairs(last.shots) do print("Screenshot " .. i .. ": " .. shot.style .. (shot.tab and ", " .. shot.tab or "")) end
 end
 os.exit(last.failed == 0 and 0 or 1)
