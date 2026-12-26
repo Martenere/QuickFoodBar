@@ -11,7 +11,7 @@ Groups.TABS = {
 	{ key = "food", label = "Food" },
 	{ key = "drink", label = "Drink" },
 }
-Groups.BUFFS = { key = "buffs", label = "Other", buff = true }
+Groups.BUFFS = { key = "buffs", label = "Buffs", buff = true }
 
 -- effect: from Effect.Parse (or nil). The seated clause decides ("while drinking" -> "drink",
 -- "while eating" -> "food"); without it, "drink" when it restores mana and no health; else "food".
