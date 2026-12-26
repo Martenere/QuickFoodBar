@@ -200,6 +200,9 @@ function View:AddHeading(text, left, top)
 		self.headings[self.headed] = heading
 	end
 	heading:SetText(text)
+	-- The skin's highlight colour: gold, or in Hypermodern the player's accent.
+	local c = self.skin.gear.hover
+	heading:SetTextColor(c[1], c[2], c[3])
 	self:Put(heading, left + 2, top + (HEADING_HEIGHT - heading:GetStringHeight()) / 2)
 end
 

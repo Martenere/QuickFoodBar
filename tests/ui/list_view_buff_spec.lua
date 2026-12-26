@@ -215,6 +215,16 @@ describe("ListView with buff entries", function()
 			assert.equals(0, #Headings())
 		end)
 
+		it("take the accent colour the player chose, in Hypermodern", function()
+			ns.Options.db.style = "hypermodern"
+			for name in pairs(ns.Options.ACCENTS) do
+				ns.Options.db.accentColor = name
+				OpenBuffs(Entries(categories))
+				assert.same(ns.Options.Accent(), Headings()[1].textColor, name)
+				view:HideNow()
+			end
+		end)
+
 		it("go when their kind goes", function()
 			OpenBuffs(Entries(categories))
 			view:Render(Entries({ categories[1], categories[2] }), FOOD)
