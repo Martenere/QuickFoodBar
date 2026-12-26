@@ -91,6 +91,8 @@ local function Create(actions)
 	f.BuffItems.Names = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 	f.BuffItems.Names:SetPoint("TOPLEFT", f.BuffItems.Label, "BOTTOMLEFT", 0, -2)
 	f.BuffItems.Names:SetText(buff.names .. ", when you carry them.")
+	f.BuffItems.Names:SetWidth(WIDTH - 54)
+	f.BuffItems.Names:SetJustifyH("LEFT")
 
 	f.DontShow = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
 	f.DontShow:SetSize(24, 24)

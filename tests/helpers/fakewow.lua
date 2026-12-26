@@ -165,6 +165,10 @@ FakeWoW.WATER = {
 	effect = "Restores 436.8 mana over 21 sec.  Must remain seated while drinking.",
 }
 FakeWoW.POTION = { name = "Potion", icon = 103, classID = 0, subClassID = 1, itemLevel = 10, minLevel = 1 }
+-- The client's consumable subclasses for elixirs (2), flasks (3) and scrolls (4).
+FakeWoW.ELIXIR = { name = "Elixir", icon = 108, classID = 0, subClassID = 2, itemLevel = 10, minLevel = 1 }
+FakeWoW.FLASK = { name = "Flask", icon = 109, classID = 0, subClassID = 3, itemLevel = 10, minLevel = 1 }
+FakeWoW.SCROLL = { name = "Scroll", icon = 110, classID = 0, subClassID = 4, itemLevel = 10, minLevel = 1 }
 FakeWoW.FEAST = { name = "Feast", icon = 104, classID = 0, subClassID = 5, itemLevel = 55, minLevel = 45 }
 FakeWoW.MACE = { name = "Mace", icon = 105, quality = 2, classID = 2, subClassID = 4, itemLevel = 20, minLevel = 1 }
 FakeWoW.DAGGER = { name = "Dagger", icon = 106, quality = 1, classID = 2, subClassID = 15, itemLevel = 20, minLevel = 1 }

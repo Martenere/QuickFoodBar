@@ -58,13 +58,6 @@ describe("buff categories", function()
 		assert.is_nil(Categories.Of({ itemID = 1, classID = Buffs.OTHER.classID, subClassID = Buffs.OTHER.subClassID }))
 	end)
 
-	it("are left out on request, so only food and drink has a category", function()
-		for _, category in ipairs(Buffs.Categories(ns)) do
-			for _, item in ipairs(Samples(category)) do assert.is_nil(Categories.Of(item, false)) end
-		end
-		assert.equals(Categories.FOOD, Categories.Of({ itemID = 1, classID = 0, subClassID = 5 }, false))
-	end)
-
 	it("carry a key and a label for their pill", function()
 		local seen = {}
 		for _, category in ipairs(Categories.list) do
@@ -80,7 +73,14 @@ describe("the generated camp and weapon IDs", function()
 
 	it("name the client they came from, and hold at least one item per list", function()
 		assert.equals("string", type(items.client))
-		for _, kind in ipairs({ "weapon", "camp" }) do assert.truthy(next(items[kind]), kind .. " is empty") end
+		local lists = 0
+		for kind, list in pairs(items) do
+			if type(list) == "table" then
+				lists = lists + 1
+				assert.truthy(next(list), kind .. " is empty")
+			end
+		end
+		assert.truthy(lists > 0)
 	end)
 
 	it("list every ID once", function()

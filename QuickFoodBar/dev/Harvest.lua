@@ -129,14 +129,14 @@ function Harvest.Start(restart)
 				local count, missing = 0, 0
 				for _ in pairs(store.items) do count = count + 1 end
 				for _ in pairs(store.missing) do missing = missing + 1 end
-				local kinds = { camp = 0, weapon = 0 }
+				local kinds = {}
 				for _, item in pairs(store.other.items) do
 					local kind = ns.BuffRule.Kind(item)
-					if kind then kinds[kind] = kinds[kind] + 1 end
+					if kind then kinds[kind] = (kinds[kind] or 0) + 1 end
 				end
 				ns.Diagnostics.AskReload(ns.TITLE .. " harvest (" .. locale .. "): " .. count .. " items, "
-					.. missing .. " without a Use line; " .. #others .. " other consumables, " .. kinds.camp
-					.. " camp and " .. kinds.weapon .. " weapon items.")
+					.. missing .. " without a Use line; " .. #others .. " other consumables, " .. (kinds.camp or 0)
+					.. " camp and " .. (kinds.weapon or 0) .. " weapon items.")
 			end)
 		end)
 	end)

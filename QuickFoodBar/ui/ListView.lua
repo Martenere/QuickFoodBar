@@ -328,6 +328,7 @@ function View:Layout()
 	for i = self.used + 1, #self.rows do self.rows[i]:Hide() end
 
 	self.frame:SetSize(left + self.width + m.inset, depth + m.inset)
+	if self:IsShown() then self:KeepOnScreen() end
 	-- The cursor goes over the first row's icon, at its middle.
 	self.anchorLeft = left
 	self.anchorDepth = first and (first.top + first:GetHeight() / 2) or depth / 2
@@ -473,8 +474,18 @@ function View:Place(fixed)
 	local left, top = ns.ListLayout.Place(x, y, width, height, self.anchorDepth * 2, inset, screenW, screenH)
 	self.frame:ClearAllPoints()
 	self.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
-	self.left = left
+	self.left, self.top = left, top
 	return left, top
+end
+
+-- A list that grew wider while open (a first buff item arrived) moves left to stay on screen.
+function View:KeepOnScreen()
+	if not self.left or not self.top then return end
+	local over = self.left + self.frame:GetWidth() - UIParent:GetWidth()
+	if over <= 0 or self.left <= 0 then return end
+	self.left = math.max(0, self.left - over)
+	self.frame:ClearAllPoints()
+	self.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", self.left, self.top)
 end
 
 local BESIDE_GAP = 6 -- between the list and an action bar
@@ -484,7 +495,7 @@ function View:PlaceBeside(anchor)
 		UIParent:GetWidth(), UIParent:GetHeight())
 	self.frame:ClearAllPoints()
 	self.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
-	self.left = left
+	self.left, self.top = left, top
 end
 
 -- Show as a still picture at the fixed position: no animation, no clicks, no keys (Edit Mode).

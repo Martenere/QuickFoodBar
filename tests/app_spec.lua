@@ -166,6 +166,20 @@ describe("App.Entries with buff items in the bags", function()
 		end
 	end)
 
+	it("puts the client's elixirs and flasks under one pill, scrolls under another, and leaves potions out", function()
+		local bag = { size = 16 }
+		for id, item in ipairs({ FakeWoW.ELIXIR, FakeWoW.FLASK, FakeWoW.SCROLL, FakeWoW.POTION }) do
+			items[20 + id], bag[id] = item, { itemID = 20 + id, count = 1 }
+		end
+		FakeWoW.Install({ items = items, bags = { [0] = bag } })
+		local entries = ns.App.Entries()
+		local elixir, flask, scroll = Find(entries, 21), Find(entries, 22), Find(entries, 23)
+		assert.is_true(elixir.buff and flask.buff and scroll.buff)
+		assert.equals(elixir.kind, flask.kind)
+		assert.is_true(elixir.kind ~= scroll.kind)
+		assert.is_nil(Find(entries, 24))
+	end)
+
 	it("builds the food and drink entries as without them, and puts them first", function()
 		Install(true)
 		local food = ns.App.Entries()

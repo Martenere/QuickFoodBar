@@ -39,9 +39,9 @@ function Categories.Matches(category, item)
 	return item.subClassID == category.subClassID
 end
 
--- The item's category, or nil. buff = false leaves the buff categories out.
-function Categories.Of(item, buff)
+-- The item's category, or nil.
+function Categories.Of(item)
 	for _, category in ipairs(Categories.list) do
-		if (buff ~= false or not category.buff) and Categories.Matches(category, item) then return category end
+		if Categories.Matches(category, item) then return category end
 	end
 end

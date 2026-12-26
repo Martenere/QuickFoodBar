@@ -149,6 +149,19 @@ describe("ListView with buff entries", function()
 			end)
 		end)
 
+		it("stays on screen when the first buff items arrive while it is open", function()
+			FakeUI.cursor = { 1900, 600 }
+			Each(function(style)
+				view:Render(Entries({}), FOOD)
+				view:Show()
+				local before = view.frame:GetWidth()
+				view:Render(Entries(categories), FOOD)
+				assert.truthy(view.frame:GetWidth() > before, style)
+				local p = view.frame.points[1]
+				assert.truthy(p.x >= 0 and p.x + view.frame:GetWidth() <= UIParent:GetWidth(), style)
+			end)
+		end)
+
 		it("is the same on every pill", function()
 			Each(function(style)
 				view:Render(Entries(categories), FOOD)
