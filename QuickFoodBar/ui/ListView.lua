@@ -3,7 +3,8 @@
 -- (or click); the mouse wheel changes tab anywhere while the list is open. Every open starts on All.
 -- Buff entries (entry.buff: elixirs, scrolls, ...) get one Buffs tab after Drink, shown only while
 -- there are any. Under it a heading (entry.group) stands above the first row of each kind, when the
--- rows hold two or more kinds. All tabs stay on one line: the list is as wide as the skin's rows, or
+-- rows hold two or more kinds, and its rows are slim: one line each, as they have no effect text.
+-- All tabs stay on one line: the list is as wide as the skin's rows, or
 -- wider when the tabs and the gear need more. A tab taller than the room below moves the list up, and
 -- it stays there until it closes. The lit buff row shows the item's tooltip beside the list.
 -- A weapon item with two weapons to go on opens a step in the tab line's place: a title and a row
@@ -216,14 +217,15 @@ local function HasKinds(entries)
 	return false
 end
 
--- above: the depth of the heading strip over the row, or nil.
-function View:AddRow(entry, left, top, key, above)
+-- above: the depth of the heading strip over the row, or nil. slim: a slim row (see Skins).
+function View:AddRow(entry, left, top, key, above, slim)
 	self.used = self.used + 1
 	local row = self.rows[self.used]
 	if not row then
 		row = self.skin.NewRow(self.frame, self.name .. self.skin.label .. "Row" .. self.used, self.handlers)
 		self.rows[self.used] = row
 	end
+	row:SetSlim(slim or false)
 	row:SetEntry(entry, key)
 	row:SetRightClickCloses(self.press or self.step ~= nil)
 	-- The gap below a row, a key cap outside it and a heading over it belong to it: no click falls
@@ -349,6 +351,7 @@ function View:Layout()
 		stepItem and "Apply " .. (stepItem.name or "it") .. " to")
 	local shown = stepRows or ns.Groups.Filter(entries, self.tab)
 	local headings = not stepRows and HasKinds(shown)
+	local slim = tab.buff and not stepRows
 	local first, group
 	for i, entry in ipairs(shown) do
 		local above
@@ -357,7 +360,7 @@ function View:Layout()
 			self:AddHeading(group, left, depth)
 			depth = depth + above
 		end
-		local row = self:AddRow(entry, left, depth, i <= MAX_KEYS and tostring(i) or nil, above)
+		local row = self:AddRow(entry, left, depth, i <= MAX_KEYS and tostring(i) or nil, above, slim)
 		first = first or row
 		depth = depth + row.height + m.rowGap
 	end

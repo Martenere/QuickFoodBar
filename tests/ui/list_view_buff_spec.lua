@@ -251,6 +251,40 @@ describe("ListView with buff entries", function()
 			end
 		end
 
+		it("are lower than any food row, and the rows of the other pills stay as they were", function()
+			Each(function(style)
+				view:Render(Entries(categories, 2), FOOD)
+				view:Show()
+				local food = math.huge
+				for i = 1, view.used do food = math.min(food, view.rows[i]:GetHeight()) end
+				view:SetTab(pill.key)
+				for i = 1, view.used do assert.truthy(view.rows[i]:GetHeight() < food, style .. " row " .. i) end
+				view:SetTab("all")
+				for i = 1, view.used do assert.truthy(view.rows[i]:GetHeight() >= food, style .. " row " .. i) end
+			end)
+		end)
+
+		it("are full rows again in the step that asks which weapon", function()
+			Each(function(style)
+				local entries = Entries(categories)
+				for _, entry in ipairs(entries) do
+					if entry.buff and ns.Categories.Get(entry.kind).onWeapon then entry.weapons = { MAIN, OFF } end
+				end
+				view:Render(entries, FOOD)
+				view:Show()
+				view:SetTab(pill.key)
+				local slim = view.rows[1]:GetHeight()
+				for i = 1, view.used do
+					if view.rows[i].entry.weapons then
+						FakeUI.Click(view.rows[i])
+						break
+					end
+				end
+				assert.same({ MAIN.name, OFF.name }, Shown())
+				for i = 1, view.used do assert.truthy(view.rows[i]:GetHeight() > slim, style) end
+			end)
+		end)
+
 		it("take the number keys in order, across the kinds", function()
 			local entries = Entries(categories)
 			view:Render(entries, FOOD)

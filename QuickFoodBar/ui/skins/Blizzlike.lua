@@ -173,7 +173,44 @@ function Row:Paint(entry, key)
 	self.detailText = entry.detail or ""
 end
 
+-- A slim row: the key, a small icon, the name and the count on one line.
+local SLIM_ICON, SLIM_PAD, SLIM_KEY, SLIM_COUNT = 16, 3, 12, 22
+
+function Row:SetSlim(slim)
+	self.slim = slim
+end
+
+-- Move the row's parts to where a slim or a full row has them.
+function Row:Arrange()
+	local slim = self.slim or false
+	if slim == (self.arranged or false) then return end
+	self.arranged = slim
+	local icon = slim and SLIM_ICON or ICON
+	self.Icon:SetSize(icon, icon)
+	self.Slot:SetShown(not slim) -- the slot border is drawn for a full icon
+	self.Detail:SetShown(not slim)
+	for _, part in ipairs({ self.Icon, self.Name, self.Count, self.Key }) do part:ClearAllPoints() end
+	if slim then
+		self.Icon:SetPoint("LEFT", SLIM_PAD + SLIM_KEY, 0)
+		self.Key:SetPoint("RIGHT", self.Icon, "LEFT", -3, 0)
+		self.Name:SetPoint("LEFT", self.Icon, "RIGHT", TEXT_GAP, 0)
+		self.Count:SetPoint("RIGHT", -SLIM_PAD - 2, 0)
+	else
+		self.Icon:SetPoint("TOPLEFT", PAD, -PAD)
+		self.Count:SetPoint("BOTTOMRIGHT", self.Icon, "BOTTOMRIGHT", 0, 1)
+		self.Key:SetPoint("TOPRIGHT", self.Icon, "TOPRIGHT", -1, -2)
+		self.Name:SetPoint("TOPLEFT", self.Icon, "TOPRIGHT", TEXT_GAP, 0)
+	end
+end
+
 function Row:Fit(width)
+	self:Arrange()
+	if self.slim then
+		local height = SLIM_ICON + SLIM_PAD * 2
+		self.Name:SetWidth(width - SLIM_PAD * 2 - SLIM_KEY - SLIM_ICON - TEXT_GAP - SLIM_COUNT)
+		self:SetSize(width, height)
+		return height
+	end
 	local textWidth = width - PAD * 2 - ICON - TEXT_GAP
 	self.Name:SetWidth(textWidth)
 	self.Detail:SetWidth(textWidth)

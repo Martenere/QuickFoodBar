@@ -16,7 +16,10 @@
 --   gear = { idle = { r, g, b }, hover = { r, g, b } },
 --   NewRow(parent, name, handlers) -> a RowButton with Paint(entry, key), where entry.effect says what the
 --                                     food does and entry.detail is only text to show; and with
---                                     Fit(width) -> height, SetSelected(selected) and a Name font string
+--                                     Fit(width) -> height, SetSelected(selected) and a Name font string.
+--                                     SetSlim(true), before the entry is set, makes it a slim row: a
+--                                     small icon and the name on one line, no effect text, lower than
+--                                     any full row. SetSlim(false) makes it a full row again.
 --   NewTab(parent, onClick, onHover) -> a button with Set(label, count, active)
 --   NewPanel(frame) -> optional; a frame behind the list with SetTitle(text)
 -- }

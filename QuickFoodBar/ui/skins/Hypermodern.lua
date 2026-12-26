@@ -114,7 +114,7 @@ function Row:Paint(entry, key)
 	self.Key:SetText(key or "")
 	self.Name:SetText(entry.name or "")
 	self.Name:SetTextColor(ns.RowButton.NameColorObject(entry, { 1, 1, 1 }):GetRGB())
-	self.parts = Chips(entry)
+	self.parts = not self.slim and Chips(entry) or nil
 	for _, chip in ipairs(self.chips) do chip:Hide() end
 	self.Detail:Hide()
 	if self.parts then
@@ -136,18 +136,36 @@ function Row:Paint(entry, key)
 			chip:SetSize(chip.Text:GetUnboundedStringWidth() + CHIP_PAD * 2, CHIP_HEIGHT)
 			chip:Show()
 		end
-	else
+	elseif not self.slim then
 		self.Detail:SetTextColor(ns.RowButton.DetailColor(entry):GetRGB())
 		self.detailText = entry.detail or ""
 		self.Detail:Show()
 	end
 end
 
+-- A slim row: a small icon, the name, the count and the key on one line.
+local SLIM_ICON, SLIM_HEIGHT, SLIM_COUNT = 18, 24, 20
+
+function Row:SetSlim(slim)
+	self.slim = slim
+end
+
 -- The name on top; the chips (wrapping onto more lines when needed) or the wrapped text under it.
 function Row:Fit(width)
-	local left = PAD + 3 + ICON + GAP
+	local icon = self.slim and SLIM_ICON or ICON
+	local left = PAD + 3 + icon + GAP
 	local avail = width - left - KEY_WIDTH - PAD
+	self.Icon:SetSize(icon, icon)
+	self.Count:ClearAllPoints()
 	self.Name:ClearAllPoints()
+	if self.slim then
+		self.Count:SetPoint("RIGHT", -6 - KEY_WIDTH, 0)
+		self.Name:SetPoint("LEFT", self, "LEFT", left, 0)
+		self.Name:SetWidth(avail - SLIM_COUNT)
+		self:SetSize(width, SLIM_HEIGHT)
+		return SLIM_HEIGHT
+	end
+	self.Count:SetPoint("BOTTOMRIGHT", self.Icon, "BOTTOMRIGHT", 2, -2)
 	self.Name:SetPoint("TOPLEFT", self, "TOPLEFT", left, -PAD)
 	self.Name:SetWidth(avail)
 	local y = PAD + self.Name:GetStringHeight() + 4
