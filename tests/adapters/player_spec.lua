@@ -98,3 +98,65 @@ describe("Player.Weapons", function()
 		assert.same({}, Player.Weapons())
 	end)
 end)
+
+describe("Player.HasBuff", function()
+	after_each(function() FakeWoW.Uninstall() end)
+
+	local Player = Addon.Load({ "Player" }).Player
+	local SPELL, OTHER = 2367, 3164
+
+	it("is true only while the player has the buff of that spell", function()
+		FakeWoW.Install({ auras = { [SPELL] = true } })
+		assert.is_true(Player.HasBuff(SPELL))
+		assert.is_false(Player.HasBuff(OTHER))
+		FakeWoW.Install({})
+		assert.is_false(Player.HasBuff(SPELL))
+	end)
+
+	it("is false for no spell", function()
+		FakeWoW.Install({ auras = { [SPELL] = true } })
+		assert.is_false(Player.HasBuff(nil))
+	end)
+
+	it("is false, without an error, when the client does not say", function()
+		FakeWoW.Install({ auras = { [SPELL] = true }, secretAuras = true })
+		assert.is_false(Player.HasBuff(SPELL))
+		C_UnitAuras.GetPlayerAuraBySpellID = function() error("blocked") end
+		assert.is_false(Player.HasBuff(SPELL))
+		C_UnitAuras = nil
+		assert.is_false(Player.HasBuff(SPELL))
+	end)
+end)
+
+describe("Player.Weapons and temporary weapon effects", function()
+	after_each(function() FakeWoW.Uninstall() end)
+
+	local Player = Addon.Load({ "Player" }).Player
+	local items = { [1] = FakeWoW.MACE, [2] = FakeWoW.DAGGER }
+	local BOTH = { [16] = 1, [17] = 2 }
+
+	local function Enchanted()
+		local out = {}
+		for _, weapon in ipairs(Player.Weapons()) do out[weapon.slot] = weapon.enchanted end
+		return out
+	end
+
+	it("tells the main hand from the off hand", function()
+		for _, enchants in ipairs({ {}, { [16] = true }, { [17] = true }, { [16] = true, [17] = true } }) do
+			FakeWoW.Install({ items = items, equipped = BOTH, weaponEnchants = enchants })
+			assert.same({ [16] = enchants[16] or false, [17] = enchants[17] or false }, Enchanted())
+		end
+	end)
+
+	it("gives the weapons without an effect, and no error, when the client does not say", function()
+		local world = { items = items, equipped = BOTH, weaponEnchants = { [16] = true, [17] = true } }
+		local none = { [16] = false, [17] = false }
+		world.secretWeaponEnchants = true
+		FakeWoW.Install(world)
+		assert.same(none, Enchanted())
+		GetWeaponEnchantInfo = function() error("blocked") end
+		assert.same(none, Enchanted())
+		GetWeaponEnchantInfo = nil
+		assert.same(none, Enchanted())
+	end)
+end)

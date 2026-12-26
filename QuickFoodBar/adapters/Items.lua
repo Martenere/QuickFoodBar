@@ -62,3 +62,12 @@ end
 function Items.CanUse(itemID)
 	return C_PlayerInfo.CanUseItem(itemID) and true or false
 end
+
+-- The item's cooldown is running now. False when the client does not say (no API, an error, a secret
+-- answer): a read that fails must never stop the list.
+function Items.OnCooldown(itemID)
+	if not C_Item.GetItemCooldown then return false end
+	local ok, _, duration = pcall(C_Item.GetItemCooldown, itemID)
+	if not ok or (issecretvalue and issecretvalue(duration)) or type(duration) ~= "number" then return false end
+	return duration > 0
+end

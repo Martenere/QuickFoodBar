@@ -54,3 +54,25 @@ describe("Items.CanUse", function()
 		assert.is_false(Items.CanUse(3))
 	end)
 end)
+
+describe("Items.OnCooldown", function()
+	after_each(function() FakeWoW.Uninstall() end)
+
+	local Items = Addon.Load({ "Items" }).Items
+	local RUNNING = { [1] = { 253689.626, 3 } }
+
+	it("is true only for an item whose cooldown runs", function()
+		FakeWoW.Install({ cooldowns = RUNNING })
+		assert.is_true(Items.OnCooldown(1))
+		assert.is_false(Items.OnCooldown(2))
+	end)
+
+	it("is false, without an error, when the client does not say", function()
+		FakeWoW.Install({ cooldowns = RUNNING, secretCooldowns = true })
+		assert.is_false(Items.OnCooldown(1))
+		C_Item.GetItemCooldown = function() error("blocked") end
+		assert.is_false(Items.OnCooldown(1))
+		C_Item.GetItemCooldown = nil
+		assert.is_false(Items.OnCooldown(1))
+	end)
+end)

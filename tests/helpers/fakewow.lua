@@ -7,7 +7,13 @@
 --     unusable } },
 --   bags  = { [bagID] = { size = 16, [slot] = { itemID, count } } },
 --   equipped = { [inventorySlot] = itemID },  -- 16 main hand, 17 off hand
+--   auras = { [spellID] = true },             -- the buffs on the player
+--   weaponEnchants = { [16] = true },         -- the hands whose weapon carries a temporary effect
+--   cooldowns = { [itemID] = { start, duration } },
+--   secretAuras = false, secretWeaponEnchants = false, secretCooldowns = false,
 -- })
+-- An item's `spell` is the spell ID of its Use effect (C_Item.GetItemSpell); without it the item has
+-- no Use spell. The buff an item gives is an aura with that spell ID; no name ties the two.
 -- unusable = true: the character cannot use the item (C_PlayerInfo.CanUseItem). Like the client,
 -- CanUseItem is also false for an item whose data is not loaded (uncached).
 -- An item with uncached = true has no GetItemInfo data yet. effect: its "Use:" text;
@@ -129,6 +135,27 @@ function FakeWoW.Install(world)
 		return world.equipped and world.equipped[slot] or nil
 	end
 
+	-- The aura table while the buff of that spell is on the player, else nothing.
+	C_UnitAuras = {
+		GetPlayerAuraBySpellID = function(spellID)
+			if not (world.auras and world.auras[spellID]) then return nil end
+			if world.secretAuras then return FakeWoW.Secret(spellID) end
+			return { spellId = spellID }
+		end,
+	}
+	-- Twelve results, four per hand (main, off, ranged): has a temporary effect, its time left in
+	-- milliseconds, its charges, its enchant ID.
+	GetWeaponEnchantInfo = function()
+		local results, enchants = {}, world.weaponEnchants or {}
+		for hand, slot in ipairs({ 16, 17, 18 }) do
+			local has = enchants[slot] and true or false
+			local first = (hand - 1) * 4
+			results[first + 1] = world.secretWeaponEnchants and FakeWoW.Secret(has) or has
+			results[first + 2], results[first + 3], results[first + 4] = has and 60000 or 0, 0, has and 1 or 0
+		end
+		return unpack(results, 1, 12)
+	end
+
 	C_Item = {
 		GetItemInfoInstant = function(itemID)
 			local item = items[itemID]
@@ -140,7 +167,17 @@ function FakeWoW.Install(world)
 			if not item or item.uncached then return nil end
 			return item.name, "link", item.quality or 1, item.itemLevel, item.minLevel
 		end,
-		GetItemSpell = function() return nil end,
+		GetItemSpell = function(itemID)
+			local item = items[itemID]
+			if item and item.spell then return item.name, item.spell end
+			return nil
+		end,
+		-- start (on the GetTime clock), duration in seconds, enable. At rest: 0, 0, true.
+		GetItemCooldown = function(itemID)
+			local cooldown = world.cooldowns and world.cooldowns[itemID] or { 0, 0 }
+			if world.secretCooldowns then return FakeWoW.Secret(cooldown[1]), FakeWoW.Secret(cooldown[2]), true end
+			return cooldown[1], cooldown[2], true
+		end,
 		RequestLoadItemDataByID = function(itemID)
 			table.insert(FakeWoW.requested, itemID)
 		end,
@@ -153,6 +190,7 @@ function FakeWoW.Uninstall()
 	UnitHealth, UnitHealthMax, UnitPower, UnitPowerMax = nil, nil, nil, nil
 	issecretvalue, Enum, C_CurveUtil, UnitHealthPercent, UnitPowerPercent = nil, nil, nil, nil, nil
 	C_PlayerInfo, GetInventoryItemID = nil, nil
+	C_UnitAuras, GetWeaponEnchantInfo = nil, nil
 end
 
 -- Shared fixture data.

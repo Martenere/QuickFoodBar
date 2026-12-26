@@ -45,9 +45,22 @@ local function BuffCategory(slot)
 	return category and category.buff and category or nil
 end
 
+-- The entry's effect is there already, so using the item now would waste it: every weapon it can go on
+-- carries a temporary effect, its cooldown runs, or the player has the buff of this very item.
+local function Active(entry, category)
+	if category.onWeapon then
+		for _, weapon in ipairs(entry.weapons) do
+			if not weapon.enchanted then return false end
+		end
+		return #entry.weapons > 0
+	end
+	if category.cooldown then return ns.Items.OnCooldown(entry.itemID) end
+	return ns.Player.HasBuff(ns.Items.SpellID(entry.itemID))
+end
+
 -- Buff entries { itemID, count, name, icon, quality, itemLevel, kind, group, buff = true, weapons (see
--- Player.Weapons; only for items that go on a weapon) }, per category, highest item level first.
--- An item the character cannot use is left out, once its data is loaded. No tooltip is read.
+-- Player.Weapons; only for items that go on a weapon), active (true or absent, see Active), dimWhenFull
+-- (the option) }, per category, highest item level first. An unusable item is left out, once loaded.
 local function BuffEntries(slots)
 	local byCategory = {}
 	for _, slot in ipairs(slots) do
@@ -57,7 +70,7 @@ local function BuffEntries(slots)
 			table.insert(byCategory[category], slot)
 		end
 	end
-	local entries, weapons = {}, nil
+	local entries, weapons, dim = {}, nil, ns.Options.Get("dimWhenFull")
 	for _, category in ipairs(ns.Categories.list) do
 		for _, entry in ipairs(byCategory[category] and ns.Inventory.Collect(byCategory[category], category) or {}) do
 			if entry.itemLevel == nil or ns.Items.CanUse(entry.itemID) then
@@ -66,6 +79,8 @@ local function BuffEntries(slots)
 					weapons = weapons or ns.Player.Weapons()
 					entry.weapons = weapons
 				end
+				entry.active = Active(entry, category) or nil
+				entry.dimWhenFull = dim
 				entries[#entries + 1] = entry
 			end
 		end

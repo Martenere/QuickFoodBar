@@ -68,6 +68,7 @@ on one of its bars, set up by the player once.
 | bags    | slot, food and still-loading counts                               | never                                         |
 | effects | per food item: tooltip lines, Use text, parsed effect, shown text | a loaded Use text gives no text to show       |
 | entries | what `App.Entries()` returns now (what the list shows)            | never                                         |
+| buffactive | per buff entry: item, kind, Use spell and whether the list greys it (`active`); the client's weapon effect read (4 results per hand) | never |
 | list    | the list opened in each style: position, size, row names          | the list is partly off screen                 |
 | refresh | refreshes per item-data burst while the list is open: real data for other items, 300 synthetic events for other items, 300 in one frame for an item the list waits for; which events are listened to while open and after close | a burst for other items refreshes, the waited burst makes other than 1 refresh, or the list's or first-use events are listened to when nothing is open |
 | scan    | items the bag scan read item data for (and may have asked to load) | any of them is not food or drink              |

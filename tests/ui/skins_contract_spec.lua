@@ -177,3 +177,56 @@ describe("skin contract", function()
 		end)
 	end
 end)
+
+describe("a buff row whose effect is active, in every skin", function()
+	local Buffs = require("tests.helpers.buffs")
+	local ns, parent
+
+	before_each(function()
+		FakeUI.Install()
+		ns = Addon.Load(Addon.WithEffects({ "Options", "BuffItems", "Categories", "Chrome", "RowButton", "Skins",
+			"Neutral", "Blizzlike", "Hypermodern" }))
+		ns.Player = { FullColor = function(_, normal) return normal end }
+		parent = CreateFrame("Frame", nil, UIParent)
+	end)
+
+	after_each(function() FakeUI.Uninstall() end)
+
+	-- What the row shows and does for an entry of `category` with `fields`, per skin and category.
+	local function Each(fn)
+		for _, key in ipairs(ns.Skins.ORDER) do
+			local row = ns.Skins.Get(key).NewRow(parent, "TestActive" .. key .. "Row",
+				{ OnClick = function() end, OnEnter = function() end, OnLeave = function() end })
+			for _, category in ipairs(Buffs.Categories(ns)) do
+				fn(function(fields)
+					row:SetEntry(Buffs.Entry(category, 7, fields), "1")
+					local attributes = {}
+					for k, v in pairs(row.attributes) do attributes[k] = v end
+					return { name = row.Name.textColor, icon = row.Icon.vertexColor, attributes = attributes }
+				end, key .. " " .. category.key)
+			end
+		end
+	end
+
+	it("paints name and icon in another colour than when it is not active", function()
+		Each(function(Painted, what)
+			local plain, active = Painted({ dimWhenFull = true }), Painted({ dimWhenFull = true, active = true })
+			assert.is_false(table.concat(plain.name, ",") == table.concat(active.name, ","), what)
+			assert.is_false(table.concat(plain.icon, ",") == table.concat(active.icon, ","), what)
+		end)
+	end)
+
+	it("paints it as any other row when the player turned the grey off", function()
+		Each(function(Painted, what)
+			local plain, active = Painted({ dimWhenFull = false }), Painted({ dimWhenFull = false, active = true })
+			assert.same(plain.name, active.name, what)
+			assert.same(plain.icon, active.icon, what)
+		end)
+	end)
+
+	it("uses the item the same way, grey or not", function()
+		Each(function(Painted, what)
+			assert.same(Painted({ dimWhenFull = true }).attributes, Painted({ dimWhenFull = true, active = true }).attributes, what)
+		end)
+	end)
+end)

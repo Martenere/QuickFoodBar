@@ -275,7 +275,8 @@ function View:AddTabs(tabs, counts, top, left, stepTitle)
 	return top + m.tabHeight + m.tabsGap
 end
 
--- The rows of the step: an entry per weapon the step's item can go on, and the item's own entry.
+-- The rows of the step: an entry per weapon the step's item can go on (active: that weapon carries a
+-- temporary effect already), and the item's own entry.
 -- nil when no step shows. A step whose item is gone, or with fewer than two weapons left, ends.
 function View:StepEntries(entries)
 	if not self.step then return nil end
@@ -284,7 +285,8 @@ function View:StepEntries(entries)
 			local rows = {}
 			for i, weapon in ipairs(entry.weapons) do
 				rows[i] = { itemID = entry.itemID, count = 1, targetSlot = weapon.slot, name = weapon.name,
-					icon = weapon.icon, quality = weapon.quality, detail = SLOT_LABELS[weapon.slot] }
+					icon = weapon.icon, quality = weapon.quality, detail = SLOT_LABELS[weapon.slot],
+					dimWhenFull = entry.dimWhenFull, active = weapon.enchanted or nil }
 			end
 			return rows, entry
 		end

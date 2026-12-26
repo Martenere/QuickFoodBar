@@ -430,7 +430,8 @@ Diagnostics.API = {
 		"Settings.RegisterAddOnSetting", "Settings.RegisterAddOnCategory", "Settings.CreateCheckbox",
 		"Settings.CreateDropdown", "Settings.CreateSlider", "Settings.CreateSliderOptions",
 		"Settings.CreateControlTextContainer", "Settings.OpenToCategory", "CreateSettingsButtonInitializer",
-		"C_PlayerInfo.CanUseItem", "GetInventoryItemID",
+		"C_PlayerInfo.CanUseItem", "GetInventoryItemID", "C_UnitAuras.GetPlayerAuraBySpellID",
+		"GetWeaponEnchantInfo", "C_Item.GetItemCooldown",
 	},
 	optional = {
 		"C_TooltipInfo.GetItemByID", "C_Item.GetItemIconByID", "C_Item.GetItemQualityColor",
@@ -503,6 +504,26 @@ SelfTest.Add("entries", function(t)
 	for _, e in ipairs(entries) do
 		table.insert(t.data.entries, { itemID = e.itemID, name = e.name, count = e.count, detail = e.detail,
 			kind = e.kind, resource = e.resource, bonus = e.bonus })
+	end
+end)
+
+-- Which buff entries the list would grey now: per entry its Use spell and `active`, and the client's
+-- own weapon read. Never fails: inside an instance the reads may be secret.
+SelfTest.Add("buffactive", function(t)
+	local function Plain(v)
+		if issecretvalue and issecretvalue(v) then return "<secret>" end
+		return v
+	end
+	t.data = { dimWhenFull = ns.Options.Get("dimWhenFull"), entries = {}, weaponEnchant = {} }
+	for _, e in ipairs(ns.App.Entries()) do
+		if e.buff then
+			table.insert(t.data.entries, { itemID = e.itemID, name = e.name, kind = e.kind,
+				spellID = Plain(ns.Items.SpellID(e.itemID)), active = e.active or false })
+		end
+	end
+	if GetWeaponEnchantInfo then
+		local results = { pcall(GetWeaponEnchantInfo) }
+		for i = 2, 9 do t.data.weaponEnchant[i - 1] = tostring(Plain(results[i])) end
 	end
 end)
 

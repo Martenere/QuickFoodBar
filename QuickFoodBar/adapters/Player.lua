@@ -61,19 +61,46 @@ end
 local MAIN_HAND, OFF_HAND = 16, 17
 local WEAPON = Enum and Enum.ItemClass and Enum.ItemClass.Weapon or 2
 
--- The equipped weapons a stone or oil can go on: { { slot, name, icon, quality } }, main hand first.
--- An off hand that holds a shield or a held item is left out.
+-- Where GetWeaponEnchantInfo says that a hand carries a temporary effect.
+local ENCHANT_RESULT = { [MAIN_HAND] = 1, [OFF_HAND] = 5 }
+
+-- slot -> true for each hand that carries a temporary effect. Empty when the client does not say.
+local function Enchanted()
+	local out = {}
+	if not GetWeaponEnchantInfo then return out end
+	local results = { pcall(GetWeaponEnchantInfo) }
+	if not results[1] then return out end
+	for slot, index in pairs(ENCHANT_RESULT) do
+		local has = results[index + 1]
+		if not (issecretvalue and issecretvalue(has)) and has == true then out[slot] = true end
+	end
+	return out
+end
+
+-- The equipped weapons a stone or oil can go on: { { slot, name, icon, quality, enchanted } }, main
+-- hand first. enchanted: the weapon carries a temporary effect now. An off hand that holds a shield
+-- or a held item is left out.
 function Player.Weapons()
-	local weapons = {}
+	local weapons, enchanted = {}, Enchanted()
 	for _, slot in ipairs({ MAIN_HAND, OFF_HAND }) do
 		local itemID = GetInventoryItemID("player", slot)
 		if itemID then
 			local _, _, _, _, icon, classID = C_Item.GetItemInfoInstant(itemID)
 			if classID == WEAPON then
 				local name, _, quality = C_Item.GetItemInfo(itemID)
-				weapons[#weapons + 1] = { slot = slot, name = name, icon = icon, quality = quality }
+				weapons[#weapons + 1] = { slot = slot, name = name, icon = icon, quality = quality,
+					enchanted = enchanted[slot] or false }
 			end
 		end
 	end
 	return weapons
+end
+
+-- The player has the buff of `spellID` now. False for a nil spell, and when the client does not say
+-- (no API, an error, a secret answer): a read that fails must never stop the list.
+function Player.HasBuff(spellID)
+	if spellID == nil or not (C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID) then return false end
+	local ok, aura = pcall(C_UnitAuras.GetPlayerAuraBySpellID, spellID)
+	if not ok or (issecretvalue and issecretvalue(aura)) then return false end
+	return aura ~= nil
 end

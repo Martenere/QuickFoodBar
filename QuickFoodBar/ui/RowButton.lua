@@ -78,24 +78,28 @@ local function Color(r, g, b)
 	return colors[key]
 end
 
--- True when the item gives only health/mana and the player wants wasted items greyed.
+-- True when the player wants wasted items greyed and the item can be one: its effect is active
+-- already (entry.active), or it gives only health/mana.
 local function Dims(entry)
-	return entry.dimWhenFull and entry.resource ~= nil and not entry.bonus
+	return entry.dimWhenFull and (entry.active or (entry.resource ~= nil and not entry.bonus))
 end
 
--- Name colour object: NameColor, but grey while the item would be wasted (entry.dimWhenFull and its
--- resource is full). Can be secret: use color:GetRGB() straight in SetTextColor.
+-- Name colour object: NameColor, but grey while the item would be wasted (entry.dimWhenFull, and its
+-- effect is active or its resource is full). Can be secret: use color:GetRGB() straight in
+-- SetTextColor.
 function RowButton.NameColorObject(entry, common)
 	local normal = Color(RowButton.NameColor(common, entry.quality))
-	if Dims(entry) then return ns.Player.FullColor(entry.resource, normal, DIM) end
-	return normal
+	if not Dims(entry) then return normal end
+	if entry.active then return DIM end
+	return ns.Player.FullColor(entry.resource, normal, DIM)
 end
 
 -- Icon tint colour object: white, or dark grey while the item would be wasted. Can be secret: use
 -- color:GetRGB() straight in SetVertexColor.
 function RowButton.IconTint(entry)
-	if Dims(entry) then return ns.Player.FullColor(entry.resource, ICON_NORMAL, ICON_DIM) end
-	return ICON_NORMAL
+	if not Dims(entry) then return ICON_NORMAL end
+	if entry.active then return ICON_DIM end
+	return ns.Player.FullColor(entry.resource, ICON_NORMAL, ICON_DIM)
 end
 
 -- Effect text colour: `bonus` when the effect gives a bonus; `full` when its resource is full; else

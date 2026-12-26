@@ -176,8 +176,8 @@ function SettingsPanel.Register(db)
 	Header(advanced, "Text")
 	Checkbox(advanced, "QuickFoodBar_FullEffectText", "fullEffectText", "Show full effect text",
 		"Off: a short summary under each item name, like \"875 HP (32/s) · +12 Sta/Spi\". On: the whole effect text.")
-	Checkbox(advanced, "QuickFoodBar_DimWhenFull", "dimWhenFull", "Grey out wasted food and drink",
-		"Grey out food and drink that would be wasted at full health or mana.")
+	Checkbox(advanced, "QuickFoodBar_DimWhenFull", "dimWhenFull", "Grey out wasted items",
+		"Grey out food and drink that would be wasted at full health or mana, and buff items whose effect is already active.")
 
 	-- Items: what the list shows besides food and drink.
 	local items = Child("Items")

@@ -741,3 +741,69 @@ describe("ListView with buff entries", function()
 		end)
 	end)
 end)
+
+describe("ListView's step that asks which weapon, when one weapon carries an effect", function()
+	local ns, view, category
+	local STONE = 150
+
+	before_each(function()
+		FakeUI.Install({ cursor = { 500, 600 } })
+		ns = Addon.Load({ "Options", "BuffItems", "Categories", "Groups", "ListLayout", "Tween",
+			"Chrome", "RowButton", "Skins", "Neutral", "Blizzlike", "Hypermodern", "ListView" })
+		ns.Player = { FullColor = function(_, normal) return normal end }
+		ns.Options.Init({})
+		for _, c in ipairs(Buffs.Categories(ns)) do
+			if c.onWeapon then category = c end
+		end
+		view = ns.ListView.New(function() end, function() end)
+	end)
+
+	after_each(function() FakeUI.Uninstall() end)
+
+	-- The step's rows for two weapons, of which those in `enchanted` carry an effect: per row its
+	-- weapon's slot and the colours of its name and icon.
+	local function Step(enchanted, dimWhenFull)
+		local weapons = {}
+		for i, weapon in ipairs({ MAIN, OFF }) do
+			weapons[i] = { slot = weapon.slot, name = weapon.name, icon = weapon.icon, enchanted = enchanted[weapon.slot] or false }
+		end
+		view:Render({ Buffs.Entry(category, STONE, { weapons = weapons, dimWhenFull = dimWhenFull }) }, FOOD)
+		view:Show()
+		view:SetTab(ns.Groups.BUFFS.key)
+		FakeUI.Click(view.rows[1])
+		local rows = {}
+		for i = 1, view.used do
+			local row = view.rows[i]
+			rows[row.entry.targetSlot] = table.concat(row.Name.textColor, ",") .. " " .. table.concat(row.Icon.vertexColor, ",")
+		end
+		view:HideNow()
+		return rows
+	end
+
+	it("greys that weapon's row and not the other, in every style", function()
+		for _, style in ipairs(ns.Skins.ORDER) do
+			ns.Options.db.style = style
+			local plain = Step({}, true)
+			for _, weapon in ipairs({ MAIN, OFF }) do
+				local other = weapon == MAIN and OFF or MAIN
+				local rows = Step({ [weapon.slot] = true }, true)
+				assert.is_false(plain[weapon.slot] == rows[weapon.slot], style)
+				assert.equals(plain[other.slot], rows[other.slot], style)
+			end
+		end
+	end)
+
+	it("greys no row when the player turned the grey off", function()
+		assert.same(Step({}, false), Step({ [MAIN.slot] = true }, false))
+	end)
+
+	it("still applies the item to a grey weapon", function()
+		view:Render({ Buffs.Entry(category, STONE, { dimWhenFull = true, weapons = {
+			{ slot = MAIN.slot, name = MAIN.name, icon = MAIN.icon, enchanted = true }, OFF } }) }, FOOD)
+		view:Show()
+		view:SetTab(ns.Groups.BUFFS.key)
+		FakeUI.Click(view.rows[1])
+		FakeUI.Click(view.rows[1])
+		assert.same({ { item = "item:" .. STONE, slot = MAIN.slot } }, FakeUI.uses)
+	end)
+end)

@@ -245,3 +245,127 @@ describe("App.Entries with buff items in the bags", function()
 		assert.is_true(ns.Options.DEFAULTS.buffItems)
 	end)
 end)
+
+describe("App.Entries and buff items whose effect is active", function()
+	local Buffs = require("tests.helpers.buffs")
+	local ns, items, ids, world
+	local MACE, DAGGER, SPELL = 3, 4, 7000
+
+	local function Find(entries, itemID)
+		for _, entry in ipairs(entries) do
+			if entry.itemID == itemID then return entry end
+		end
+	end
+
+	-- Bread, water and one item per buff category in the bags; `world` holds the rest of the state.
+	local function Entries()
+		local bag = { size = 16, [1] = { itemID = 1, count = 2 }, [2] = { itemID = 2, count = 1 } }
+		for _, id in pairs(ids) do bag[#bag + 1] = { itemID = id, count = 1 } end
+		world.items, world.bags = items, { [0] = bag }
+		FakeWoW.Install(world)
+		return ns.App.Entries()
+	end
+
+	-- Makes the effect of the category's item active: its weapon carries an effect, its cooldown runs,
+	-- or the player has the buff of its Use spell.
+	local function Activate(category)
+		local id = ids[category.key]
+		if category.onWeapon then
+			world.equipped, world.weaponEnchants = { [16] = MACE }, { [16] = true }
+		elseif category.cooldown then
+			world.cooldowns = world.cooldowns or {}
+			world.cooldowns[id] = { 100, 3600 }
+		else
+			world.auras = world.auras or {}
+			world.auras[items[id].spell] = true
+		end
+	end
+
+	before_each(function()
+		ns = Addon.Load(Addon.LogicFiles())
+		items, ids = Buffs.Items(ns)
+		for _, id in pairs(ids) do items[id].spell = SPELL + id end
+		items[1], items[2], items[MACE], items[DAGGER] = FakeWoW.BREAD, FakeWoW.WATER, FakeWoW.MACE, FakeWoW.DAGGER
+		world = {}
+	end)
+
+	after_each(function() FakeWoW.Uninstall() end)
+
+	it("marks no entry at rest", function()
+		for _, entry in ipairs(Entries()) do assert.is_nil(entry.active, entry.name) end
+	end)
+
+	it("marks the entry of each category while its effect is active, and no other", function()
+		for _, category in ipairs(Buffs.Categories(ns)) do
+			world = {}
+			Activate(category)
+			for _, entry in ipairs(Entries()) do
+				assert.equals(entry.itemID == ids[category.key] or nil, entry.active, category.key .. ": " .. entry.name)
+			end
+		end
+	end)
+
+	it("does not mark an item without a Use spell, nor one whose buff is another item's", function()
+		for _, category in ipairs(Buffs.Categories(ns)) do
+			if not (category.onWeapon or category.cooldown) then
+				local id = ids[category.key]
+				world = { auras = { [items[id].spell + 1000] = true, [SPELL] = true } }
+				assert.is_nil(Find(Entries(), id).active)
+				world.auras[items[id].spell] = true
+				items[id].spell = nil
+				assert.is_nil(Find(Entries(), id).active)
+			end
+		end
+	end)
+
+	it("marks a weapon item only when every equipped weapon carries an effect", function()
+		local function Active(equipped, enchants)
+			world = { equipped = equipped, weaponEnchants = enchants }
+			local entries, out = Entries(), nil
+			for _, category in ipairs(Buffs.Categories(ns)) do
+				if category.onWeapon then out = Find(entries, ids[category.key]).active end
+			end
+			return out
+		end
+		local both = { [16] = MACE, [17] = DAGGER }
+		assert.is_true(Active({ [16] = MACE }, { [16] = true }))
+		assert.is_nil(Active({ [16] = MACE }, {}))
+		assert.is_true(Active(both, { [16] = true, [17] = true }))
+		assert.is_nil(Active(both, { [16] = true }))
+		assert.is_nil(Active(both, { [17] = true }))
+		assert.is_nil(Active({}, { [16] = true, [17] = true }))
+	end)
+
+	it("asks the view to grey them unless the option is off, and marks them either way", function()
+		for _, category in ipairs(Buffs.Categories(ns)) do Activate(category) end
+		for _, dim in ipairs({ true, false }) do
+			ns.Options.Init({ dimWhenFull = dim })
+			local entries = Entries()
+			for _, id in pairs(ids) do
+				assert.equals(dim, Find(entries, id).dimWhenFull)
+				assert.is_true(Find(entries, id).active)
+			end
+		end
+	end)
+
+	it("builds the food and drink entries the same whatever is active", function()
+		local rest = Entries()
+		for _, category in ipairs(Buffs.Categories(ns)) do Activate(category) end
+		world.auras[SPELL] = true
+		local entries = Entries()
+		for _, id in ipairs({ 1, 2 }) do assert.same(Find(rest, id), Find(entries, id)) end
+	end)
+
+	it("still lists everything, with nothing marked, when the client's reads raise or are missing", function()
+		local function Break(api)
+			for _, category in ipairs(Buffs.Categories(ns)) do Activate(category) end
+			local count = #Entries()
+			C_UnitAuras.GetPlayerAuraBySpellID, GetWeaponEnchantInfo, C_Item.GetItemCooldown = api, api, api
+			local entries = ns.App.Entries()
+			assert.equals(count, #entries)
+			for _, entry in ipairs(entries) do assert.is_nil(entry.active, entry.name) end
+		end
+		Break(function() error("blocked") end)
+		Break(nil)
+	end)
+end)

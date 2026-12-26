@@ -97,3 +97,13 @@ describe("the generated camp and weapon IDs", function()
 		end
 	end)
 end)
+
+describe("how a buff category's effect is seen as active", function()
+	local Categories = Addon.Load({ "BuffItems", "Categories" }).Categories
+
+	it("is by the weapon or by the cooldown, never both", function()
+		for _, category in ipairs(Categories.list) do
+			assert.is_true(not (category.onWeapon and category.cooldown), category.key)
+		end
+	end)
+end)
