@@ -670,6 +670,15 @@ SelfTest.Add("buffitems", function(t)
 	end
 end)
 
+-- The generated camp and weapon IDs are from this client build: a new build may bring items that are
+-- in no bag, which "buffitems" cannot see.
+SelfTest.Add("buffbuild", function(t)
+	local version, build = GetBuildInfo()
+	t.data = { list = ns.BuffItems.client, client = tostring(version) .. " build " .. tostring(build) }
+	t:Expect(t.data.list == t.data.client, "the camp and weapon items are from client " .. tostring(t.data.list)
+		.. ", this is " .. t.data.client .. ": run /qfb harvest restart, then scripts/harvest.sh enUS")
+end)
+
 -- The second open reads no tooltip for an item whose Use text it already read whole; buff entries
 -- never need one.
 SelfTest.Add("tooltips", function(t)
