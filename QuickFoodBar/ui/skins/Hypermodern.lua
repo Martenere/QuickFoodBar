@@ -143,8 +143,8 @@ function Row:Paint(entry, key)
 	end
 end
 
--- A slim row: a small icon, the name, the count and the key on one line.
-local SLIM_ICON, SLIM_HEIGHT, SLIM_COUNT = 18, 24, 20
+-- A slim row: a small icon with the count on it, the name and the key on one line.
+local SLIM_ICON, SLIM_HEIGHT = 18, 24
 
 function Row:SetSlim(slim)
 	self.slim = slim
@@ -156,16 +156,13 @@ function Row:Fit(width)
 	local left = PAD + 3 + icon + GAP
 	local avail = width - left - KEY_WIDTH - PAD
 	self.Icon:SetSize(icon, icon)
-	self.Count:ClearAllPoints()
 	self.Name:ClearAllPoints()
 	if self.slim then
-		self.Count:SetPoint("RIGHT", -6 - KEY_WIDTH, 0)
 		self.Name:SetPoint("LEFT", self, "LEFT", left, 0)
-		self.Name:SetWidth(avail - SLIM_COUNT)
+		self.Name:SetWidth(avail)
 		self:SetSize(width, SLIM_HEIGHT)
 		return SLIM_HEIGHT
 	end
-	self.Count:SetPoint("BOTTOMRIGHT", self.Icon, "BOTTOMRIGHT", 2, -2)
 	self.Name:SetPoint("TOPLEFT", self, "TOPLEFT", left, -PAD)
 	self.Name:SetWidth(avail)
 	local y = PAD + self.Name:GetStringHeight() + 4
