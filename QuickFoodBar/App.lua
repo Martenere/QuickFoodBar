@@ -45,7 +45,7 @@ local function BuffCategory(slot)
 	return category and category.buff and category or nil
 end
 
--- Buff entries { itemID, count, name, icon, quality, itemLevel, kind, buff = true, weapons (see
+-- Buff entries { itemID, count, name, icon, quality, itemLevel, kind, group, buff = true, weapons (see
 -- Player.Weapons; only for items that go on a weapon) }, per category, highest item level first.
 -- An item the character cannot use is left out, once its data is loaded. No tooltip is read.
 local function BuffEntries(slots)
@@ -61,7 +61,7 @@ local function BuffEntries(slots)
 	for _, category in ipairs(ns.Categories.list) do
 		for _, entry in ipairs(byCategory[category] and ns.Inventory.Collect(byCategory[category], category) or {}) do
 			if entry.itemLevel == nil or ns.Items.CanUse(entry.itemID) then
-				entry.kind, entry.buff = category.key, true
+				entry.kind, entry.buff, entry.group = category.key, true, category.label
 				if category.onWeapon then
 					weapons = weapons or ns.Player.Weapons()
 					entry.weapons = weapons

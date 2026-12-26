@@ -1,9 +1,11 @@
 -- List of entries that opens with its first row under the cursor: the strongest item is the quickest
 -- pick, and the rest follow below. All / Food / Drink tabs sit above the rows and filter on hover
 -- (or click); the mouse wheel changes tab anywhere while the list is open. Every open starts on All.
--- Buff entries (entry.buff: elixirs, scrolls, ...) get a tab per kind after Drink, shown only while
--- it has entries. All tabs stay on one line: the list is as wide as the skin's rows, or wider when
--- the tabs and the gear need more. The lit buff row shows the item's tooltip beside the list.
+-- Buff entries (entry.buff: elixirs, scrolls, ...) get one Buffs tab after Drink, shown only while
+-- there are any. Under it a heading (entry.group) stands above the first row of each kind, when the
+-- rows hold two or more kinds. All tabs stay on one line: the list is as wide as the skin's rows, or
+-- wider when the tabs and the gear need more. A tab taller than the room below moves the list up, and
+-- it stays there until it closes. The lit buff row shows the item's tooltip beside the list.
 -- A weapon item with two weapons to go on opens a step in the tab line's place: a title and a row
 -- per weapon. A right-click on a step row (in press mode Escape too) goes back to the list.
 -- Keys 1-9 use a row while the list is open; each row shows its key. A gear at the end of the tab
@@ -48,6 +50,7 @@ local GEAR_ATLASES = { "QuestLog-icon-setting", "GM-icon-settings" }
 local GEAR_FALLBACK = "Interface\\Icons\\INV_Misc_Gear_01" -- item art; only if no atlas exists
 local GEAR_GAP = 6 -- at least this much between the last tab and the gear
 local TOOLTIP_GAP = 6 -- between the list and the lit buff row's tooltip
+local HEADING_HEIGHT = 16 -- the strip a kind's heading stands on, above the first row of the kind
 local SLOT_LABELS = { [16] = INVTYPE_WEAPONMAINHAND or "Main Hand", [17] = INVTYPE_WEAPONOFFHAND or "Off Hand" }
 
 -- What tells rows apart across a refresh: the item, or in a step (every row holds the same item)
@@ -68,7 +71,8 @@ function ListView.New(onClose, onSettings, name)
 	frame:EnableMouse(false)
 	frame:Hide()
 
-	local view = { frame = frame, name = name, rows = {}, tabs = {}, parts = {}, used = 0, placed = {}, tab = "all" }
+	local view = { frame = frame, name = name, rows = {}, tabs = {}, parts = {}, used = 0, placed = {}, tab = "all",
+		headings = {}, headed = 0, floor = 0 }
 	for k, v in pairs(View) do view[k] = v end
 
 	view.handlers = {
@@ -187,7 +191,30 @@ function View:Put(region, left, top)
 	region:Show()
 end
 
-function View:AddRow(entry, left, top, key)
+-- The heading `text` at (left, top), on a strip HEADING_HEIGHT deep.
+function View:AddHeading(text, left, top)
+	self.headed = self.headed + 1
+	local heading = self.headings[self.headed]
+	if not heading then
+		heading = self.frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+		self.headings[self.headed] = heading
+	end
+	heading:SetText(text)
+	self:Put(heading, left + 2, top + (HEADING_HEIGHT - heading:GetStringHeight()) / 2)
+end
+
+-- Whether the rows of `entries` hold two or more kinds (entry.group), so each kind gets a heading.
+local function HasKinds(entries)
+	local first
+	for _, entry in ipairs(entries) do
+		if first and entry.group and entry.group ~= first then return true end
+		first = first or entry.group
+	end
+	return false
+end
+
+-- above: the depth of the heading strip over the row, or nil.
+function View:AddRow(entry, left, top, key, above)
 	self.used = self.used + 1
 	local row = self.rows[self.used]
 	if not row then
@@ -196,9 +223,10 @@ function View:AddRow(entry, left, top, key)
 	end
 	row:SetEntry(entry, key)
 	row:SetRightClickCloses(self.press or self.step ~= nil)
-	-- The gap below a row, and a key cap outside it, belong to it: no click falls through to the world.
+	-- The gap below a row, a key cap outside it and a heading over it belong to it: no click falls
+	-- through to the world.
 	local m = self.skin.metrics
-	row:SetHitRectInsets(key and m.keyOutside and -m.keySpace or 0, 0, 0, -m.rowGap)
+	row:SetHitRectInsets(key and m.keyOutside and -m.keySpace or 0, 0, above and -above or 0, -m.rowGap)
 	row.height = row:Fit(self.width)
 	if row ~= self.selected then row:SetSelected(false) end
 	row:EnableMouse(self:PointerTakesMouse())
@@ -226,7 +254,7 @@ function View:AddTabs(tabs, counts, top, left, stepTitle)
 	for _, tab in ipairs(tabs) do
 		local b = self:TabButton(tab.key)
 		shown[b] = true
-		b:Set(tab.label, not tab.buff and counts[tab.key] or nil, self.tab == tab.key)
+		b:Set(tab.label, counts[tab.key], self.tab == tab.key)
 		if stepTitle then b:Hide() else self:Put(b, x, top + (m.tabHeight - b:GetHeight()) / 2) end
 		x = x + b:GetWidth() + m.tabGap
 	end
@@ -289,7 +317,7 @@ function View:Layout()
 	for i = 1, self.used do
 		if self.rows[i] == kept then keptIndex = i end
 	end
-	self.used, self.placed = 0, {}
+	self.used, self.headed, self.placed = 0, 0, {}
 	self.empty:Hide()
 	self.stepTitle:Hide()
 	self.tipStale = true
@@ -314,12 +342,21 @@ function View:Layout()
 	local left = m.inset + (m.keyOutside and m.keySpace or 0)
 	local depth = self:AddTabs(tabs, counts, m.inset + m.titleHeight, left,
 		stepItem and "Apply " .. (stepItem.name or "it") .. " to")
-	local first
-	for i, entry in ipairs(stepRows or ns.Groups.Filter(entries, self.tab)) do
-		local row = self:AddRow(entry, left, depth, i <= MAX_KEYS and tostring(i) or nil)
+	local shown = stepRows or ns.Groups.Filter(entries, self.tab)
+	local headings = not stepRows and HasKinds(shown)
+	local first, group
+	for i, entry in ipairs(shown) do
+		local above
+		if headings and entry.group and entry.group ~= group then
+			group, above = entry.group, HEADING_HEIGHT
+			self:AddHeading(group, left, depth)
+			depth = depth + above
+		end
+		local row = self:AddRow(entry, left, depth, i <= MAX_KEYS and tostring(i) or nil, above)
 		first = first or row
 		depth = depth + row.height + m.rowGap
 	end
+	for i = self.headed + 1, #self.headings do self.headings[i]:Hide() end
 	if not first then
 		self.empty:SetText(counts.all == 0 and "No " .. label or "Nothing here")
 		self:Put(self.empty, left + 4, depth + 4)
@@ -474,18 +511,22 @@ function View:Place(fixed)
 	local left, top = ns.ListLayout.Place(x, y, width, height, self.anchorDepth * 2, inset, screenW, screenH)
 	self.frame:ClearAllPoints()
 	self.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
-	self.left, self.top = left, top
+	self.left, self.top, self.floor = left, top, 0
 	return left, top
 end
 
--- A list that grew wider while open (a first buff item arrived) moves left to stay on screen.
+-- Keeps a list that changed size while open on the screen: it moves left, or up. self.floor: how far
+-- down it may reach (UIParent units from the bottom).
 function View:KeepOnScreen()
 	if not self.left or not self.top then return end
-	local over = self.left + self.frame:GetWidth() - UIParent:GetWidth()
-	if over <= 0 or self.left <= 0 then return end
-	self.left = math.max(0, self.left - over)
+	local left, top = self.left, self.top
+	local over = left + self.frame:GetWidth() - UIParent:GetWidth()
+	if over > 0 and left > 0 then left = math.max(0, left - over) end
+	top = math.min(UIParent:GetHeight(), math.max(top, self.floor + self.frame:GetHeight()))
+	if left == self.left and top == self.top then return end
+	self.left, self.top = left, top
 	self.frame:ClearAllPoints()
-	self.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", self.left, self.top)
+	self.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
 end
 
 local BESIDE_GAP = 6 -- between the list and an action bar
@@ -496,6 +537,8 @@ function View:PlaceBeside(anchor)
 	self.frame:ClearAllPoints()
 	self.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
 	self.left, self.top = left, top
+	local bottom = top - self.frame:GetHeight()
+	self.floor = bottom >= anchor.top and bottom or 0
 end
 
 -- Show as a still picture at the fixed position: no animation, no clicks, no keys (Edit Mode).

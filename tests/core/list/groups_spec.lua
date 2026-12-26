@@ -48,48 +48,57 @@ describe("Groups with buff entries", function()
 	local Groups = ns.Groups
 	local food = { { name = "Quail", kind = "food" }, { name = "Dew", kind = "drink" } }
 
-	-- The food, then one entry per category in `categories`.
-	local function With(categories)
-		local entries = { food[1], food[2] }
-		for i, category in ipairs(categories) do entries[#entries + 1] = Buffs.Entry(category, 100 + i) end
+	-- One entry per category in `categories`, in that order.
+	local function BuffEntries(categories)
+		local entries = {}
+		for i, category in ipairs(categories) do entries[i] = Buffs.Entry(category, 100 + i) end
 		return entries
 	end
 
-	local function Keys(tabs)
-		local keys = {}
-		for i, tab in ipairs(tabs) do keys[i] = tab.key end
-		return keys
+	-- The food, then `buffs`.
+	local function With(buffs)
+		local entries = { food[1], food[2] }
+		for _, entry in ipairs(buffs) do entries[#entries + 1] = entry end
+		return entries
 	end
 
-	it("keeps every buff kind out of All, in the list and in its count", function()
-		local entries = With(Buffs.Categories(ns))
-		assert.same(food, Groups.Filter(entries, "all"))
-		assert.equals(#food, Groups.Counts(entries).all)
+	it("shows the food tabs alone without buff entries", function()
+		assert.same(Groups.TABS, Groups.Tabs(food))
 	end)
 
-	it("filters each buff tab to its kind", function()
-		local entries = With(Buffs.Categories(ns))
-		for _, category in ipairs(Buffs.Categories(ns)) do
-			local shown = Groups.Filter(entries, category.key)
-			assert.equals(1, #shown)
-			assert.equals(category.key, shown[1].kind)
+	it("adds one tab after the food tabs for any mix of buff kinds", function()
+		local categories = Buffs.Categories(ns)
+		for _, mix in ipairs({ { categories[1] }, { categories[#categories] }, categories }) do
+			local tabs = Groups.Tabs(With(BuffEntries(mix)))
+			assert.equals(#Groups.TABS + 1, #tabs)
+			for i, tab in ipairs(Groups.TABS) do assert.equals(tab, tabs[i]) end
+			assert.is_true(tabs[#tabs].buff)
 		end
 	end)
 
-	it("shows a buff tab only while it has entries, after the food tabs, in category order", function()
-		assert.same(Keys(Groups.TABS), Keys(Groups.Tabs(food)))
-		for _, category in ipairs(Buffs.Categories(ns)) do
-			local keys = Keys(Groups.Tabs(With({ category })))
-			assert.equals(#Groups.TABS + 1, #keys)
-			assert.equals(category.key, keys[#keys])
-		end
-		local all = Keys(Groups.Tabs(With(Buffs.Categories(ns))))
-		for i, category in ipairs(Buffs.Categories(ns)) do assert.equals(category.key, all[#Groups.TABS + i]) end
+	it("filters that tab to every buff entry, in the order given", function()
+		local buffs = BuffEntries(Buffs.Categories(ns))
+		local entries = With(buffs)
+		local tabs = Groups.Tabs(entries)
+		assert.same(buffs, Groups.Filter(entries, tabs[#tabs].key))
 	end)
 
-	it("gives a buff tab its category's label", function()
-		local category = Buffs.Categories(ns)[1]
-		local tabs = Groups.Tabs(With({ category }))
-		assert.equals(category.label, tabs[#tabs].label)
+	it("keeps buff entries out of All, Food and Drink, in the lists and in their counts", function()
+		local entries = With(BuffEntries(Buffs.Categories(ns)))
+		local counts = Groups.Counts(entries)
+		for _, tab in ipairs(Groups.TABS) do
+			assert.same(Groups.Filter(food, tab.key), Groups.Filter(entries, tab.key))
+			assert.equals(Groups.Counts(food)[tab.key], counts[tab.key])
+		end
+	end)
+
+	it("counts the buff entries for their tab", function()
+		local buffs = BuffEntries(Buffs.Categories(ns))
+		local tabs = Groups.Tabs(With(buffs))
+		assert.equals(#buffs, Groups.Counts(With(buffs))[tabs[#tabs].key])
+	end)
+
+	it("counts a food-only list as without the tab", function()
+		assert.same({ all = 2, food = 1, drink = 1 }, Groups.Counts(food))
 	end)
 end)

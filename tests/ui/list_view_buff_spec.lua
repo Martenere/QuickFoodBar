@@ -2,8 +2,8 @@ local Addon = require("tests.helpers.addon")
 local FakeUI = require("tests.helpers.fakeui")
 local Buffs = require("tests.helpers.buffs")
 
--- The list with buff entries (elixirs, scrolls, weapon and camp items): their pills, the list's
--- width, the lit row's tooltip and the step that asks which weapon.
+-- The list with buff entries (elixirs, scrolls, weapon and camp items): the Buffs pill, the kinds'
+-- headings, the list's width and height, the lit row's tooltip and the step that asks which weapon.
 local FOOD = { key = "food", label = "Food & Drink" }
 
 local function Entry(itemID, name, kind)
@@ -14,7 +14,7 @@ local FOODS = { Entry(1, "Dumplings", "food"), Entry(2, "Dew", "drink") }
 local MAIN, OFF = { slot = 16, name = "Mace", icon = 5 }, { slot = 17, name = "Dagger", icon = 6 }
 
 describe("ListView with buff entries", function()
-	local ns, view, used, categories
+	local ns, view, used, categories, pill
 
 	before_each(function()
 		FakeUI.Install({ cursor = { 500, 600 } })
@@ -24,20 +24,32 @@ describe("ListView with buff entries", function()
 		used = 0
 		ns.Options.Init({})
 		categories = Buffs.Categories(ns)
+		pill = ns.Groups.BUFFS
 		view = ns.ListView.New(function() used = used + 1 end, function() end)
 	end)
 
 	after_each(function() FakeUI.Uninstall() end)
 
-	-- The food, then an entry (itemID 100 + its place in Categories) per category in `with`.
-	local function Entries(with)
+	-- The food, then `each` (default 1) entries per category in `with`, in category order. The n-th
+	-- entry of a category has itemID n * 100 + its place in Categories.
+	local function Entries(with, each)
 		local entries = { FOODS[1], FOODS[2] }
 		for i, category in ipairs(categories) do
 			for _, wanted in ipairs(with) do
-				if wanted == category then entries[#entries + 1] = Buffs.Entry(category, 100 + i) end
+				if wanted == category then
+					for n = 1, each or 1 do entries[#entries + 1] = Buffs.Entry(category, n * 100 + i) end
+				end
 			end
 		end
 		return entries
+	end
+
+	local function BuffIDs(entries)
+		local out = {}
+		for _, entry in ipairs(entries) do
+			if entry.buff then out[#out + 1] = entry.itemID end
+		end
+		return out
 	end
 
 	local function Shown()
@@ -46,47 +58,74 @@ describe("ListView with buff entries", function()
 		return out
 	end
 
+	local function ShownIDs()
+		local out = {}
+		for i = 1, view.used do out[i] = view.rows[i].entry.itemID end
+		return out
+	end
+
+	-- The headings that show, top down.
+	local function Headings()
+		local out = {}
+		for _, heading in ipairs(view.headings) do
+			if heading:IsOwnShown() then out[#out + 1] = heading end
+		end
+		table.sort(out, function(a, b) return a.top < b.top end)
+		return out
+	end
+
 	local function TabShown(key) return view.tabs[key] ~= nil and view.tabs[key]:IsOwnShown() end
 	local function Right(region) return region.left + region:GetWidth() end
+	local function Bottom(region) return region.top + region:GetHeight() end
 
-	describe("pills", function()
-		it("show for each buff kind with entries, right of Drink in category order, without a count", function()
-			for i, category in ipairs(categories) do
-				view:Render(Entries({ category, categories[#categories] }), FOOD)
-				for _, other in ipairs(categories) do
-					assert.equals(other == category or other == categories[#categories], TabShown(other.key), other.key)
+	-- Every mix of kinds worth a look: one kind, another kind, all of them.
+	local function Mixes() return { { categories[1] }, { categories[#categories] }, categories } end
+
+	describe("the Buffs pill", function()
+		it("is one pill for any mix of kinds, after Drink, with the number of buff entries", function()
+			for _, mix in ipairs(Mixes()) do
+				view:Render(Entries(mix), FOOD)
+				local shown = 0
+				for _, tab in pairs(view.tabs) do
+					if tab:IsOwnShown() then shown = shown + 1 end
 				end
-				local tab = view.tabs[category.key]
+				assert.equals(#ns.Groups.TABS + 1, shown)
+				local tab = view.tabs[pill.key]
 				assert.truthy(tab.left > view.tabs.drink.left)
-				assert.equals(category.label, tab.Label:GetText())
-				assert.equals("", tab.Count:GetText() or "")
-				if i < #categories then assert.truthy(view.tabs[categories[#categories].key].left > tab.left) end
+				assert.equals(pill.label, tab.Label:GetText())
+				assert.equals(tostring(#mix), tab.Count:GetText())
 			end
 		end)
 
-		it("leave All as it is: food and drink, with their count", function()
+		it("is hidden without buff entries", function()
+			view:Render(Entries(categories), FOOD)
+			view:Render(Entries({}), FOOD)
+			assert.is_false(TabShown(pill.key))
+		end)
+
+		it("leaves All as it is: food and drink, with their count", function()
 			view:Render(Entries(categories), FOOD)
 			view:Show()
 			assert.same({ "Dumplings", "Dew" }, Shown())
 			assert.equals(tostring(#FOODS), view.tabs.all.Count:GetText())
 		end)
 
-		it("filter to their kind on click and on hover", function()
-			view:Render(Entries(categories), FOOD)
+		it("shows every buff entry in the order given, on click and on hover", function()
+			local entries = Entries(categories, 2)
+			view:Render(entries, FOOD)
 			view:Show()
-			for _, category in ipairs(categories) do
-				FakeUI.Run(view.tabs[category.key], category == categories[1] and "OnClick" or "OnEnter")
-				assert.equals(1, view.used)
-				assert.equals(category.key, view.rows[1].entry.kind)
+			for _, script in ipairs({ "OnClick", "OnEnter" }) do
+				FakeUI.Run(view.tabs[pill.key], script)
+				assert.same(BuffIDs(entries), ShownIDs())
+				view:SetTab("all")
 			end
 		end)
 
-		it("are skipped by the mouse wheel while hidden", function()
-			local last = categories[#categories]
-			view:Render(Entries({ last }), FOOD)
+		it("is reached by the mouse wheel, round the ends", function()
+			view:Render(Entries({ categories[#categories] }), FOOD)
 			view:Show()
 			FakeUI.Run(_G[FakeUI.bindings.MOUSEWHEELUP], "OnClick")
-			assert.equals(last.key, view.tab)
+			assert.equals(pill.key, view.tab)
 			FakeUI.Run(_G[FakeUI.bindings.MOUSEWHEELUP], "OnClick")
 			assert.equals("drink", view.tab)
 			FakeUI.Run(_G[FakeUI.bindings.MOUSEWHEELDOWN], "OnClick")
@@ -94,23 +133,153 @@ describe("ListView with buff entries", function()
 			assert.equals("all", view.tab)
 		end)
 
-		it("go back to All when the shown one loses its last entry while open", function()
+		it("is skipped by the mouse wheel while hidden", function()
+			view:Render(Entries({}), FOOD)
+			view:Show()
+			FakeUI.Run(_G[FakeUI.bindings.MOUSEWHEELUP], "OnClick")
+			assert.equals("drink", view.tab)
+			FakeUI.Run(_G[FakeUI.bindings.MOUSEWHEELDOWN], "OnClick")
+			assert.equals("all", view.tab)
+		end)
+
+		it("goes back to All when it loses its last entry while open", function()
 			view:Render(Entries(categories), FOOD)
 			view:Show()
-			view:SetTab(categories[1].key)
+			view:SetTab(pill.key)
 			view:Render(Entries({}), FOOD)
 			assert.equals("all", view.tab)
 			assert.same({ "Dumplings", "Dew" }, Shown())
-			assert.is_false(TabShown(categories[1].key))
+			assert.is_false(TabShown(pill.key))
 		end)
 
-		it("start on All at every open", function()
+		it("starts on All at every open", function()
 			view:Render(Entries(categories), FOOD)
 			view:Show()
-			view:SetTab(categories[1].key)
+			view:SetTab(pill.key)
 			view:HideNow()
 			view:Show()
 			assert.same({ "Dumplings", "Dew" }, Shown())
+		end)
+	end)
+
+	describe("headings", function()
+		local function OpenBuffs(entries)
+			view:Render(entries, FOOD)
+			view:Show()
+			view:SetTab(pill.key)
+		end
+
+		it("stand above the first row of each kind and below the kind before, with the category's label", function()
+			for _, mix in ipairs({ { categories[1], categories[#categories] }, categories }) do
+				OpenBuffs(Entries(mix, 2))
+				local headings = Headings()
+				assert.equals(#mix, #headings)
+				for i, category in ipairs(mix) do
+					local first = view.rows[2 * i - 1]
+					assert.equals(category.key, first.entry.kind)
+					assert.equals(category.label, headings[i]:GetText())
+					assert.truthy(Bottom(headings[i]) <= first.top)
+					if i > 1 then assert.truthy(headings[i].top >= Bottom(view.rows[2 * i - 2])) end
+				end
+				view:HideNow()
+			end
+		end)
+
+		it("do not show with one kind", function()
+			for _, category in ipairs(categories) do
+				OpenBuffs(Entries({ category }, 2))
+				assert.equals(0, #Headings(), category.key)
+				view:HideNow()
+			end
+		end)
+
+		it("do not show on the other pills, nor in the step that asks which weapon", function()
+			local entries = Entries(categories)
+			for _, entry in ipairs(entries) do
+				if entry.buff and ns.Categories.Get(entry.kind).onWeapon then entry.weapons = { MAIN, OFF } end
+			end
+			OpenBuffs(entries)
+			assert.truthy(#Headings() > 0)
+			for _, tab in ipairs(ns.Groups.TABS) do
+				view:SetTab(tab.key)
+				assert.equals(0, #Headings(), tab.key)
+			end
+			view:SetTab(pill.key)
+			for i = 1, view.used do
+				if view.rows[i].entry.weapons then
+					FakeUI.Click(view.rows[i])
+					break
+				end
+			end
+			assert.same({ MAIN.name, OFF.name }, Shown())
+			assert.equals(0, #Headings())
+		end)
+
+		it("go when their kind goes", function()
+			OpenBuffs(Entries(categories))
+			view:Render(Entries({ categories[1], categories[2] }), FOOD)
+			assert.equals(2, #Headings())
+			view:Render(Entries({ categories[1] }), FOOD)
+			assert.equals(0, #Headings())
+		end)
+
+		it("are not made for entries without a group", function()
+			local entries = Entries(categories)
+			for _, entry in ipairs(entries) do entry.group = nil end
+			OpenBuffs(entries)
+			assert.equals(0, #Headings())
+			assert.same(BuffIDs(entries), ShownIDs())
+		end)
+	end)
+
+	describe("rows under the Buffs pill", function()
+		local function Each(fn)
+			for _, style in ipairs(ns.Skins.ORDER) do
+				ns.Options.db.style = style
+				fn(style)
+				view:HideNow()
+			end
+		end
+
+		it("take the number keys in order, across the kinds", function()
+			local entries = Entries(categories)
+			view:Render(entries, FOOD)
+			view:Show()
+			view:SetTab(pill.key)
+			for i, id in ipairs(BuffIDs(entries)) do
+				FakeUI.Click(_G[FakeUI.bindings[tostring(i)]])
+				assert.equals("item:" .. id, FakeUI.uses[i].item)
+			end
+		end)
+
+		it("are stepped over one by one in slide mode: a heading is no step", function()
+			ns.Options.db.selectMode = "slide"
+			view:Render(Entries(categories, 2), FOOD)
+			view:Show()
+			view:SetTab(pill.key)
+			assert.truthy(#Headings() > 0)
+			for i = 1, view.used do
+				assert.is_true(view.selected == view.rows[i], "row " .. i)
+				FakeUI.cursor = { 500, view:CursorY() - ns.Options.Get("slideStep") }
+				FakeUI.Update()
+			end
+		end)
+
+		it("leave no strip between them that no row takes clicks on, headings included", function()
+			Each(function(style)
+				view:Render(Entries(categories, 2), FOOD)
+				view:Show()
+				view:SetTab(pill.key)
+				local headings = Headings()
+				assert.truthy(#headings > 0, style)
+				-- A row takes clicks from HitTop to HitBottom (depths from the list's top).
+				local function HitTop(row) return row.top + row.hitInsets[3] end
+				local function HitBottom(row) return Bottom(row) - row.hitInsets[4] end
+				assert.truthy(HitTop(view.rows[1]) <= headings[1].top, style)
+				for i = 2, view.used do
+					assert.truthy(HitTop(view.rows[i]) <= HitBottom(view.rows[i - 1]), style .. " row " .. i)
+				end
+			end)
 		end)
 	end)
 
@@ -123,42 +292,28 @@ describe("ListView with buff entries", function()
 			end
 		end
 
+		-- From now on every pill shows a count of many digits, so the pills need more than the skin's
+		-- width.
+		local function LongCounts()
+			local counts = ns.Groups.Counts
+			ns.Groups.Counts = function(entries)
+				local out = counts(entries)
+				for key, n in pairs(out) do out[key] = n * 10 ^ 9 end
+				return out
+			end
+		end
+
+		local function OnScreen()
+			local p = view.frame.points[1]
+			return p.x >= 0 and p.x + view.frame:GetWidth() <= UIParent:GetWidth()
+		end
+
 		it("is the skin's with food and drink only", function()
 			Each(function(style, m)
 				view:Render(Entries({}), FOOD)
 				view:Show()
 				assert.equals(m.rowWidth, view.rows[1]:GetWidth(), style)
 				assert.equals(m.inset, view.frame:GetWidth() - Right(view.rows[1]), style)
-			end)
-		end)
-
-		it("grows with the pills when they need more: rows, gear and panel with them, still on screen", function()
-			FakeUI.cursor = { 1900, 600 }
-			Each(function(style, m)
-				view:Render(Entries(categories), FOOD)
-				view:Show()
-				local last = view.tabs[categories[#categories].key]
-				assert.truthy(Right(last) + m.gearSize > view.tabs.all.left + m.rowWidth, style .. ": these pills fit the skin's width")
-				assert.truthy(view.gear.left >= Right(last), style)
-				assert.truthy(view.rows[1]:GetWidth() > m.rowWidth, style)
-				local gap = Right(view.rows[1]) - Right(view.gear)
-				assert.truthy(gap >= 0 and gap <= 4, style)
-				assert.equals(m.inset, view.frame:GetWidth() - Right(view.rows[1]), style)
-				local p = view.frame.points[1]
-				assert.truthy(p.x >= 0 and p.x + view.frame:GetWidth() <= UIParent:GetWidth(), style)
-			end)
-		end)
-
-		it("stays on screen when the first buff items arrive while it is open", function()
-			FakeUI.cursor = { 1900, 600 }
-			Each(function(style)
-				view:Render(Entries({}), FOOD)
-				view:Show()
-				local before = view.frame:GetWidth()
-				view:Render(Entries(categories), FOOD)
-				assert.truthy(view.frame:GetWidth() > before, style)
-				local p = view.frame.points[1]
-				assert.truthy(p.x >= 0 and p.x + view.frame:GetWidth() <= UIParent:GetWidth(), style)
 			end)
 		end)
 
@@ -173,25 +328,90 @@ describe("ListView with buff entries", function()
 				end
 			end)
 		end)
+
+		it("grows with the pills when they need more: rows, gear and panel with them, still on screen", function()
+			FakeUI.cursor = { 1900, 600 }
+			LongCounts()
+			Each(function(style, m)
+				view:Render(Entries(categories), FOOD)
+				view:Show()
+				local last = view.tabs[pill.key]
+				assert.truthy(Right(last) + m.gearSize > view.tabs.all.left + m.rowWidth, style .. ": these pills fit the skin's width")
+				assert.truthy(view.gear.left >= Right(last), style)
+				assert.truthy(view.rows[1]:GetWidth() > m.rowWidth, style)
+				local gap = Right(view.rows[1]) - Right(view.gear)
+				assert.truthy(gap >= 0 and gap <= 4, style)
+				assert.equals(m.inset, view.frame:GetWidth() - Right(view.rows[1]), style)
+				assert.is_true(OnScreen(), style)
+			end)
+		end)
+
+		it("stays on screen when it grows while it is open", function()
+			FakeUI.cursor = { 1900, 600 }
+			local counts = ns.Groups.Counts
+			Each(function(style)
+				ns.Groups.Counts = counts
+				view:Render(Entries({}), FOOD)
+				view:Show()
+				local before = view.frame:GetWidth()
+				LongCounts()
+				view:Render(Entries(categories), FOOD)
+				assert.truthy(view.frame:GetWidth() > before, style)
+				assert.is_true(OnScreen(), style)
+			end)
+		end)
 	end)
 
-	describe("title and empty text", function()
-		it("names the shown pill in the panel title", function()
-			ns.Options.db.style = "blizzlike"
-			view:Render(Entries(categories), FOOD)
+	describe("height", function()
+		local function Top() return view.frame.points[1].y end
+		local function Foot() return Top() - view.frame:GetHeight() end
+
+		-- More buff rows than food rows: Buffs is the taller list.
+		local function OpenTall(opts)
+			view:Render(Entries(categories, 3), FOOD)
+			view:Show(opts)
+		end
+
+		it("moves the list up when Buffs is taller than the room below, and leaves it there on a shorter pill", function()
+			FakeUI.cursor = { 500, 30 }
+			OpenTall()
+			local top, height = Top(), view.frame:GetHeight()
+			view:SetTab(pill.key)
+			assert.truthy(view.frame:GetHeight() > height)
+			assert.truthy(Top() > top)
+			assert.truthy(Foot() >= 0 and Top() <= UIParent:GetHeight())
+			local moved = Top()
+			view:SetTab("all")
+			assert.equals(moved, Top())
+		end)
+
+		it("is placed afresh at the next open", function()
+			FakeUI.cursor = { 500, 30 }
+			OpenTall()
+			local top = Top()
+			view:SetTab(pill.key)
+			view:HideNow()
 			view:Show()
+			assert.equals(top, Top())
+		end)
+
+		it("moves nothing when there is room below", function()
+			FakeUI.cursor = { 500, 900 }
+			OpenTall()
+			local top = Top()
 			for _, tab in ipairs(ns.Groups.Tabs(view.entries)) do
 				view:SetTab(tab.key)
-				assert.equals(tab.buff and tab.label or FOOD.label, view.panel.Title:GetText())
+				assert.equals(top, Top(), tab.key)
 			end
 		end)
 
-		it("says on All what it says with empty bags, when the bags hold only buff items", function()
-			view:Render({}, FOOD)
-			local empty = view.empty:GetText()
-			view:Render({ Buffs.Entry(categories[1], 101) }, FOOD)
-			assert.is_true(view.empty:IsOwnShown())
-			assert.equals(empty, view.empty:GetText())
+		it("opened above an action bar, does not grow down over the bar", function()
+			local anchor = { frame = CreateFrame("Button", nil, UIParent), centerX = 960, top = 100, bottom = 40 }
+			OpenTall({ anchor = anchor, press = true })
+			local foot = Foot()
+			assert.truthy(foot >= anchor.top)
+			view:SetTab(pill.key)
+			assert.equals(foot, Foot())
 		end)
 	end)
 
@@ -206,7 +426,7 @@ describe("ListView with buff entries", function()
 		local function Tip() return view.tooltip end
 		local function TipShown() return Tip() ~= nil and Tip():IsOwnShown() end
 		local function LightBuffRow()
-			view:SetTab(category.key)
+			view:SetTab(pill.key)
 			FakeUI.Run(view.rows[1], "OnEnter")
 		end
 
@@ -246,12 +466,12 @@ describe("ListView with buff entries", function()
 			assert.is_false(TipShown())
 		end)
 
-		it("follows the lit row to another buff pill", function()
+		it("follows the lit row to another buff row", function()
 			view:Show()
 			LightBuffRow()
-			view:SetTab(categories[2].key)
+			FakeUI.Run(view.rows[2], "OnEnter")
 			assert.is_true(TipShown())
-			assert.equals(view.rows[1].entry.itemID, Tip().item)
+			assert.equals(view.rows[2].entry.itemID, Tip().item)
 			assert.is_false(Tip().item == itemID)
 		end)
 
@@ -290,7 +510,7 @@ describe("ListView with buff entries", function()
 		local function Open(weapons)
 			view:Render(Stone(weapons), FOOD)
 			view:Show()
-			view:SetTab(category.key)
+			view:SetTab(pill.key)
 		end
 
 		local function Slots()
@@ -357,7 +577,7 @@ describe("ListView with buff entries", function()
 				assert.same({}, FakeUI.uses)
 				assert.equals(0, used)
 				assert.same({ Stone({})[3].name }, Shown())
-				assert.is_true(TabShown(category.key))
+				assert.is_true(TabShown(pill.key))
 				assert.is_false(view.stepTitle:IsOwnShown())
 			end)
 		end

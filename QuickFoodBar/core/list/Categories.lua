@@ -1,7 +1,7 @@
 -- Item categories the list can show. Pure Lua: no WoW API.
 -- A category matches by class and subclass (`subClassID`, or a set `subClasses`), or by a set of item
--- IDs (`ids`). A category with `buff` is a pill of its own after Food and Drink, outside "All": its
--- key is the kind of its entries and its label the pill's text; `onWeapon`: its items go on an equipped
+-- IDs (`ids`). A category with `buff` is a group under the Buffs pill, outside "All": its key is the
+-- kind of its entries and its label the group's heading; `onWeapon`: its items go on an equipped
 -- weapon. Add a category to Categories.list.
 local _, ns = ...
 

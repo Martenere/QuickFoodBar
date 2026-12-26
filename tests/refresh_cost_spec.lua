@@ -241,17 +241,17 @@ describe("cost of the open list", function()
 			Install({ items = items, bags = Bag(1, 2, unpack(list)) })
 			Open()
 			assert.same(without, Requested())
-			assert.equals(0, #ns.Groups.Filter(ns.App.view.entries, ns.Categories.Get(next(ids)).key))
+			assert.equals(0, #ns.Groups.Filter(ns.App.view.entries, ns.Groups.BUFFS.key))
 		end)
 
 		it("in slide mode, sets the lit row's tooltip once, not on every frame", function()
 			ns.Options.db.selectMode = "slide"
 			Install({ items = items, bags = Bag(unpack(list)) })
 			Open()
-			local key = next(ids)
-			ns.App.view:SetTab(key)
+			ns.App.view:SetTab(ns.Groups.BUFFS.key)
 			local tooltip = ns.App.view.tooltip
-			assert.equals(ids[key], tooltip.item)
+			assert.equals(ns.App.view.rows[1].entry.itemID, tooltip.item)
+			assert.is_true(ns.App.view.rows[1].entry.buff)
 			local sets = tooltip.itemSets
 			for _ = 1, 5 do FakeUI.Update() end
 			assert.equals(sets, tooltip.itemSets)

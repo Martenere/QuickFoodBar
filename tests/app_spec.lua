@@ -166,7 +166,16 @@ describe("App.Entries with buff items in the bags", function()
 		end
 	end)
 
-	it("puts the client's elixirs and flasks under one pill, scrolls under another, and leaves potions out", function()
+	it("gives each its category's label as its group", function()
+		Install()
+		local entries = ns.App.Entries()
+		for _, category in ipairs(Buffs.Categories(ns)) do
+			assert.equals(category.label, Find(entries, ids[category.key]).group)
+		end
+		assert.is_nil(Find(entries, 1).group)
+	end)
+
+	it("puts the client's elixirs and flasks in one kind, scrolls in another, and leaves potions out", function()
 		local bag = { size = 16 }
 		for id, item in ipairs({ FakeWoW.ELIXIR, FakeWoW.FLASK, FakeWoW.SCROLL, FakeWoW.POTION }) do
 			items[20 + id], bag[id] = item, { itemID = 20 + id, count = 1 }

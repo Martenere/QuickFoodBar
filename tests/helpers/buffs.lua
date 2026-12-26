@@ -42,7 +42,8 @@ end
 
 -- A list entry of the category, as App.Entries makes it. fields (optional): more fields.
 function Buffs.Entry(category, itemID, fields)
-	local entry = { itemID = itemID, count = 1, name = category.label .. " item", icon = 1, kind = category.key, buff = true }
+	local entry = { itemID = itemID, count = 1, name = category.label .. " item", icon = 1, kind = category.key,
+		group = category.label, buff = true }
 	for k, v in pairs(fields or {}) do entry[k] = v end
 	return entry
 end
