@@ -52,6 +52,7 @@
 	<Script file="dev\Diagnostics.lua"/>
 	<Script file="dev\BuffRule.lua"/>
 	<Script file="dev\Harvest.lua"/>
+	<Script file="dev\ApiDump.lua"/>
 	<Script file="dev\Suites.lua"/>
 	<Script file="dev\DevMenu.lua"/>
 	<!--@end-debug@-->
