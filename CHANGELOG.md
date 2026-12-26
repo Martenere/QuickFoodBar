@@ -1,4 +1,4 @@
-# QuickFoodBar next
+# QuickFoodBar 0.5.0
 
 - **New:** The list now also shows your elixirs and flasks, scrolls, weapon items (sharpening stones, oils, poisons) and camp items (campfire kits, tents). They are under one "Buffs" tab after Food and Drink, grouped by kind, in slim rows of one line each. The tab shows only when you carry such an item.
 - **New:** Point at one of these items in the list to see its tooltip next to the list.
