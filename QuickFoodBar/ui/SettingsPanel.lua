@@ -119,9 +119,10 @@ function SettingsPanel.Register(db)
 		return Settings.CreateDropdown(page.category, setting, Options, tooltip)
 	end
 
+	-- Returns the row and its setting.
 	local function Checkbox(page, variable, key, name, tooltip)
 		local setting = Register(page.category, variable, key, Settings.VarType.Boolean, name)
-		return Settings.CreateCheckbox(page.category, setting, tooltip)
+		return Settings.CreateCheckbox(page.category, setting, tooltip), setting
 	end
 
 	local function Child(name)
@@ -146,6 +147,9 @@ function SettingsPanel.Register(db)
 	Header(main, "Look")
 	Dropdown(main, "QuickFoodBar_Style", "style", "Style", SettingsPanel.STYLES,
 		"Blizzlike: one Blizzard panel, like the game's own windows.\n\nNeutral: separate dark brown rows with gold.\n\nHypermodern: floating slim rows with effect chips and a cyan accent.\n\nShows the next time the list opens.")
+	Header(main, "Items")
+	local _, buffItems = Checkbox(main, "QuickFoodBar_BuffItems", "buffItems", SettingsPanel.BUFF_ITEMS.label,
+		SettingsPanel.BUFF_ITEMS.tooltip)
 
 	Settings.RegisterAddOnCategory(mainCategory)
 	SettingsPanel.category = mainCategory
@@ -180,8 +184,9 @@ function SettingsPanel.Register(db)
 		"Grey out food and drink that would be wasted at full health or mana, and buff items whose effect is already active.")
 
 	-- Items: what the list shows besides food and drink.
+	-- The main page's setting again, so both rows show one value.
 	local items = Child("Items")
-	Checkbox(items, "QuickFoodBar_BuffItems", "buffItems", SettingsPanel.BUFF_ITEMS.label, SettingsPanel.BUFF_ITEMS.tooltip)
+	if items ~= main then Settings.CreateCheckbox(items.category, buffItems, SettingsPanel.BUFF_ITEMS.tooltip) end
 
 	-- Style: options of one style each, greyed out unless that style is chosen.
 	local style = Child("Style")

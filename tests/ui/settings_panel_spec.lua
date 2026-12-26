@@ -369,7 +369,8 @@ describe("SettingsPanel.Register", function()
 		local panel = InstallSettings()
 		local pages = WithPages()
 		SettingsPanel.Register(db)
-		assert.same({ "# Open the list", "Show", "Set keybind", "keyMode", "Put on action bar", "# Look", "style" }, Order(panel.rows))
+		assert.same({ "# Open the list", "Show", "Set keybind", "keyMode", "Put on action bar", "# Look", "style",
+			"# Items", "buffItems" }, Order(panel.rows))
 		assert.is_true(pages.Advanced.parent == panel)
 		assert.same({ "# Open the list", "openAt", "instant", "# Pick an item", "selectMode", "slideStep",
 			"# Text", "fullEffectText", "dimWhenFull" },
