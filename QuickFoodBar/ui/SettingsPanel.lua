@@ -52,7 +52,7 @@ SettingsPanel.SELECT_MODES = {
 SettingsPanel.BUFF_ITEMS = {
 	label = "Show buff items",
 	names = "Elixirs, flasks, scrolls, weapon and camp items",
-	tooltip = "On: elixirs, flasks, scrolls, weapon stones and oils, and camp items in your bags get their own tabs after Food and Drink. Off: food and drink only.\n\nShows the next time the list opens.",
+	tooltip = "On: elixirs, flasks, scrolls, weapon stones and oils, and camp items in your bags are listed under a Buffs tab after Food and Drink. Off: food and drink only.\n\nShows the next time the list opens.",
 }
 
 -- The quick overview (HelpBox): the whole list behaviour, for players who look for it.

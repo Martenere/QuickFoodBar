@@ -415,6 +415,26 @@ describe("ListView with buff entries", function()
 		end)
 	end)
 
+	describe("title and empty text", function()
+		it("names the shown pill in the panel title", function()
+			ns.Options.db.style = "blizzlike"
+			view:Render(Entries(categories), FOOD)
+			view:Show()
+			for _, tab in ipairs(ns.Groups.Tabs(view.entries)) do
+				view:SetTab(tab.key)
+				assert.equals(tab.buff and tab.label or FOOD.label, view.panel.Title:GetText())
+			end
+		end)
+
+		it("says on All what it says with empty bags, when the bags hold only buff items", function()
+			view:Render({}, FOOD)
+			local empty = view.empty:GetText()
+			view:Render({ Buffs.Entry(categories[1], 101) }, FOOD)
+			assert.is_true(view.empty:IsOwnShown())
+			assert.equals(empty, view.empty:GetText())
+		end)
+	end)
+
 	describe("tooltip", function()
 		local category, itemID
 

@@ -3,7 +3,7 @@
 -- Usage, in the repo root (scripts/harvest.sh does it after an enUS export):
 --   lua5.1 scripts/buff_items.lua <SavedVariables/QuickFoodBar.lua>
 -- A harvest that is not finished, or has no "other" texts, writes nothing and exits with 2: a list
--- from it would lack items, and their pills would vanish.
+-- from it would lack items, and they would vanish from the Buffs pill.
 local Addon = require("tests.helpers.addon")
 
 local Buff = {
