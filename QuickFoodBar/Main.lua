@@ -173,7 +173,9 @@ SLASH_QUICKFOODBAR1 = "/qfb"
 local toggle = Guarded(function() ns.App.Toggle() end)
 
 SlashCmdList.QUICKFOODBAR = function(msg)
-	if msg == "help" then
+	if msg:match("^%s*$") then
+		ns.SettingsPanel.Open()
+	elseif msg == "help" then
 		ns.HelpBox.Show(ns.SettingsPanel.HOW_TO)
 	elseif msg == "toggle" then
 		toggle() -- the action bar button's macro

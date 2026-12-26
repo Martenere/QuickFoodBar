@@ -73,6 +73,14 @@ describe("Main wiring", function()
 		assert.is_false(List():IsShown())
 	end)
 
+	it("opens the addon's settings page with a bare /qfb", function()
+		local opened = 0
+		ns.SettingsPanel.Open = function() opened = opened + 1 end
+		SlashCmdList.QUICKFOODBAR("")
+		assert.equals(1, opened)
+		assert.equals(0, #FakeUI.printed)
+	end)
+
 	it("shows the quick overview with /qfb help", function()
 		SlashCmdList.QUICKFOODBAR("help")
 		assert.is_true(QuickFoodBarHelp:IsOwnShown())

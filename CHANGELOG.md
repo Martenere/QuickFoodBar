@@ -1,3 +1,3 @@
-# QuickFoodBar 0.4.0
+# QuickFoodBar next
 
-- **New:** The list can now show and hide at once, with no animation. Tick "Show instantly" in Settings > Advanced.
+- **Fix:** Typing `/qfb` now opens the addon's settings. Before, it only printed a hint in chat.
