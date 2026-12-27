@@ -19,6 +19,7 @@ DevMenu.COMMANDS = {
 	{ label = "Export tooltip texts", macro = "/qfb export" },
 	{ label = "Harvest effect texts", macro = "/qfb harvest" },
 	{ label = "Reload", macro = "/reload" },
+	{ label = "Screenshots for the addon page", macro = "/qfb shots" },
 }
 
 local WIDTH, ROW, MAX_KEYS = 300, 26, 9

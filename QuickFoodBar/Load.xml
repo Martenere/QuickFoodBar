@@ -54,6 +54,7 @@
 	<Script file="dev\Harvest.lua"/>
 	<Script file="dev\ApiDump.lua"/>
 	<Script file="dev\Suites.lua"/>
+	<Script file="dev\Shots.lua"/>
 	<Script file="dev\DevMenu.lua"/>
 	<!--@end-debug@-->
 	<Script file="Main.lua"/>

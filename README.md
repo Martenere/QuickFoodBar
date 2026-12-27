@@ -57,7 +57,8 @@ scripts/package.sh                       # build the release zip into .release/
 ```
 
 Add `--watch` to `sync.sh` to copy on every save (needs `inotify-tools`), then `/reload` in game.
-The screenshots are made with `scripts/screens.sh`, which runs
+The screenshots are made in game: `/qfb shots`, then `scripts/shots.sh` (needs ImageMagick).
+`scripts/screens.sh` makes them out of game with
 [wow-ui-sim](https://github.com/Osso/wow-ui-sim) in Docker.
 
 ## Thanks
@@ -67,7 +68,7 @@ The screenshots are made with `scripts/screens.sh`, which runs
   point and inspiration for this addon. The first versions were a wheel built on that code (MIT
   licensed) before it became a list.
 - [wow-ui-sim](https://github.com/Osso/wow-ui-sim) by Osso. It runs the addon outside the game, so
-  the screenshots of the styles above are made without opening WoW.
+  screenshots of the styles can be made without opening WoW.
 
 ## License
 

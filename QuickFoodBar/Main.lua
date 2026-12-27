@@ -189,6 +189,8 @@ SlashCmdList.QUICKFOODBAR = function(msg)
 		ns.DevMenu.Toggle() -- for development: the commands above in one window
 	elseif ns.Diagnostics and (msg == "selftest" or msg == "selftest shots") then
 		ns.Diagnostics.Request(msg == "selftest shots") -- for development: see scripts/selftest.sh
+	elseif ns.Shots and msg == "shots" then
+		ns.Shots.Start() -- for development: see scripts/shots.sh
 	elseif ns.Harvest and (msg == "harvest" or msg == "harvest restart") then
 		ns.Harvest.Start(msg == "harvest restart") -- for development: see scripts/harvest.sh
 	elseif ns.ApiDump and msg == "api" then
