@@ -6,11 +6,11 @@ local G = NORMAL_FONT_COLOR or { r = 1, g = 0.82, b = 0 }
 local GOLD = { G.r, G.g, G.b }
 
 local ICON, PAD, TEXT_GAP = 30, 4, 7
-local KEY_SIZE, KEY_GAP, KEY_RADIUS = 17, 4, 3 -- odd size, so the number has a middle pixel
+local KEY_SIZE, KEY_GAP, KEY_RADIUS, KEY_FONT_SIZE = 17, 4, 3, 11
 local BG = { 0.08, 0.06, 0.04, 0.55 }
 local GLOW_ALPHA = 0.3
 local ACCENT_WIDTH = 2
-local KEY_FILL = { 0.07, 0.06, 0.05 } -- opaque: see Chrome.RoundRect
+local KEY_FILL = { 0.07, 0.06, 0.05 } -- opaque: it covers the rim's middle
 local KEY_RIM, KEY_RIM_LIT = { 0.27, 0.25, 0.22 }, { GOLD[1] * 0.9, GOLD[2] * 0.9, GOLD[3] * 0.9 }
 local KEY_TEXT = { 0.8, 0.8, 0.78 }
 local KEY_FONT = NumberFontNormal and NumberFontNormal:GetFont() or "Fonts\\ARIALN.TTF" -- action bar digits
@@ -22,6 +22,22 @@ local TAB = {
 }
 
 local Row = {}
+
+-- The cap in screen pixels (see Chrome.PixelLayer): the rim a unit thick and at least a pixel, the
+-- cap a pixel wider or narrower when that leaves the digit the same room on both sides.
+local function FitKeyCap(layer, k)
+	local whole = ns.Chrome.Whole
+	layer.Key:SetFont(KEY_FONT, math.max(1, whole(KEY_FONT_SIZE * k)), "")
+	local size = whole(KEY_SIZE * k)
+	if (size - whole(layer.Key:GetStringWidth())) % 2 == 1 then size = size + (KEY_SIZE * k < size and -1 or 1) end
+	local rim = math.max(1, whole(k))
+	local radius = math.max(rim + 1, whole(KEY_RADIUS * k))
+	ns.Chrome.SetRound(layer.Rim, radius, 0)
+	ns.Chrome.SetRound(layer.Fill, radius - rim, rim)
+	-- The font draws its "1" right of the middle of the digit's box.
+	ns.Chrome.CenterText(layer.Key, layer, size, size, layer.Key:GetText() == "1" and -rim or 0)
+	return size, size
+end
 
 local function NewRow(parent, name, handlers)
 	local row = ns.RowButton.New(parent, name, handlers)
@@ -58,13 +74,12 @@ local function NewRow(parent, name, handlers)
 	row.KeyCap = CreateFrame("Frame", nil, row)
 	row.KeyCap:SetSize(KEY_SIZE, KEY_SIZE)
 	row.KeyCap:SetPoint("RIGHT", row, "TOPLEFT", -KEY_GAP, -(PAD + ICON / 2))
-	row.KeyCap.Rim = ns.Chrome.RoundRect(row.KeyCap, KEY_RADIUS, 0, 0, KEY_RIM)
-	ns.Chrome.RoundRect(row.KeyCap, KEY_RADIUS - 1, 1, 1, KEY_FILL)
-	row.Key = row.KeyCap:CreateFontString(nil, "OVERLAY")
-	row.Key:SetFont(KEY_FONT, 11, "OUTLINE")
-	row.Key:SetAllPoints()
-	row.Key:SetJustifyH("CENTER")
-	row.Key:SetJustifyV("MIDDLE")
+	local layer = ns.Chrome.PixelLayer(row.KeyCap, FitKeyCap)
+	layer.Rim, layer.Fill = ns.Chrome.Round(layer, 0), ns.Chrome.Round(layer, 1)
+	layer.Fill:SetVertexColor(KEY_FILL[1], KEY_FILL[2], KEY_FILL[3])
+	layer.Key = layer:CreateFontString(nil, "OVERLAY")
+	layer.Key:SetFont(KEY_FONT, KEY_FONT_SIZE, "")
+	row.KeyCap.layer, row.KeyCap.Rim, row.Key = layer, { layer.Rim }, layer.Key
 
 	row.Name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	row.Name:SetJustifyH("LEFT")
@@ -87,7 +102,10 @@ function Row:Paint(entry, key)
 	self.Icon:SetTexture(entry.icon or ns.RowButton.UNKNOWN_ICON)
 	self.Icon:SetVertexColor(ns.RowButton.IconTint(entry):GetRGB())
 	self.Count:SetText(entry.count > 1 and entry.count or "")
-	self.Key:SetText(key or "")
+	if key ~= self.Key:GetText() then
+		self.Key:SetText(key or "")
+		ns.Chrome.Refit(self.KeyCap.layer) -- the cap follows the digit's width
+	end
 	self.KeyCap:SetShown(key ~= nil)
 	self.Name:SetText(entry.name or "")
 	self.Name:SetTextColor(ns.RowButton.NameColorObject(entry, GOLD):GetRGB())
@@ -147,7 +165,7 @@ end
 function Row:SetSelected(selected)
 	self.Glow:SetShown(selected)
 	self.Accent:SetShown(selected)
-	ns.Chrome.SetColor(self.KeyCap.Rim, selected and KEY_RIM_LIT or KEY_RIM)
+	ns.Chrome.SetTint(self.KeyCap.Rim, selected and KEY_RIM_LIT or KEY_RIM)
 	local text = selected and GOLD or KEY_TEXT
 	self.Key:SetTextColor(text[1], text[2], text[3])
 end

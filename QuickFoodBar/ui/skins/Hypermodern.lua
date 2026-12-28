@@ -49,6 +49,27 @@ end
 
 local Row = {}
 
+-- The chip's text in the small UI font, sized in pixels for the chip's pixel layer.
+local function SetChipFont(chip, k)
+	local file, size, flags = "Fonts\\FRIZQT__.TTF", 10, ""
+	if GameFontHighlightSmall then file, size, flags = GameFontHighlightSmall:GetFont() end
+	size = math.max(1, ns.Chrome.Whole(size * k))
+	if file ~= chip.fontFile or size ~= chip.fontSize then
+		chip.fontFile, chip.fontSize = file, size
+		chip.Text:SetFont(file, size, flags or "")
+	end
+end
+
+-- The chip in screen pixels (see Chrome.PixelLayer).
+local function FitChip(layer, k)
+	local chip, whole = layer:GetParent(), ns.Chrome.Whole
+	SetChipFont(chip, k)
+	local width, height = math.max(3, whole(chip:GetWidth() * k)), math.max(3, whole(CHIP_HEIGHT * k))
+	ns.Chrome.SetRound(chip.Bg[1], math.min(whole(RADIUS * k), math.floor((math.min(width, height) - 1) / 2)), 0)
+	ns.Chrome.CenterText(chip.Text, layer, width, height)
+	return width, height
+end
+
 local function NewRow(parent, name, handlers)
 	local row = ns.RowButton.New(parent, name, handlers)
 	row.Bg = ns.Chrome.SoftRect(row, ROW_RADIUS, 0)
@@ -99,9 +120,11 @@ function Row:Chip(i)
 	local chip = self.chips[i]
 	if not chip then
 		chip = CreateFrame("Frame", nil, self)
-		chip.Bg = ns.Chrome.RoundRect(chip, RADIUS, 0, 0, { 1, 1, 1 }) -- white, tinted per chip
-		chip.Text = chip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		chip.Text:SetPoint("CENTER")
+		chip.layer = ns.Chrome.PixelLayer(chip, FitChip)
+		chip.Bg = { ns.Chrome.Round(chip.layer, 0) } -- white, tinted per chip
+		chip.Text = chip.layer:CreateFontString(nil, "OVERLAY")
+		chip.Text:SetShadowColor(0, 0, 0, 1)
+		chip.Text:SetShadowOffset(1, -1)
 		self.chips[i] = chip
 	end
 	return chip
@@ -120,6 +143,8 @@ function Row:Paint(entry, key)
 	if self.parts then
 		for i, part in ipairs(self.parts) do
 			local chip, kind = self:Chip(i), part.kind
+			local k = ns.Chrome.PixelsPer(chip)
+			SetChipFont(chip, k)
 			chip.Text:SetText(part.text)
 			-- Health and mana chips turn grey when that resource is full. The client picks the colour
 			-- (health is a secret value), so the colours can be secret: pass them on, never read them.
@@ -133,7 +158,7 @@ function Row:Paint(entry, key)
 			local r, g, b = fill:GetRGB()
 			for _, t in ipairs(chip.Bg) do t:SetVertexColor(r, g, b) end
 			chip.Text:SetTextColor(text:GetRGB())
-			chip:SetSize(chip.Text:GetUnboundedStringWidth() + CHIP_PAD * 2, CHIP_HEIGHT)
+			chip:SetSize(chip.Text:GetUnboundedStringWidth() / k + CHIP_PAD * 2, CHIP_HEIGHT)
 			chip:Show()
 		end
 	elseif not self.slim then

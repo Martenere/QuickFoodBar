@@ -1,7 +1,9 @@
 -- Fake WoW frame API for UI specs: frames, textures, font strings, cursor, time and events.
 -- Records what the code asks for (points, shown state, attributes, colours) so tests can read it back.
 --
--- FakeUI.Install({ cursor = { 500, 600 }, time = 0 })
+-- FakeUI.Install({ cursor = { 500, 600 }, time = 0, pixels = { 1920, 1080 } })
+--   pixels: the screen in physical pixels. The client counts 768 units up it at scale 1, so the
+--   default, 768 pixels high, gives one pixel per unit. FakeUI.pixels changes it later.
 -- FakeUI.Fire(event, ...)   -- send an event to every frame that registered it
 -- FakeUI.SetTime(t)         -- move GetTime()
 -- FakeUI.bindings            -- override key bindings: key -> button name
@@ -51,17 +53,28 @@ function Region:SetSize(w, h) self.width, self.height = w, h end
 function Region:SetWidth(w) self.width = w end
 function Region:SetHeight(h) self.height = h end
 function Region:GetWidth() return self.width end
--- Screen positions are not modelled: a region is nowhere until the client lays it out.
-function Region:GetLeft() end
-function Region:GetTop() end
+-- Screen positions are not modelled: a region is nowhere until the client lays it out, or the test
+-- sets region.screen = { left, top } (in the region's own units, from the screen's bottom left).
+function Region:GetLeft() return self.screen and self.screen[1] end
+function Region:GetTop() return self.screen and self.screen[2] end
 function Region:GetHeight() return self.height end
-function Region:GetEffectiveScale() return 1 end
+function Region:SetScale(scale) self.scale = scale end
+function Region:GetScale() return self.scale or 1 end
+function Region:SetIgnoreParentScale(ignore) self.ignoreParentScale = ignore end
+function Region:GetEffectiveScale()
+	local parent = not self.ignoreParentScale and self.parent
+	return self:GetScale() * (parent and parent:GetEffectiveScale() or 1)
+end
 
 -- Textures
 function Region:SetTexture(t) self.texture = t end
 function Region:SetColorTexture(...) self.colorTexture = { ... } end
 function Region:SetGradient(orientation, from, to) self.gradient = { orientation, from, to } end
 function Region:SetTexCoord(...) end
+function Region:SetTextureSliceMargins(...) self.sliceMargins = { ... } end
+function Region:SetTextureSliceMode(mode) self.sliceMode = mode end
+function Region:SetSnapToPixelGrid(snap) self.snapToPixelGrid = snap end
+function Region:SetTexelSnappingBias(bias) self.texelSnappingBias = bias end
 
 -- Font strings: text width CHAR_WIDTH per character; wraps to `width` when word wrap is on.
 function Region:SetText(text) self.text = text end
@@ -70,6 +83,7 @@ function Region:SetTextColor(r, g, b) self.textColor = { r, g, b } end
 function Region:SetJustifyH() end
 function Region:SetJustifyV() end
 function Region:SetShadowOffset(x, y) self.shadow = { x, y } end
+function Region:SetShadowColor(...) self.shadowColor = { ... } end
 function Region:SetFont(font, size, flags) self.font = { font, size, flags } end
 function Region:SetWordWrap(wrap) self.wrap = wrap end
 function Region:SetMaxLines(n) self.maxLines = n end
@@ -200,6 +214,11 @@ function FakeUI.Install(world)
 			SetRGBA = function(c, r2, g2, b2, a2) c.r, c.g, c.b, c.a = r2, g2, b2, a2 end }
 	end
 	GetCursorPosition = function() return FakeUI.cursor[1], FakeUI.cursor[2] end
+	FakeUI.pixels = world.pixels or { 1366, 768 }
+	GetPhysicalScreenSize = function() return FakeUI.pixels[1], FakeUI.pixels[2] end
+	FakeUI.hadEnum = Enum
+	Enum = Enum or {}
+	Enum.UITextureSliceMode = { Stretched = 0, Tiled = 1 }
 	GetTime = function() return FakeUI.time end
 	FakeUI.printed = {}
 	print = function(...) table.insert(FakeUI.printed, table.concat({ tostringall(...) }, " ")) end
@@ -238,7 +257,9 @@ end
 function FakeUI.Uninstall()
 	CreateFrame, UIParent, CreateColor, GetCursorPosition, GetTime, EnumerateFrames = nil, nil, nil, nil, nil, nil
 	geterrorhandler, SlashCmdList, UISpecialFrames, GetBuildInfo, C_Timer = nil, nil, nil, nil, nil
-	SetOverrideBindingClick, ClearOverrideBindings = nil, nil
+	SetOverrideBindingClick, ClearOverrideBindings, GetPhysicalScreenSize = nil, nil, nil
+	if Enum then Enum.UITextureSliceMode = nil end
+	if not FakeUI.hadEnum then Enum = nil end
 	print = _G.realprint or print
 end
 

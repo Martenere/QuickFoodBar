@@ -442,7 +442,7 @@ Diagnostics.API = {
 		"Settings.CreateDropdown", "Settings.CreateSlider", "Settings.CreateSliderOptions",
 		"Settings.CreateControlTextContainer", "Settings.OpenToCategory", "CreateSettingsButtonInitializer",
 		"C_PlayerInfo.CanUseItem", "GetInventoryItemID", "C_UnitAuras.GetPlayerAuraBySpellID",
-		"C_Item.GetWeaponEnchantInfo", "C_Item.GetItemCooldown",
+		"C_Item.GetWeaponEnchantInfo", "C_Item.GetItemCooldown", "GetPhysicalScreenSize",
 	},
 	optional = {
 		"C_TooltipInfo.GetItemByID", "C_Item.GetItemIconByID", "C_Item.GetItemQualityColor",

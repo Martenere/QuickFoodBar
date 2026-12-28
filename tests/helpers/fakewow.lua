@@ -84,7 +84,8 @@ function FakeWoW.Install(world)
 	UnitPowerMax = function(_, powerType) assert(powerType == 0); return mana[2] end
 	issecretvalue = function(v) return getmetatable(v) == SECRET end
 
-	Enum = { PowerType = { Mana = 0 }, LuaCurveType = { Step = 1 } }
+	Enum = { PowerType = { Mana = 0 }, LuaCurveType = { Step = 1 },
+		UITextureSliceMode = Enum and Enum.UITextureSliceMode } -- FakeUI's, when it is installed
 	C_CurveUtil = {
 		CreateColorCurve = function()
 			local curve = { points = {} }

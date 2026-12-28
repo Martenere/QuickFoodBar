@@ -1,5 +1,6 @@
--- Drawing helpers for skins: 1 px borders, rounded rects and a box tab. No colours of its own.
-local _, ns = ...
+-- Drawing helpers for skins: 1 px borders, rounded rects, pixel layers and a box tab. No colours of
+-- its own.
+local addonName, ns = ...
 
 local Chrome = {}
 ns.Chrome = Chrome
@@ -28,27 +29,91 @@ function Chrome.SetBorder(edges, color)
 	for _, t in ipairs(edges) do t:SetColorTexture(color[1], color[2], color[3], color[4]) end
 end
 
--- Rounded rectangle from three rects, each corner cut in a small stair. inset moves it in (1 for a
--- fill inside a rim). Colours must be opaque: the rects overlap. Recolour with Chrome.SetColor,
--- change the radius with Chrome.Reshape.
-function Chrome.RoundRect(frame, radius, inset, sublevel, color)
-	local rects = {}
-	for i = 1, 3 do rects[i] = frame:CreateTexture(nil, "BACKGROUND", nil, sublevel) end
-	Chrome.Reshape(rects, radius, inset)
-	Chrome.SetColor(rects, color)
-	return rects
+local MEDIA = "Interface\\AddOns\\" .. addonName .. "\\media\\"
+local MAX_RADIUS = 12 -- round-1.tga .. round-12.tga (scripts/round_art.lua)
+Chrome.MAX_RADIUS = MAX_RADIUS
+local SCREEN_UNITS = 768 -- the screen's height in units at scale 1, whatever its height in pixels
+
+local function Whole(v) return math.floor(v + 0.5) end
+Chrome.Whole = Whole
+
+-- Screen pixels per unit of `frame`.
+local screenPixels = SCREEN_UNITS
+function Chrome.PixelsPer(frame)
+	local _, height = GetPhysicalScreenSize()
+	if height and height > 0 then screenPixels = height end
+	return frame:GetEffectiveScale() * screenPixels / SCREEN_UNITS
 end
 
-function Chrome.Reshape(rects, radius, inset)
-	local function Place(t, x, y)
-		t:ClearAllPoints()
-		t:SetPoint("TOPLEFT", x, -y)
-		t:SetPoint("BOTTOMRIGHT", -x, y)
+-- Fit the layer's art when the scale or the parent's size changed, then put the layer's edges on
+-- whole pixels, its centre as near the parent's as that allows.
+local function Settle(layer)
+	local parent, seat = layer:GetParent(), layer.seat
+	local k, width, height = Chrome.PixelsPer(parent), parent:GetWidth(), parent:GetHeight()
+	if k ~= seat.k or width ~= seat.parentWidth or height ~= seat.parentHeight then
+		seat.k, seat.parentWidth, seat.parentHeight, seat.left = k, width, height, nil
+		layer:SetScale(parent:GetEffectiveScale() / k)
+		seat.width, seat.height = layer.fit(layer, k)
+		layer:SetSize(seat.width, seat.height)
 	end
-	Place(rects[1], inset, inset + radius)
-	Place(rects[2], inset + radius, inset)
-	Place(rects[3], inset + 1, inset + 1)
-	rects[3]:SetShown(radius >= 2)
+	local left, top = parent:GetLeft(), parent:GetTop()
+	if not left or not top or (left == seat.left and top == seat.top) then return end
+	seat.left, seat.top = left, top
+	local x, y = (left + width / 2) * k, (top - height / 2) * k
+	layer:ClearAllPoints()
+	layer:SetPoint("CENTER", parent, "CENTER", Whole(x - seat.width / 2) + seat.width / 2 - x,
+		Whole(y - seat.height / 2) + seat.height / 2 - y)
+end
+
+-- A frame over `parent` where one unit is one screen pixel, so art on it lands texel to pixel at
+-- any UI scale. fit(layer, k) shapes that art and returns the layer's width and height in pixels;
+-- k: pixels per unit of the parent. It runs again by itself, and after Chrome.Refit.
+function Chrome.PixelLayer(parent, fit)
+	local layer = CreateFrame("Frame", nil, parent)
+	layer:SetIgnoreParentScale(true)
+	layer:SetPoint("CENTER", parent, "CENTER", 0, 0)
+	layer.fit, layer.seat = fit, {}
+	layer:SetScript("OnShow", Settle)
+	layer:SetScript("OnUpdate", Settle)
+	return layer
+end
+
+-- Shape the layer's art again at its next frame: what the fit measures (a text) changed.
+function Chrome.Refit(layer)
+	layer.seat.k = nil
+end
+
+-- A white rounded rectangle on a pixel layer, smooth at the corners. Shape it with Chrome.SetRound,
+-- colour it with Chrome.SetTint or SetVertexColor.
+function Chrome.Round(layer, sublevel)
+	local t = layer:CreateTexture(nil, "BACKGROUND", nil, sublevel)
+	-- The layer is on whole pixels already; the client's own snap could move a rim and its fill apart.
+	t:SetSnapToPixelGrid(false)
+	t:SetTexelSnappingBias(0)
+	return t
+end
+
+-- Corners of `radius` pixels, the shape `inset` pixels in from the layer's edges (a fill inside a
+-- rim). The radius may be at most half the shape's short side, less half a pixel.
+function Chrome.SetRound(t, radius, inset)
+	radius = math.max(1, math.min(MAX_RADIUS, radius))
+	if radius ~= t.radius then
+		t.radius = radius
+		t:SetTexture(MEDIA .. "round-" .. radius .. ".tga")
+		t:SetTextureSliceMargins(radius, radius, radius, radius)
+		t:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
+	end
+	t:ClearAllPoints()
+	t:SetPoint("TOPLEFT", inset, -inset)
+	t:SetPoint("BOTTOMRIGHT", -inset, inset)
+end
+
+-- Centre a font string on a pixel layer `width` by `height` pixels, on whole pixels: a pixel that
+-- cannot be shared goes to the left and the top. dx (optional): pixels to the right of that.
+function Chrome.CenterText(text, layer, width, height, dx)
+	text:ClearAllPoints()
+	text:SetPoint("TOPLEFT", layer, "TOPLEFT", Whole((width - Whole(text:GetStringWidth())) / 2) + (dx or 0),
+		-Whole((height - Whole(text:GetStringHeight())) / 2))
 end
 
 -- Rounded rectangle that can be see-through: three bands (middle, top and bottom between the
@@ -169,10 +234,6 @@ function Chrome.SetFade(rects, color, left, right)
 		local c = t.corner.side == "left" and from or to
 		t:SetGradient("HORIZONTAL", c, c)
 	end
-end
-
-function Chrome.SetColor(textures, color)
-	for _, t in ipairs(textures) do t:SetColorTexture(color[1], color[2], color[3], 1) end
 end
 
 local BoxTab = {}
