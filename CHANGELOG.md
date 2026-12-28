@@ -1,4 +1,5 @@
-# QuickFoodBar next
+# QuickFoodBar 0.5.2
 
-- **Fix:** A hotkey on the action bar button's slot now opens the list where "List position on screen" says: at the mouse, or at your fixed spot. A click on the button still opens the list by its bar.
-- **New:** "Always open hotkey button by bar" in Settings > Advanced. Tick it to have that hotkey open the list by the bar too, as before.
+- **Fix:** A hotkey on the action bar button now opens the list at your "List position on screen".
+- Clicking the button still opens the list by the bar.
+- Want it as before? Tick "Always open hotkey button by bar" in Settings > Advanced. The hotkey then opens the list by the bar again.
