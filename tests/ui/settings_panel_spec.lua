@@ -372,7 +372,7 @@ describe("SettingsPanel.Register", function()
 		assert.same({ "# Open the list", "Show", "Set keybind", "keyMode", "Put on action bar", "# Look", "style",
 			"# Items", "buffItems" }, Order(panel.rows))
 		assert.is_true(pages.Advanced.parent == panel)
-		assert.same({ "# Open the list", "openAt", "instant", "# Pick an item", "selectMode", "slideStep",
+		assert.same({ "# Open the list", "openAt", "buttonByBar", "instant", "# Pick an item", "selectMode", "slideStep",
 			"# Text", "fullEffectText", "dimWhenFull" },
 			Order(pages.Advanced.rows))
 		assert.is_true(pages.Style.parent == panel)

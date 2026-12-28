@@ -10,6 +10,7 @@ Options.DEFAULTS = {
 	dimWhenFull = true, -- grey the name and icon of wasted items: health/mana-only food at full, buff items whose effect is active
 	keyMode = "hold", -- "hold": the list shows while the key is held; "press": a press opens or closes it
 	openAt = "mouse", -- "mouse": first row under the cursor; "fixed": first row at openX, openY
+	buttonByBar = false, -- true: the action bar button opens the list by its bar, not by openAt
 	instant = false, -- true: the list shows and hides at once, with no fade, fold or slide
 	openX = 0, openY = 0, -- fixed position: offset of the first row's middle from the screen centre (UI units)
 	selectMode = "free", -- "free": the lit row is the row under the mouse; "slide": see ListView

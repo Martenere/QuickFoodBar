@@ -144,7 +144,7 @@ function SettingsPanel.Register(db)
 	Dropdown(main, "QuickFoodBar_KeyMode", "keyMode", "Key behaviour", SettingsPanel.KEY_MODES,
 		"Hold: the list shows while you hold the key.\n\nPress once: a press opens the list and it stays open; a click outside the list (it still reaches the world), a right-click on a row, Escape or the key again closes it. Left-click on a row uses it in both.")
 	Button(main, "Action bar button", "Put on action bar", PickUpActionButton,
-		"Puts a QuickFoodBar macro on your cursor: drop it on an action bar slot. Pressing the slot opens the list next to it; pressing it again closes it. Uses one account macro slot.")
+		"Puts a QuickFoodBar macro on your cursor: drop it on an action bar slot. Pressing the slot opens the list; pressing it again closes it. Uses one account macro slot.")
 	Header(main, "Look")
 	Dropdown(main, "QuickFoodBar_Style", "style", "Style", SettingsPanel.STYLES,
 		"Blizzlike: one Blizzard panel, like the game's own windows.\n\nNeutral: separate dark brown rows with gold.\n\nHypermodern: floating slim rows with effect chips and a cyan accent.\n\nShows the next time the list opens.")
@@ -160,6 +160,8 @@ function SettingsPanel.Register(db)
 	Header(advanced, "Open the list")
 	Dropdown(advanced, "QuickFoodBar_OpenAt", "openAt", "List position on screen", SettingsPanel.OPEN_AT,
 		"Follow the mouse: the strongest item opens under the cursor.\n\nFixed spot: the list opens at one spot, the middle of the screen until you move it. To move it, open Edit Mode (Game Menu > Edit Mode) and drag the QuickFoodBar box.")
+	Checkbox(advanced, "QuickFoodBar_ButtonByBar", "buttonByBar", "Always open hotkey button by bar",
+		"Off: the action bar button opens the list where List position on screen says, like the key.\n\nOn: the action bar button always opens the list by its bar instead.\n\nOnly changes the action bar button, clicked or pressed by its hotkey. The QuickFoodBar key set under Set keybind is not affected.")
 	Checkbox(advanced, "QuickFoodBar_Instant", "instant", "Show instantly",
 		"On: the list shows and hides at once, with no animation. Off: it fades in and out.")
 	Header(advanced, "Pick an item")
