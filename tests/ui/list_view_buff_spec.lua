@@ -451,7 +451,7 @@ describe("ListView with buff entries", function()
 
 		it("opened above an action bar, does not grow down over the bar", function()
 			local anchor = { frame = CreateFrame("Button", nil, UIParent), centerX = 960, top = 100, bottom = 40 }
-			ns.Options.db.buttonByBar = true
+			anchor.frame.mouseOver = true
 			OpenTall({ anchor = anchor, press = true })
 			local foot = Foot()
 			assert.truthy(foot >= anchor.top)

@@ -77,16 +77,28 @@ describe("ListView", function()
 			anchor = { frame = CreateFrame("Button", nil, UIParent), centerX = 960, top = 100, bottom = 40 }
 		end)
 
-		it("opens just above the button's bar, centred on the button, when set to open by the bar", function()
-			ns.Options.db.buttonByBar = true
-			ns.Options.db.openAt = "fixed"
-			view:Show({ anchor = anchor, press = true })
-			local p = view.frame.points[1]
-			assert.equals(960, p.x + view.frame:GetWidth() / 2)
-			assert.equals(106, p.y - view.frame:GetHeight())
+		local function OpensByTheBar()
+			for openAt in pairs(ns.Options.CHOICES.openAt) do
+				ns.Options.db.openAt = openAt
+				view:Show({ anchor = anchor, press = true })
+				local p = view.frame.points[1]
+				assert.equals(960, p.x + view.frame:GetWidth() / 2, openAt)
+				assert.equals(106, p.y - view.frame:GetHeight(), openAt)
+				view:HideNow()
+			end
+		end
+
+		it("clicked, opens just above the button's bar, centred on the button, whatever the list position", function()
+			anchor.frame.mouseOver = true
+			OpensByTheBar()
 		end)
 
-		it("opens where the list position says, like the key", function()
+		it("pressed by its hotkey, opens by the bar when set to always open there", function()
+			ns.Options.db.buttonByBar = true
+			OpensByTheBar()
+		end)
+
+		it("pressed by its hotkey, opens where the list position says, like the key", function()
 			for openAt in pairs(ns.Options.CHOICES.openAt) do
 				ns.Options.db.openAt = openAt
 				ns.Options.db.openX, ns.Options.db.openY = -300, 100
