@@ -161,7 +161,7 @@ function SettingsPanel.Register(db)
 	Dropdown(advanced, "QuickFoodBar_OpenAt", "openAt", "List position on screen", SettingsPanel.OPEN_AT,
 		"Follow the mouse: the strongest item opens under the cursor.\n\nFixed spot: the list opens at one spot, the middle of the screen until you move it. To move it, open Edit Mode (Game Menu > Edit Mode) and drag the QuickFoodBar box.")
 	Checkbox(advanced, "QuickFoodBar_ButtonByBar", "buttonByBar", "Always open hotkey button by bar",
-		"Off: the action bar button opens the list where List position on screen says, like the key.\n\nOn: the action bar button always opens the list by its bar instead.\n\nOnly changes the action bar button, clicked or pressed by its hotkey. The QuickFoodBar key set under Set keybind is not affected.")
+		"Off: the action bar button opens the list where List position on screen says, like the key.\n\nOn: the action bar button always opens the list by its bar instead. Tick this if you click the button with the mouse: the list then opens beside the button, and a second click on the button closes it.\n\nOnly changes the action bar button, clicked or pressed by its hotkey. The QuickFoodBar key set under Set keybind is not affected.")
 	Checkbox(advanced, "QuickFoodBar_Instant", "instant", "Show instantly",
 		"On: the list shows and hides at once, with no animation. Off: it fades in and out.")
 	Header(advanced, "Pick an item")

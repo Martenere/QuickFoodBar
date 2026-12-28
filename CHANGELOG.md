@@ -1,4 +1,4 @@
-# QuickFoodBar 0.5.1
+# QuickFoodBar next
 
-- **Fix:** The key caps in the Neutral look and the effect chips in Hypermodern are smooth at any UI scale.
-- **Fix:** The key numbers sit in the middle of their caps.
+- **Fix:** The action bar button now opens the list where "List position on screen" says: at the mouse, or at your fixed spot.
+- **New:** "Always open hotkey button by bar" in Settings > Advanced. Tick it to have the action bar button open the list beside its bar, as before.

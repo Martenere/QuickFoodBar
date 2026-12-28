@@ -101,14 +101,6 @@ describe("ListView", function()
 			end
 		end)
 
-		it("leaves a click on the button to the macro wherever the list opened", function()
-			view.watchClicks = true
-			view:Show({ anchor = anchor, press = true })
-			anchor.frame.mouseOver = true
-			FakeUI.Fire("GLOBAL_MOUSE_DOWN", "LeftButton")
-			assert.equals(0, used)
-		end)
-
 		it("stays open like press mode, and leaves a click on the button to the macro", function()
 			view.watchClicks = true
 			view:Show({ anchor = anchor, press = true })
