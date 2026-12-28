@@ -144,7 +144,7 @@ function SettingsPanel.Register(db)
 	Dropdown(main, "QuickFoodBar_KeyMode", "keyMode", "Key behaviour", SettingsPanel.KEY_MODES,
 		"Hold: the list shows while you hold the key.\n\nPress once: a press opens the list and it stays open; a click outside the list (it still reaches the world), a right-click on a row, Escape or the key again closes it. Left-click on a row uses it in both.")
 	Button(main, "Action bar button", "Put on action bar", PickUpActionButton,
-		"Puts a QuickFoodBar macro on your cursor: drop it on an action bar slot. Clicking the slot opens the list next to it; clicking it again closes it. A hotkey on the slot opens the list at your List position on screen. Uses one account macro slot.")
+		"Puts a QuickFoodBar macro on your cursor: drop it on an action bar slot. Click it to open the list by the bar; click again to close. Uses one account macro slot.")
 	Header(main, "Look")
 	Dropdown(main, "QuickFoodBar_Style", "style", "Style", SettingsPanel.STYLES,
 		"Blizzlike: one Blizzard panel, like the game's own windows.\n\nNeutral: separate dark brown rows with gold.\n\nHypermodern: floating slim rows with effect chips and a cyan accent.\n\nShows the next time the list opens.")
@@ -161,7 +161,7 @@ function SettingsPanel.Register(db)
 	Dropdown(advanced, "QuickFoodBar_OpenAt", "openAt", "List position on screen", SettingsPanel.OPEN_AT,
 		"Follow the mouse: the strongest item opens under the cursor.\n\nFixed spot: the list opens at one spot, the middle of the screen until you move it. To move it, open Edit Mode (Game Menu > Edit Mode) and drag the QuickFoodBar box.")
 	Checkbox(advanced, "QuickFoodBar_ButtonByBar", "buttonByBar", "Always open hotkey button by bar",
-		"For a hotkey on the action bar slot that holds the QuickFoodBar button.\n\nOff: that hotkey opens the list where List position on screen says.\n\nOn: that hotkey always opens the list by the bar instead, as a click on the button does.\n\nOnly changes that hotkey. A click on the button always opens the list by its bar, and the QuickFoodBar key set under Set keybind is not affected.")
+		"Off: a hotkey on the action bar button opens the list at List position on screen.\n\nOn: it opens the list by the bar, like a click.\n\nThe QuickFoodBar keybind is not affected.")
 	Checkbox(advanced, "QuickFoodBar_Instant", "instant", "Show instantly",
 		"On: the list shows and hides at once, with no animation. Off: it fades in and out.")
 	Header(advanced, "Pick an item")
