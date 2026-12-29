@@ -88,13 +88,37 @@ describe("ListView", function()
 			end
 		end
 
-		it("clicked, opens just above the button's bar, centred on the button, whatever the list position", function()
+		local function OpensLikeTheKey()
+			view:Show()
+			local want = view.frame.points[1]
+			view:HideNow()
+			view:Show({ anchor = anchor, press = true })
+			local p = view.frame.points[1]
+			assert.equals(want.x, p.x)
+			assert.equals(want.y, p.y)
+			view:HideNow()
+		end
+
+		it("clicked, opens just above the button's bar, centred on the button, when the list follows the mouse", function()
 			anchor.frame.mouseOver = true
-			OpensByTheBar()
+			ns.Options.db.openAt = "mouse"
+			view:Show({ anchor = anchor, press = true })
+			local p = view.frame.points[1]
+			assert.equals(960, p.x + view.frame:GetWidth() / 2)
+			assert.equals(106, p.y - view.frame:GetHeight())
 		end)
 
-		it("pressed by its hotkey, opens by the bar when set to always open there", function()
+		it("clicked, opens at the fixed spot when the list has one", function()
+			anchor.frame.mouseOver = true
+			ns.Options.db.openAt = "fixed"
+			ns.Options.db.openX, ns.Options.db.openY = -300, 100
+			OpensLikeTheKey()
+		end)
+
+		it("opens by the bar when set to always open there, clicked or pressed by its hotkey", function()
 			ns.Options.db.buttonByBar = true
+			OpensByTheBar()
+			anchor.frame.mouseOver = true
 			OpensByTheBar()
 		end)
 
@@ -102,14 +126,7 @@ describe("ListView", function()
 			for openAt in pairs(ns.Options.CHOICES.openAt) do
 				ns.Options.db.openAt = openAt
 				ns.Options.db.openX, ns.Options.db.openY = -300, 100
-				view:Show()
-				local want = view.frame.points[1]
-				view:HideNow()
-				view:Show({ anchor = anchor, press = true })
-				local p = view.frame.points[1]
-				assert.equals(want.x, p.x)
-				assert.equals(want.y, p.y)
-				view:HideNow()
+				OpensLikeTheKey()
 			end
 		end)
 

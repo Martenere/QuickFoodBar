@@ -480,8 +480,7 @@ function View:SetPickClicks()
 end
 
 -- Open on All, placed by Options "openAt", or next to opts.anchor (an action bar button, see
--- ActionBar.Anchor) when that button was clicked or Options "buttonByBar" is on. opts.press: stay
--- open as in press mode. Does nothing while already open.
+-- ActionBar.Anchor). opts.press: stay open as in press mode. Does nothing while already open.
 function View:Show(opts)
 	if self:IsShown() then return end
 	opts = opts or {}
@@ -499,12 +498,14 @@ function View:Show(opts)
 	self.frame:Show()
 	self:Layout()
 	if self.mode == "slide" then self:StartSlide() end
-	-- The mouse on the button means it was clicked; otherwise its slot's hotkey was pressed.
+	-- The mouse on the button means it was clicked; otherwise its slot's hotkey was pressed. A click
+	-- with the list under the cursor would cover the button, so that opens by the bar.
+	local fixed = ns.Options.Get("openAt") == "fixed"
 	local clicked = self.anchor and self.anchor.frame and self.anchor.frame:IsMouseOver()
-	if self.anchor and (clicked or ns.Options.Get("buttonByBar")) then
+	if self.anchor and (ns.Options.Get("buttonByBar") or (clicked and not fixed)) then
 		self:PlaceBeside(self.anchor)
 	else
-		self:Place(ns.Options.Get("openAt") == "fixed")
+		self:Place(fixed)
 	end
 	self:SetClickable(true)
 	if self.instant then self.frame:SetAlpha(1) else self:Animate(false) end
