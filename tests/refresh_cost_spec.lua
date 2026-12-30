@@ -307,6 +307,20 @@ describe("cost of the open list", function()
 			assert.equals(0, scans)
 		end)
 
+		it("keeps waiting for a Use text that is still loading, however many changes come first", function()
+			local bread = Copy(FakeWoW.BREAD, { effectLoading = true })
+			Install({ items = { [1] = bread }, bags = Bag(1) })
+			Open()
+			for _ = 1, 4 * ns.App.MAX_TRIES do
+				for _, change in ipairs(CHANGES) do FakeUI.Fire(unpack(change)) end
+				EndFrame()
+			end
+			bread.effectLoading = nil
+			Burst(1, 1)
+			EndFrame()
+			assert.truthy(ns.App.view.rows[1].entry.detail)
+		end)
+
 		it("marks a buff item active when its aura comes after the bag change of its use", function()
 			local Buffs = require("tests.helpers.buffs")
 			local items, ids = Buffs.Items(ns)

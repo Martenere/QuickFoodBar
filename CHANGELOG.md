@@ -1,4 +1,4 @@
-# QuickFoodBar 0.5.3
+# QuickFoodBar next
 
-- **Change:** With "Fixed spot", clicking the action bar button now opens the list at your fixed spot too.
-- Want it by the bar? Tick "Action bar button opens by bar" in Settings > Advanced.
+- **New:** The list can stay open after you use an item, so you can eat, drink and buff from one open. Set "After using an item" in Settings > Advanced: for every item, or for buff items only.
+- A buff item you just used now turns grey while the list is still open.

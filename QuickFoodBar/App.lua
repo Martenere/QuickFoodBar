@@ -135,7 +135,13 @@ local function SampleEntries()
 end
 
 -- With the debug option debugEffectTexts: App.samples (or all of EffectSamples) instead of the bags.
-function App.Entries()
+-- sameData (optional): no item data can have arrived since the last call, so a Use text that is
+-- still missing does not count as a try.
+function App.Entries(sameData)
+	local function Missed(id)
+		if not sameData then tries[id] = (tries[id] or 0) + 1 end
+		if (tries[id] or 0) <= App.MAX_TRIES then Wait(id) end
+	end
 	App.waiting, App.waitingFor = false, {}
 	local entries, buffs
 	if ns.Options.Get("debugEffectTexts") then entries = SampleEntries() else entries, buffs = BagEntries() end
@@ -149,14 +155,12 @@ function App.Entries()
 		-- show the client's own text meanwhile.
 		local known = effect
 		if effect and effect.partial and effect.stale then
-			tries[id] = (tries[id] or 0) + 1
-			if tries[id] <= App.MAX_TRIES then Wait(id) end
+			Missed(id)
 		elseif effect and effect.partial then
 			Wait(id)
 			known = nil
 		elseif effect == nil then
-			tries[id] = (tries[id] or 0) + 1
-			if tries[id] <= App.MAX_TRIES then Wait(id) end
+			Missed(id)
 		elseif not entry.effectText then
 			texts[id] = text
 		end
@@ -168,22 +172,27 @@ function App.Entries()
 	return entries
 end
 
-function App.Refresh()
+-- sameData: see App.Entries.
+function App.Refresh(sameData)
 	App.queued = false
-	App.view:Render(App.Entries(), App.category)
+	App.view:Render(App.Entries(sameData), App.category)
 end
 
 -- Refresh the open list: on the next frame when Init got `later`, so many calls in one frame make
--- one refresh.
-local function RefreshSoon()
+-- one refresh. sameData: see App.Entries; it holds for the one refresh only when every call said so.
+local newData = false
+local function RefreshSoon(sameData)
 	if not App.later then
-		App.Refresh()
+		App.Refresh(sameData)
 		return
 	end
+	newData = newData or not sameData
 	if App.queued then return end
 	App.queued = true
 	App.later(function()
-		if App.queued and App.view:IsShown() then App.Refresh() end
+		local same = not newData
+		newData = false
+		if App.queued and App.view:IsShown() then App.Refresh(same) end
 		App.queued = false
 	end)
 end
@@ -236,7 +245,7 @@ end
 
 -- The player's auras or weapon effects changed: an open list shows which buff items are active now.
 function App.OnEffectsChanged()
-	if App.view:IsShown() then RefreshSoon() end
+	if App.view:IsShown() then RefreshSoon(true) end
 end
 
 -- Data of `itemID` arrived (GET_ITEM_INFO_RECEIVED). Refresh only an open list that waits for that
