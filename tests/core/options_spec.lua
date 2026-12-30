@@ -58,4 +58,10 @@ describe("Options", function()
 		assert.truthy(Options.ACCENTS[Options.DEFAULTS.accentColor])
 		assert.truthy(Options.ParseHex(Options.DEFAULTS.accentCustom))
 	end)
+
+	it("has a default that is one of the choices, for every choice option", function()
+		for key, choices in pairs(Options.CHOICES) do
+			assert.is_true(choices[Options.DEFAULTS[key]], key)
+		end
+	end)
 end)

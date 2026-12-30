@@ -244,6 +244,18 @@ describe("App.Entries with buff items in the bags", function()
 	it("shows them by default", function()
 		assert.is_true(ns.Options.DEFAULTS.buffItems)
 	end)
+
+	it("tells the view which entries always close the list on use: those of a category that says so", function()
+		Install()
+		local entries, closing = ns.App.Entries(), {}
+		for _, category in ipairs(ns.Categories.list) do
+			if category.closesOnUse then closing[category.key] = true end
+		end
+		assert.truthy(next(closing))
+		for _, entry in ipairs(entries) do
+			assert.equals(closing[entry.kind], entry.closesOnUse, entry.name)
+		end
+	end)
 end)
 
 describe("App.Entries and buff items whose effect is active", function()

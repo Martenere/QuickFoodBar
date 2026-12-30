@@ -107,3 +107,17 @@ describe("how a buff category's effect is seen as active", function()
 		end
 	end)
 end)
+
+describe("which buff categories always close the list on use", function()
+	local Categories = Addon.Load({ "BuffItems", "Categories" }).Categories
+
+	it("is the camp items, placed with one more click", function()
+		assert.is_true(Categories.Get("camp").closesOnUse)
+	end)
+
+	it("is no category that goes on a weapon: there the weapon decides", function()
+		for _, category in ipairs(Categories.list) do
+			if category.onWeapon then assert.is_nil(category.closesOnUse, category.key) end
+		end
+	end)
+end)

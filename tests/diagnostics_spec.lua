@@ -166,4 +166,18 @@ describe("self-test in the client", function()
 		assert.equals(style, QuickFoodBarDB.style)
 		assert.is_false(ns.App.view:IsShown())
 	end)
+
+	it("lets the open list refresh when the player's auras change while the probe collects", function()
+		SlashCmdList.QUICKFOODBAR("selftest")
+		Start(function()
+			local after = C_Timer.After
+			C_Timer.After = function(seconds, fn)
+				if seconds == ns.Diagnostics.REAL_WAIT then FakeUI.Fire("UNIT_AURA", "player") end
+				after(seconds, fn)
+			end
+		end)
+		local result = ResultFor("refresh")
+		assert.truthy(result.data.real.refreshes > 0, "the aura change did not refresh the list")
+		assert.is_true(result.ok, table.concat(result.problems, "; "))
+	end)
 end)

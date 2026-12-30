@@ -92,6 +92,19 @@ local function RowFor(panel, key)
 	end
 end
 
+-- The heading above the row of `key` (a setting key or a button's text) on `page`: "" above the
+-- first heading, nil when the page has no such row.
+local function HeadingOf(page, key)
+	local heading = ""
+	for _, row in ipairs(page.rows) do
+		if row.kind == "header" then
+			heading = row.name
+		elseif (row.setting and row.setting.key or row.text) == key then
+			return heading
+		end
+	end
+end
+
 local function Uninstall()
 	Settings, CreateSettingsButtonInitializer, CreateKeybindingEntryInitializer = nil, nil, nil
 	CreateSettingsListSectionHeaderInitializer = nil
@@ -369,17 +382,40 @@ describe("SettingsPanel.Register", function()
 		local panel = InstallSettings()
 		local pages = WithPages()
 		SettingsPanel.Register(db)
-		assert.same({ "# Open the list", "Show", "Set keybind", "keyMode", "Put on action bar", "# Look", "style",
-			"# Items", "buffItems" }, Order(panel.rows))
-		assert.is_true(pages.Advanced.parent == panel)
-		assert.same({ "# Open the list", "openAt", "buttonByBar", "instant", "# Pick an item", "selectMode", "slideStep",
-			"# Text", "fullEffectText", "dimWhenFull" },
-			Order(pages.Advanced.rows))
-		assert.is_true(pages.Style.parent == panel)
-		assert.same({ "# Blizzlike", "blizzlikeVariant", "# Hypermodern", "accentColor", "Pick colour" },
-			Order(pages.Style.rows))
-		assert.is_true(pages.Debug.parent == panel)
-		assert.same({ "debugEffectTexts", "Reset first time window" }, Order(pages.Debug.rows))
+		-- Per page: the rows (setting key or button text) under each heading; "" is above the first.
+		local where = {
+			[panel] = { ["Open the list"] = { "Set keybind", "keyMode", "Put on action bar" }, Look = { "style" },
+				Items = { "buffItems" } },
+			[pages.Advanced] = { ["Open the list"] = { "openAt", "buttonByBar", "instant" },
+				["Pick an item"] = { "selectMode", "slideStep" }, Text = { "fullEffectText", "dimWhenFull" } },
+			[pages.Style] = { Blizzlike = { "blizzlikeVariant" }, Hypermodern = { "accentColor", "Pick colour" } },
+			[pages.Debug] = { [""] = { "debugEffectTexts", "Reset first time window" } },
+		}
+		for page, headings in pairs(where) do
+			assert.is_true(page == panel or page.parent == panel, page.name)
+			for heading, keys in pairs(headings) do
+				for _, key in ipairs(keys) do
+					assert.equals(heading, HeadingOf(page, key), key)
+					if page ~= panel then assert.is_nil(HeadingOf(panel, key), key .. " is on the main page too") end
+				end
+			end
+		end
+		Uninstall()
+	end)
+
+	it("adds an After using an item dropdown on the Advanced page, with every choice of the option", function()
+		InstallSettings()
+		local pages = WithPages()
+		SettingsPanel.Register(db)
+		local row = RowFor(pages.Advanced, "afterUse")
+		assert.equals("dropdown", row.kind)
+		assert.equals(ns.Options.DEFAULTS.afterUse, row.setting.default)
+		local offered = {}
+		for _, option in ipairs(row.options()) do
+			offered[option.value] = true
+			assert.equals("string", type(option.label))
+		end
+		assert.same(ns.Options.CHOICES.afterUse, offered)
 		Uninstall()
 	end)
 

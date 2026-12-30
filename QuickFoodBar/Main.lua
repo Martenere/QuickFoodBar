@@ -34,7 +34,8 @@ end
 local function NextFrame(fn)
 	C_Timer.After(0, Guarded(fn))
 end
--- A click on a row uses the item, then the list closes. The gear closes it and opens the settings.
+-- The first function closes the list: after a use (unless Options "afterUse" keeps it open) or on a
+-- close click. The gear closes it and opens the settings.
 ns.App.Init(ns.ListView.New(Guarded(function() ns.App.Close() end), Guarded(function()
 	ns.App.Close()
 	ns.SettingsPanel.Open()
@@ -51,7 +52,9 @@ end
 -- sends them often (item data in bursts of hundreds).
 local events = CreateFrame("Frame")
 ns.events = events
-local LIST_EVENTS = { "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED" } -- while the list is open
+-- While the list is open.
+local LIST_EVENTS = { "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED", "UNIT_AURA", "WEAPON_ENCHANT_CHANGED" }
+ns.LIST_EVENTS = LIST_EVENTS
 local WELCOME_EVENTS = { "UPDATE_BINDINGS", "UPDATE_MACROS" } -- while the first-use window is open
 local function Listen(list, on)
 	for _, event in ipairs(list) do
@@ -97,6 +100,10 @@ local handlers = {
 	end,
 	BAG_UPDATE_DELAYED = function() ns.App.OnBagsChanged() end,
 	GET_ITEM_INFO_RECEIVED = function(itemID) ns.App.OnItemDataLoaded(itemID) end,
+	UNIT_AURA = function(unit)
+		if unit == "player" then ns.App.OnEffectsChanged() end
+	end,
+	WEAPON_ENCHANT_CHANGED = function() ns.App.OnEffectsChanged() end,
 	-- Every loading screen. The first-use check runs after each until it has run once out of combat.
 	PLAYER_ENTERING_WORLD = function()
 		if not welcomeChecked then C_Timer.After(2, Guarded(CheckWelcome)) end

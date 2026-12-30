@@ -589,4 +589,87 @@ describe("ListView", function()
 		assert.equals("No Food & Drink", view.empty:GetText())
 		assert.is_true(view.empty:IsOwnShown())
 	end)
+
+	describe("after a use, as After using an item says", function()
+		local BUFF = { itemID = 9, count = 1, name = "Elixir", icon = 1, kind = "elixir", group = "Elixirs", buff = true }
+		-- Per value of the option: whether the list stays open after food, and after a buff item.
+		local STAYS = { close = { food = false, buff = false }, buffs = { food = false, buff = true },
+			open = { food = true, buff = true } }
+
+		before_each(function() view:Render({ ENTRIES[1], ENTRIES[2], BUFF }, FOOD) end)
+
+		local function Open(afterUse)
+			ns.Options.db.afterUse = afterUse
+			view:Show()
+		end
+
+		-- Whether a left-click on the row of `entry` leaves the list open.
+		local function StaysOpen(afterUse, entry)
+			used = 0
+			Open(afterUse)
+			if entry.buff then view:SetTab(ns.Groups.BUFFS.key) end
+			for i = 1, view.used do
+				if view.rows[i].entry == entry then FakeUI.Click(view.rows[i]) end
+			end
+			local open = used == 0 and view:IsShown()
+			view:HideNow()
+			return open
+		end
+
+		it("closes or stays open by the item used, on whatever tab", function()
+			for afterUse in pairs(ns.Options.CHOICES.afterUse) do
+				assert.equals(STAYS[afterUse].food, StaysOpen(afterUse, ENTRIES[1]), afterUse .. ", food")
+				assert.equals(STAYS[afterUse].buff, StaysOpen(afterUse, BUFF), afterUse .. ", buff item")
+			end
+		end)
+
+		it("kept open, takes clicks and keys as before: a second click uses again", function()
+			Open("open")
+			FakeUI.Click(view.rows[1])
+			FakeUI.Click(view.rows[1])
+			assert.equals(0, used)
+			assert.is_true(view.rows[1]:IsMouseEnabled())
+			FakeUI.Click(_G[FakeUI.bindings["2"]])
+			local item = "item:" .. ENTRIES[1].itemID
+			assert.same({ { item = item }, { item = item }, { item = "item:" .. ENTRIES[2].itemID } }, FakeUI.uses)
+			assert.equals(0, used)
+		end)
+
+		it("kept open in slide mode, uses the lit row on each click anywhere", function()
+			ns.Options.db.selectMode = "slide"
+			Open("open")
+			FakeUI.Click(view.pick)
+			FakeUI.Click(view.pick)
+			assert.equals(2, #FakeUI.uses)
+			assert.equals(0, used)
+			assert.is_true(view.pick:IsMouseEnabled())
+		end)
+
+		it("kept open in press mode, still closes on a right-click on a row, Escape and a click outside", function()
+			ns.Options.db.keyMode = "press"
+			view.watchClicks = true
+			Open("open")
+			FakeUI.Click(view.rows[1])
+			assert.equals(0, used)
+			FakeUI.Click(view.rows[1], "RightButton")
+			assert.equals(1, used)
+			FakeUI.Run(_G[FakeUI.bindings.ESCAPE], "OnClick")
+			assert.equals(2, used)
+			view.frame.mouseOver = false
+			FakeUI.Fire("GLOBAL_MOUSE_DOWN", "LeftButton")
+			assert.equals(3, used)
+			assert.equals(1, #FakeUI.uses)
+		end)
+
+		it("kept open in press mode without the mouse-press event, still closes on a click outside the rows", function()
+			ns.Options.db.keyMode = "press"
+			view.watchClicks = false
+			Open("open")
+			FakeUI.Click(view.rows[1])
+			assert.equals(0, used)
+			FakeUI.Click(view.pick)
+			assert.equals(1, used)
+			assert.equals(1, #FakeUI.uses)
+		end)
+	end)
 end)

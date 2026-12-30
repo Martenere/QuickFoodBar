@@ -2,8 +2,9 @@
 -- A category matches by class and subclass (`subClassID`, or a set `subClasses`), or by a set of item
 -- IDs (`ids`). A category with `buff` is a group under the Buffs pill, outside "All": its key is the
 -- kind of its entries and its label the group's heading; `onWeapon`: its items go on an equipped
--- weapon; `cooldown`: its items' effect is there while their cooldown runs. Add a category to
--- Categories.list.
+-- weapon; `cooldown`: its items' effect is there while their cooldown runs; `closesOnUse`: using one
+-- of its items always closes the list, as the client may ask for one more click (where to place it).
+-- Add a category to Categories.list.
 local _, ns = ...
 
 local Categories = {}
@@ -23,7 +24,7 @@ Categories.list = {
 	{ key = "elixir", label = "Elixirs", buff = true, classID = CONSUMABLE, subClasses = { [ELIXIR] = true, [FLASK] = true } },
 	{ key = "scroll", label = "Scrolls", buff = true, classID = CONSUMABLE, subClasses = { [SCROLL] = true } },
 	{ key = "weapon", label = "Weapon", buff = true, onWeapon = true, ids = generated.weapon or {} },
-	{ key = "camp", label = "Camp", buff = true, cooldown = true, ids = generated.camp or {} },
+	{ key = "camp", label = "Camp", buff = true, cooldown = true, closesOnUse = true, ids = generated.camp or {} },
 }
 
 function Categories.Get(key)

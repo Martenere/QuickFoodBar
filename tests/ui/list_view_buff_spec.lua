@@ -774,6 +774,87 @@ describe("ListView with buff entries", function()
 				assert.equals(0, used)
 			end)
 		end)
+
+		for _, afterUse in ipairs({ "buffs", "open" }) do
+			describe("with After using an item set to stay open (" .. afterUse .. ")", function()
+				before_each(function() ns.Options.db.afterUse = afterUse end)
+
+				-- `weapon` carrying a stone or an oil already.
+				local function Enchanted(weapon)
+					return { slot = weapon.slot, name = weapon.name, icon = weapon.icon, enchanted = true }
+				end
+
+				it("stays open after it went on the one bare weapon", function()
+					Open({ MAIN })
+					FakeUI.Click(view.rows[1])
+					assert.same({ MAIN.slot }, Slots())
+					assert.equals(0, used)
+				end)
+
+				it("closes when no weapon is equipped, and when the one weapon carries an effect already", function()
+					Open({})
+					FakeUI.Click(view.rows[1])
+					assert.equals(1, used)
+					view:HideNow()
+					Open({ Enchanted(MAIN) })
+					FakeUI.Click(view.rows[1])
+					assert.equals(2, used)
+					assert.equals(2, #FakeUI.uses)
+				end)
+
+				it("applied to a bare weapon in the step, stays open, back on the Buffs list", function()
+					Open({ MAIN, Enchanted(OFF) })
+					FakeUI.Click(view.rows[1])
+					FakeUI.Click(view.rows[1])
+					assert.same({ MAIN.slot }, Slots())
+					assert.equals(0, used)
+					assert.same({ Stone({})[3].name }, Shown())
+					assert.equals(pill.key, view.tab)
+					assert.is_true(TabShown(pill.key))
+					assert.is_false(view.stepTitle:IsOwnShown())
+				end)
+
+				it("applied in the step to a weapon that carries an effect already, closes", function()
+					Open({ MAIN, Enchanted(OFF) })
+					FakeUI.Click(view.rows[1])
+					FakeUI.Click(view.rows[2])
+					assert.same({ OFF.slot }, Slots())
+					assert.equals(1, used)
+				end)
+
+				it("in slide mode, applied in the step to the lit bare weapon, stays open on the Buffs list", function()
+					ns.Options.db.selectMode = "slide"
+					Open({ MAIN, OFF })
+					FakeUI.Click(view.pick)
+					FakeUI.Click(view.pick)
+					assert.same({ MAIN.slot }, Slots())
+					assert.equals(0, used)
+					assert.same({ Stone({})[3].name }, Shown())
+				end)
+			end)
+		end
+	end)
+
+	describe("an item of a category that always closes the list on use", function()
+		it("closes it whatever After using an item says", function()
+			local closing = 0
+			for _, category in ipairs(categories) do
+				if category.closesOnUse then
+					closing = closing + 1
+					for afterUse in pairs(ns.Options.CHOICES.afterUse) do
+						used = 0
+						ns.Options.db.afterUse = afterUse
+						view:Render({ FOODS[1], Buffs.Entry(category, 300, { closesOnUse = true }) }, FOOD)
+						view:Show()
+						view:SetTab(pill.key)
+						FakeUI.Click(view.rows[1])
+						assert.equals(1, used, category.key .. ", " .. afterUse)
+						view:HideNow()
+					end
+				end
+			end
+			assert.truthy(closing > 0)
+		end)
 	end)
 end)
 

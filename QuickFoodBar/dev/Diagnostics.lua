@@ -299,7 +299,8 @@ local function Registered(frame, list)
 	for _, event in ipairs(list) do out[event] = frame:IsEventRegistered(event) and true or false end
 	return out
 end
-local LIST_EVENTS = { "BAG_UPDATE_DELAYED", EVENT }
+-- Frames with one of these allow a refresh too: the player's auras or weapon effects changed.
+local EFFECT_EVENTS = { "UNIT_AURA", "WEAPON_ENCHANT_CHANGED" }
 local WELCOME_EVENTS = { "UPDATE_BINDINGS", "UPDATE_MACROS" }
 
 function Diagnostics.Probe(done)
@@ -316,13 +317,20 @@ function Diagnostics.Probe(done)
 		Count(ns.Items, "EffectText", function() counts.reads = counts.reads + 1 end),
 		Count(ns.Bags, "ItemInfo", function(id) probe.scan.lookedUp[#probe.scan.lookedUp + 1] = id end),
 	}
-	-- Real events, and the frames in which one came for an item the list waited for.
+	-- Real events, and the frames that allow a refresh: one with item data the list waited for, or
+	-- with a change of the player's own auras or weapon effects.
 	local watch = CreateFrame("Frame")
 	local real = { events = 0, waited = 0, frames = 0 }
-	local waitedFrame = {}
-	watch:SetScript("OnEvent", function(_, _, id)
-		real.events = real.events + 1
-		if ns.App.waitingFor[id] then waitedFrame[real.frames] = true end
+	local waitedFrame, effectFrame, allowedFrame = {}, {}, {}
+	watch:SetScript("OnEvent", function(_, event, arg)
+		local marks
+		if event == EVENT then
+			real.events = real.events + 1
+			marks = ns.App.waitingFor[arg] and waitedFrame
+		elseif event ~= "UNIT_AURA" or arg == "player" then
+			marks = effectFrame
+		end
+		if marks then marks[real.frames], allowedFrame[real.frames] = true, true end
 	end)
 	watch:SetScript("OnUpdate", function() real.frames = real.frames + 1 end)
 
@@ -336,7 +344,7 @@ function Diagnostics.Probe(done)
 		for _, fn in ipairs(undo) do fn() end
 		pcall(function() ns.App.view:HideNow() end)
 		if err then probe.error = tostring(err) end
-		probe.events.afterClose = Registered(ns.events, LIST_EVENTS)
+		probe.events.afterClose = Registered(ns.events, ns.LIST_EVENTS)
 		probe.events.welcome = Registered(ns.events, WELCOME_EVENTS)
 		probe.events.welcomeShown = ns.WelcomeBox.IsShown()
 		done()
@@ -361,20 +369,24 @@ function Diagnostics.Probe(done)
 		ns.App.Open()
 		entries = ns.App.view.entries or {}
 		probe.tooltips.firstOpen = { reads = counts.reads, entries = #entries }
-		probe.events.whileOpen = Registered(ns.events, LIST_EVENTS)
+		probe.events.whileOpen = Registered(ns.events, ns.LIST_EVENTS)
 		-- Then collect the real item data that arrives. Nothing is asked for here: extra loads would
 		-- slow the reference items the "texts" check waits for.
 		counts.refreshes = 0
 		watch:RegisterEvent(EVENT)
+		for _, event in ipairs(EFFECT_EVENTS) do watch:RegisterEvent(event) end
 		C_Timer.After(Diagnostics.REAL_WAIT, steps[2])
 	end)
 	-- Save the real events' numbers, then send a synthetic burst for items the list does not wait for.
 	steps[2] = Step(function()
-		watch:UnregisterEvent(EVENT)
-		local waitedFrames = 0
-		for _ in pairs(waitedFrame) do waitedFrames = waitedFrames + 1 end
-		probe.refresh.real = { events = real.events, frames = real.frames, waitedFrames = waitedFrames,
-			refreshes = counts.refreshes }
+		watch:UnregisterAllEvents()
+		local function Frames(marks)
+			local n = 0
+			for _ in pairs(marks) do n = n + 1 end
+			return n
+		end
+		probe.refresh.real = { events = real.events, frames = real.frames, waitedFrames = Frames(waitedFrame),
+			effectFrames = Frames(effectFrame), allowedFrames = Frames(allowedFrame), refreshes = counts.refreshes }
 		counts.refreshes = 0
 		local sent, id = 0, 1
 		while sent < Diagnostics.BURST do
@@ -400,7 +412,7 @@ function Diagnostics.Probe(done)
 	steps[4] = Step(function()
 		probe.refresh.waited.refreshes = counts.refreshes
 		ns.App.view:HideNow()
-		probe.events.afterHide = Registered(ns.events, LIST_EVENTS)
+		probe.events.afterHide = Registered(ns.events, ns.LIST_EVENTS)
 		counts.reads = 0
 		ns.App.Open()
 		local missing = 0
@@ -611,8 +623,9 @@ SelfTest.Add("refresh", function(t)
 	local d, events = t.data, Diagnostics.probe.events
 	d.events = events
 	if d.real then
-		t:Expect(d.real.refreshes <= d.real.waitedFrames, d.real.refreshes .. " refreshes from " .. d.real.events
-			.. " real item events, " .. d.real.waitedFrames .. " frames with an item the list waits for")
+		t:Expect(d.real.refreshes <= d.real.allowedFrames, d.real.refreshes .. " refreshes from " .. d.real.events
+			.. " real item events, " .. d.real.waitedFrames .. " frames with an item the list waits for, "
+			.. d.real.effectFrames .. " with an aura or weapon effect change")
 	end
 	if d.others then
 		t:Expect(d.others.refreshes == 0, d.others.refreshes .. " refreshes from " .. d.others.events
@@ -622,7 +635,7 @@ SelfTest.Add("refresh", function(t)
 		t:Expect(d.waited.refreshes == 1, d.waited.refreshes .. " refreshes from " .. d.waited.events
 			.. " events in one frame for an item the list waits for (expected 1)")
 	end
-	for _, event in ipairs(LIST_EVENTS) do
+	for _, event in ipairs(ns.LIST_EVENTS) do
 		t:Expect(events.whileOpen and events.whileOpen[event], event .. " not listened to while the list is open")
 		t:Expect(events.afterClose and not events.afterClose[event], event .. " still listened to after the list closed")
 	end

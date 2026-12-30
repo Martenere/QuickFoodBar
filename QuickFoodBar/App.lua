@@ -59,8 +59,8 @@ local function Active(entry, category)
 end
 
 -- Buff entries { itemID, count, name, icon, quality, itemLevel, kind, group, buff = true, weapons (see
--- Player.Weapons; only for items that go on a weapon), active (true or absent, see Active), dimWhenFull
--- (the option) }, per category, highest item level first. An unusable item is left out, once loaded.
+-- Player.Weapons; only for items that go on a weapon), active (true or absent, see Active), closesOnUse
+-- (true or absent, see Categories), dimWhenFull (the option) }, per category, highest item level first. An unusable item is left out, once loaded.
 local function BuffEntries(slots)
 	local byCategory = {}
 	for _, slot in ipairs(slots) do
@@ -80,6 +80,7 @@ local function BuffEntries(slots)
 					entry.weapons = weapons
 				end
 				entry.active = Active(entry, category) or nil
+				entry.closesOnUse = category.closesOnUse
 				entry.dimWhenFull = dim
 				entries[#entries + 1] = entry
 			end
@@ -230,6 +231,11 @@ function App.OnBinding(keystate)
 end
 
 function App.OnBagsChanged()
+	if App.view:IsShown() then RefreshSoon() end
+end
+
+-- The player's auras or weapon effects changed: an open list shows which buff items are active now.
+function App.OnEffectsChanged()
 	if App.view:IsShown() then RefreshSoon() end
 end
 

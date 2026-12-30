@@ -28,6 +28,9 @@
 --          click outside the list closes it without using anything; that outside click still
 --          reaches the world (target, move, loot), as with Blizzard's drop-down menus.
 -- Left-click always uses (as abilities do).
+-- After a use (Options "afterUse"): "close" closes the list; "open" keeps it open, "buffs" only when
+-- the item used is a buff item. Kept open, the list closes as its key behaviour says. A use that may
+-- want one more click from the player (see NeedsMore) always closes it.
 -- Show instantly (Options "instant"): on shows and hides the list at once, with no fade, fold or slide.
 -- Selection (Options "selectMode"):
 --   free   The lit row is the row under the mouse; click it to use it.
@@ -303,13 +306,35 @@ function View:SetStep(entry)
 	if self.mode == "slide" and self:IsShown() then self:StartSlide() end
 end
 
+-- Whether using `entry` may want one more click from the player: a target cursor (a camp item to
+-- place, a weapon item with no weapon to go on) or a confirmation (a weapon that carries an effect
+-- already). In slide mode that click would land on the pick button and use the lit row again.
+local function NeedsMore(entry)
+	if entry.closesOnUse then return true end
+	if entry.targetSlot then return entry.active == true end
+	local weapons = entry.weapons
+	return weapons ~= nil and (#weapons ~= 1 or weapons[1].enchanted == true)
+end
+
+-- Whether the list stays open after `entry` was used (Options "afterUse"). A step row counts as a
+-- buff item: it carries no `buff` field, as that would give it a tooltip.
+function View:StaysOpenAfter(entry)
+	local buff = entry.buff or entry.targetSlot ~= nil
+	if self.afterUse ~= "open" and not (self.afterUse == "buffs" and buff) then return false end
+	return not NeedsMore(entry)
+end
+
 -- A click on `row` after its secure action ran; in slide mode the pick button's click, for the lit
--- row. A row that asks which weapon opens the step and a right-click in the step goes back; any
--- other click used the row, or closes without using (a right-click in press mode).
+-- row. A row that asks which weapon opens the step and a right-click in the step goes back. Any other
+-- click closes: after a use (unless StaysOpenAfter), or without one (a right-click in press mode).
 function View:Clicked(row, button)
 	local right = button == "RightButton"
 	if self.step and right then return self:SetStep(nil) end
 	if not self.step and not right and row and row.choose then return self:SetStep(row.entry) end
+	if row and not right and self:StaysOpenAfter(row.entry) then
+		if self.step then self:SetStep(nil) end
+		return
+	end
 	self.onClose()
 end
 
@@ -491,6 +516,7 @@ function View:Show(opts)
 	self.slideStep = ns.Options.Get("slideStep")
 	self.press = opts.press or ns.Options.Get("keyMode") == "press"
 	self.instant = ns.Options.Get("instant")
+	self.afterUse = ns.Options.Get("afterUse")
 	self.closing = false
 	if self.instant then self.anim = nil end
 	self:Select(nil)

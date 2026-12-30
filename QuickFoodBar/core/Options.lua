@@ -12,6 +12,7 @@ Options.DEFAULTS = {
 	openAt = "mouse", -- "mouse": first row under the cursor; "fixed": first row at openX, openY
 	buttonByBar = false, -- true: the action bar button always opens the list by the bar, whatever openAt says
 	instant = false, -- true: the list shows and hides at once, with no fade, fold or slide
+	afterUse = "close", -- after an item is used: "close" the list, stay open for "buffs" items only, or stay "open"
 	openX = 0, openY = 0, -- fixed position: offset of the first row's middle from the screen centre (UI units)
 	selectMode = "free", -- "free": the lit row is the row under the mouse; "slide": see ListView
 	slideStep = 32, -- slide mode: mouse travel (UI units) to move the lit row by one
@@ -28,6 +29,7 @@ Options.CHOICES = {
 	style = { blizzlike = true, neutral = true, hypermodern = true },
 	keyMode = { hold = true, press = true },
 	openAt = { mouse = true, fixed = true },
+	afterUse = { close = true, buffs = true, open = true },
 	selectMode = { free = true, slide = true },
 	accentColor = { cyan = true, gold = true, purple = true, custom = true },
 	blizzlikeVariant = { current = true, dialog = true, tooltip = true, actionbar = true },

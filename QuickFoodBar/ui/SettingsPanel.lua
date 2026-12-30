@@ -38,6 +38,12 @@ SettingsPanel.KEY_MODES = {
 	{ value = "press", label = "Press once", tooltip = "Press the key to open the list; it stays open. A click outside the list (it still reaches the world), a right-click on a row, Escape or the key again closes it." },
 }
 
+SettingsPanel.AFTER_USE = {
+	{ value = "close", label = "Close the list", tooltip = "Using an item closes the list." },
+	{ value = "buffs", label = "Stay open for buff items", tooltip = "The list stays open after an elixir, flask, scroll or weapon item, so you can use several. Food and drink close it." },
+	{ value = "open", label = "Stay open", tooltip = "The list stays open after any item, so you can eat, drink and buff from one open." },
+}
+
 SettingsPanel.OPEN_AT = {
 	{ value = "mouse", label = "Follow the mouse", tooltip = "The strongest item opens under the cursor." },
 	{ value = "fixed", label = "Fixed spot", tooltip = "The list opens at one spot: the middle of the screen until you move it in Edit Mode." },
@@ -61,6 +67,7 @@ SettingsPanel.HOW_TO = {
 	"Or put a button on your action bar: Settings > Put on action bar.",
 	"Your best food or drink opens right under your mouse. For a fixed spot instead, set List position on screen in Settings > Advanced.",
 	"Click an item, or press 1-9, to use it.",
+	"Using several in a row? Set After using an item to Stay open in Settings > Advanced.",
 	"Point at a tab (All, Food, Drink, Buffs) to filter. Or scroll the mouse wheel.",
 	"Buffs holds your elixirs, scrolls, weapon and camp items, when you carry any.",
 	"Click the gear for settings.",
@@ -164,6 +171,8 @@ function SettingsPanel.Register(db)
 		"Off: the action bar button opens the list at List position on screen. With Follow the mouse, a click opens it by the bar.\n\nOn: the button always opens the list by the bar.\n\nThe QuickFoodBar keybind is not affected.")
 	Checkbox(advanced, "QuickFoodBar_Instant", "instant", "Show instantly",
 		"On: the list shows and hides at once, with no animation. Off: it fades in and out.")
+	Dropdown(advanced, "QuickFoodBar_AfterUse", "afterUse", "After using an item", SettingsPanel.AFTER_USE,
+		"Close the list: using an item closes the list.\n\nStay open for buff items: the list stays open after an elixir, flask, scroll or weapon item; food and drink close it.\n\nStay open: the list stays open after any item.\n\nA list that stays open closes as Key behaviour says. Camp items, and a weapon item with no free weapon to go on, always close it.")
 	Header(advanced, "Pick an item")
 	local modeRow = Dropdown(advanced, "QuickFoodBar_SelectMode", "selectMode", "Selection", SettingsPanel.SELECT_MODES,
 		"Free cursor: point at a row and click it.\n\nSlide select: move the mouse up or down to highlight an item. Click anywhere on screen to use the highlighted item. Release the key to cancel.")

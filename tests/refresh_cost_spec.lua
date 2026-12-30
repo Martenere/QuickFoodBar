@@ -280,4 +280,71 @@ describe("cost of the open list", function()
 		FakeUI.Run(QuickFoodBarWelcome.Okay, "OnClick")
 		assert.is_false(Listening())
 	end)
+
+	describe("when the player's auras or weapon effects change", function()
+		-- The client's events, each with its arguments for the player's own character.
+		local CHANGES = { { "UNIT_AURA", "player" }, { "WEAPON_ENCHANT_CHANGED" } }
+
+		it("redraws the open list once on the next frame, however many changes came in this one", function()
+			for _, change in ipairs(CHANGES) do
+				Open()
+				scans = 0
+				for _ = 1, 5 do FakeUI.Fire(unpack(change)) end
+				assert.equals(0, scans, change[1])
+				EndFrame()
+				assert.equals(1, scans, change[1])
+				EndFrame()
+				assert.equals(1, scans, change[1])
+				ns.App.view:HideNow()
+			end
+		end)
+
+		it("does not redraw for the auras of another unit", function()
+			Open()
+			scans = 0
+			for _, unit in ipairs({ "target", "party1", "pet" }) do FakeUI.Fire("UNIT_AURA", unit) end
+			EndFrame()
+			assert.equals(0, scans)
+		end)
+
+		it("marks a buff item active when its aura comes after the bag change of its use", function()
+			local Buffs = require("tests.helpers.buffs")
+			local items, ids = Buffs.Items(ns)
+			local id
+			for _, category in ipairs(Buffs.Categories(ns)) do
+				if not (category.onWeapon or category.cooldown) then id = id or ids[category.key] end
+			end
+			items[id].spell = 7000
+			local world = { items = items, bags = Bag(id) }
+			Install(world)
+			Open()
+			local function Active()
+				for _, entry in ipairs(ns.App.view.entries) do
+					if entry.itemID == id then return entry.active end
+				end
+			end
+			FakeUI.Fire("BAG_UPDATE_DELAYED")
+			EndFrame()
+			assert.is_nil(Active())
+			world.auras = { [items[id].spell] = true }
+			FakeUI.Fire("UNIT_AURA", "player")
+			EndFrame()
+			assert.is_true(Active())
+		end)
+	end)
+
+	it("listens to every event of the list only while the list is open", function()
+		assert.truthy(#ns.LIST_EVENTS > 0)
+		local function Listening(event)
+			for _, frame in ipairs(FakeUI.frames) do
+				if frame.events and frame.events[event] then return true end
+			end
+			return false
+		end
+		for _, event in ipairs(ns.LIST_EVENTS) do assert.is_false(Listening(event), event .. " before the first open") end
+		Open()
+		for _, event in ipairs(ns.LIST_EVENTS) do assert.is_true(Listening(event), event .. " while open") end
+		ns.App.view:HideNow()
+		for _, event in ipairs(ns.LIST_EVENTS) do assert.is_false(Listening(event), event .. " after close") end
+	end)
 end)
