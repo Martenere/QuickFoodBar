@@ -37,12 +37,13 @@ local function InCategory(slot)
 	return ns.Categories.Matches(App.category, slot)
 end
 
--- The slot's buff category (elixirs, scrolls, ...), or nil: food stays food, and Options "buffItems"
--- off leaves every buff category out.
+-- The slot's buff category (elixirs, scrolls, ...), or nil: food stays food, Options "buffItems" off
+-- leaves every buff category out, and a category's own option off leaves that one out.
 local function BuffCategory(slot)
 	if InCategory(slot) or not ns.Options.Get("buffItems") then return nil end
 	local category = ns.Categories.Of(slot)
-	return category and category.buff and category or nil
+	if not (category and category.buff) or ns.Options.Get(category.option) == false then return nil end
+	return category
 end
 
 -- The entry's effect is there already, so using the item now would waste it: every weapon it can go on

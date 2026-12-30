@@ -121,3 +121,22 @@ describe("which buff categories always close the list on use", function()
 		end
 	end)
 end)
+
+describe("the option that turns a buff category off", function()
+	local Buffs = require("tests.helpers.buffs")
+	local ns = Addon.Load({ "BuffItems", "Categories", "Options" })
+
+	it("is named by every buff category, each its own, and is on by default", function()
+		local seen = {}
+		for _, category in ipairs(Buffs.Categories(ns)) do
+			assert.equals("string", type(category.option), category.key)
+			assert.is_nil(seen[category.option], category.option)
+			seen[category.option] = true
+			assert.is_true(ns.Options.DEFAULTS[category.option], category.option)
+		end
+	end)
+
+	it("is not there for food and drink", function()
+		assert.is_nil(ns.Categories.FOOD.option)
+	end)
+end)

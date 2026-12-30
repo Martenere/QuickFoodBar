@@ -62,6 +62,16 @@ local function WithPages()
 	return pages
 end
 
+-- Make the fake client's checkboxes return their row, which records its parent row as the slider does.
+local function WithCheckboxRows()
+	Settings.CreateCheckbox = function(category, setting)
+		local row = { kind = "checkbox", setting = setting }
+		function row:SetParentInitializer(parent, enabled) self.parent, self.enabled = parent, enabled end
+		table.insert(category.rows, row)
+		return row
+	end
+end
+
 -- `# heading` or the setting key / button text of each row.
 local function Order(rows)
 	local order = {}
@@ -434,5 +444,62 @@ describe("SettingsPanel.Register", function()
 		SettingsPanel.Open()
 		assert.equals(7, panel.opened)
 		Uninstall()
+	end)
+end)
+
+describe("SettingsPanel.Register and the kinds of buff items", function()
+	local Buffs = require("tests.helpers.buffs")
+	local ns = Addon.Load({ "AddOn", "Options", "BuffItems", "Categories", "SettingsPanel" })
+	local SettingsPanel = ns.SettingsPanel
+	local panel, page, saved
+
+	before_each(function()
+		panel = InstallSettings()
+		local pages = WithPages()
+		WithCheckboxRows()
+		saved = ns.Options.Init({})
+		SettingsPanel.Register(saved)
+		for _, candidate in pairs(pages) do
+			if RowFor(candidate, "buffItems") then page = candidate end
+		end
+	end)
+
+	after_each(function() Uninstall() end)
+
+	it("adds a checkbox for each buff category's option, bound to the saved options, beside Show buff items", function()
+		for _, category in ipairs(Buffs.Categories(ns)) do
+			local row = RowFor(page, category.option)
+			assert.truthy(row, category.key)
+			assert.equals("checkbox", row.kind)
+			assert.equals(saved, row.setting.tbl)
+			assert.equals("Boolean", row.setting.varType)
+			assert.equals(ns.Options.DEFAULTS[category.option], row.setting.default)
+			assert.equals("string", type(row.setting.label))
+		end
+	end)
+
+	it("puts each under that page's Show buff items row, enabled only while it is on", function()
+		for _, category in ipairs(Buffs.Categories(ns)) do
+			local row = RowFor(page, category.option)
+			assert.is_true(row.parent == RowFor(page, "buffItems"), category.key)
+			saved.buffItems = true
+			assert.is_true(row.enabled())
+			saved.buffItems = false
+			assert.is_false(row.enabled())
+		end
+	end)
+
+	it("keeps them off the main page", function()
+		for _, category in ipairs(Buffs.Categories(ns)) do
+			assert.is_nil(RowFor(panel, category.option), category.key)
+		end
+	end)
+
+	it("has no kind that is not a buff category's option", function()
+		local options = {}
+		for _, category in ipairs(Buffs.Categories(ns)) do options[category.option] = true end
+		for _, kind in ipairs(SettingsPanel.BUFF_KINDS) do
+			assert.is_true(options[kind.key], kind.key)
+		end
 	end)
 end)

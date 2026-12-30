@@ -21,6 +21,7 @@ Options.DEFAULTS = {
 	blizzlikeVariant = "current", -- Blizzlike look: "current", "dialog", "tooltip" or "actionbar"
 	welcomeDismissed = false, -- true: never show the first-use window, even with no way to open the list
 	buffItems = true, -- false: food and drink only; no Buffs pill (elixirs, scrolls, weapon and camp items)
+	buffElixir = true, buffScroll = true, buffWeapon = true, buffCamp = true, -- false: that kind of buff item is left out (see Categories `option`)
 	debugEffectTexts = false, -- true: the list shows EffectSamples instead of the bags (checks the parser)
 }
 

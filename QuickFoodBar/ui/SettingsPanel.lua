@@ -58,7 +58,15 @@ SettingsPanel.SELECT_MODES = {
 SettingsPanel.BUFF_ITEMS = {
 	label = "Show buff items",
 	names = "Elixirs, flasks, scrolls, weapon and camp items",
-	tooltip = "On: elixirs, flasks, scrolls, weapon stones and oils, and camp items in your bags are listed under a Buffs tab after Food and Drink. Off: food and drink only.\n\nShows the next time the list opens.",
+	tooltip = "On: elixirs, flasks, scrolls, weapon stones and oils, and camp items in your bags are listed under a Buffs tab after Food and Drink. Off: food and drink only. Each kind can be turned off under Items.\n\nShows the next time the list opens.",
+}
+
+-- One checkbox per kind of buff item: `key` is the Options key its category names (Categories `option`).
+SettingsPanel.BUFF_KINDS = {
+	{ key = "buffElixir", label = "Show elixirs", tooltip = "Elixirs and flasks are listed under the Buffs tab.\n\nShows the next time the list opens." },
+	{ key = "buffScroll", label = "Show scrolls", tooltip = "Scrolls are listed under the Buffs tab.\n\nShows the next time the list opens." },
+	{ key = "buffWeapon", label = "Show weapon items", tooltip = "Sharpening stones, weightstones, oils and poisons are listed under the Buffs tab.\n\nShows the next time the list opens." },
+	{ key = "buffCamp", label = "Show camp items", tooltip = "Campfire kits and camp items are listed under the Buffs tab.\n\nShows the next time the list opens." },
 }
 
 -- The quick overview (HelpBox): the whole list behaviour, for players who look for it.
@@ -198,7 +206,15 @@ function SettingsPanel.Register(db)
 	-- Items: what the list shows besides food and drink.
 	-- The main page's setting again on a page of its own, so both rows show one value.
 	if Settings.RegisterVerticalLayoutSubcategory then
-		Settings.CreateCheckbox(Child("Items").category, buffItems, SettingsPanel.BUFF_ITEMS.tooltip)
+		local items = Child("Items")
+		local masterRow = Settings.CreateCheckbox(items.category, buffItems, SettingsPanel.BUFF_ITEMS.tooltip)
+		for _, kind in ipairs(SettingsPanel.BUFF_KINDS) do
+			local variable = "QuickFoodBar_" .. kind.key:gsub("^%l", string.upper)
+			local row = Checkbox(items, variable, kind.key, kind.label, kind.tooltip)
+			if row and row.SetParentInitializer then
+				row:SetParentInitializer(masterRow, function() return db.buffItems end)
+			end
+		end
 	end
 
 	-- Style: options of one style each, greyed out unless that style is chosen.

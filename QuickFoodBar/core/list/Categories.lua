@@ -1,9 +1,11 @@
 -- Item categories the list can show. Pure Lua: no WoW API.
 -- A category matches by class and subclass (`subClassID`, or a set `subClasses`), or by a set of item
 -- IDs (`ids`). A category with `buff` is a group under the Buffs pill, outside "All": its key is the
--- kind of its entries and its label the group's heading; `onWeapon`: its items go on an equipped
--- weapon; `cooldown`: its items' effect is there while their cooldown runs; `closesOnUse`: using one
--- of its items always closes the list, as the client may ask for one more click (where to place it).
+-- kind of its entries and its label the group's heading; `option`: the Options key that turns it
+-- off (a default in Options, a row in SettingsPanel.BUFF_KINDS); `onWeapon`: its items go on an
+-- equipped weapon; `cooldown`: its items' effect is there while their cooldown runs; `closesOnUse`:
+-- using one of its items always closes the list, as the client may ask for one more click (where to
+-- place it).
 -- Add a category to Categories.list.
 local _, ns = ...
 
@@ -21,10 +23,10 @@ Categories.FOOD = { key = "food", label = "Food & Drink", classID = CONSUMABLE, 
 -- Food and drink first: an item belongs to the first category it matches.
 Categories.list = {
 	Categories.FOOD,
-	{ key = "elixir", label = "Elixirs", buff = true, classID = CONSUMABLE, subClasses = { [ELIXIR] = true, [FLASK] = true } },
-	{ key = "scroll", label = "Scrolls", buff = true, classID = CONSUMABLE, subClasses = { [SCROLL] = true } },
-	{ key = "weapon", label = "Weapon", buff = true, onWeapon = true, ids = generated.weapon or {} },
-	{ key = "camp", label = "Camp", buff = true, cooldown = true, closesOnUse = true, ids = generated.camp or {} },
+	{ key = "elixir", label = "Elixirs", buff = true, option = "buffElixir", classID = CONSUMABLE, subClasses = { [ELIXIR] = true, [FLASK] = true } },
+	{ key = "scroll", label = "Scrolls", buff = true, option = "buffScroll", classID = CONSUMABLE, subClasses = { [SCROLL] = true } },
+	{ key = "weapon", label = "Weapon", buff = true, option = "buffWeapon", onWeapon = true, ids = generated.weapon or {} },
+	{ key = "camp", label = "Camp", buff = true, option = "buffCamp", cooldown = true, closesOnUse = true, ids = generated.camp or {} },
 }
 
 function Categories.Get(key)

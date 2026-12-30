@@ -27,7 +27,8 @@ can stay as they are.
 - Tabs for All, Food and Drink. Point at a tab or scroll the mouse wheel to change.
 - A Buffs tab shows your elixirs and flasks, scrolls, weapon items (sharpening stones, oils,
   poisons) and camp items, when you carry any. One click puts a weapon item on your weapon. An item
-  whose effect is already active is greyed out. A setting turns the tab off.
+  whose effect is already active is greyed out. A setting turns the tab off, or only the
+  kinds you do not want.
 - Three styles: Blizzlike (with a few variants), Neutral and Modern.
 
 ## Install

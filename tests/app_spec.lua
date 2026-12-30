@@ -256,6 +256,43 @@ describe("App.Entries with buff items in the bags", function()
 			assert.equals(closing[entry.kind], entry.closesOnUse, entry.name)
 		end
 	end)
+
+	it("with one kind's option off, leaves that kind out and keeps the others and the food", function()
+		Install(true)
+		local food = ns.App.Entries()
+		for _, off in ipairs(Buffs.Categories(ns)) do
+			ns.Options.Init({ [off.option] = false })
+			Install()
+			local entries = ns.App.Entries()
+			for _, category in ipairs(Buffs.Categories(ns)) do
+				assert.equals(category ~= off, Find(entries, ids[category.key]) ~= nil, off.key .. " off: " .. category.key)
+			end
+			for i, entry in ipairs(food) do assert.same(entry, entries[i]) end
+		end
+	end)
+
+	it("with every kind's option off, gives the entries of the buff items option off", function()
+		ns.Options.Init({ buffItems = false })
+		Install()
+		local masterOff = ns.App.Entries()
+		local saved = {}
+		for _, category in ipairs(Buffs.Categories(ns)) do saved[category.option] = false end
+		ns.Options.Init(saved)
+		assert.is_true(ns.Options.Get("buffItems"))
+		assert.same(masterOff, ns.App.Entries())
+	end)
+
+	it("does not wait for an unloaded item of a kind whose option is off", function()
+		for _, id in pairs(ids) do items[id].uncached = true end
+		for _, off in ipairs(Buffs.Categories(ns)) do
+			ns.Options.Init({ [off.option] = false })
+			Install()
+			ns.App.Entries()
+			for _, category in ipairs(Buffs.Categories(ns)) do
+				assert.equals(category ~= off, ns.App.waitingFor[ids[category.key]] == true, off.key .. " off: " .. category.key)
+			end
+		end
+	end)
 end)
 
 describe("App.Entries and buff items whose effect is active", function()
