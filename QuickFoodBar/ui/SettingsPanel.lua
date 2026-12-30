@@ -61,7 +61,7 @@ SettingsPanel.BUFF_ITEMS = {
 	tooltip = "On: elixirs, flasks, scrolls, weapon stones and oils, and camp items in your bags are listed under a Buffs tab after Food and Drink. Off: food and drink only. Each kind can be turned off under Items.\n\nShows the next time the list opens.",
 }
 
--- One checkbox per kind of buff item: `key` is the Options key its category names (Categories `option`).
+-- The checkboxes of the kinds of buff items, on the Items page.
 SettingsPanel.BUFF_KINDS = {
 	{ key = "buffElixir", label = "Show elixirs", tooltip = "Elixirs and flasks are listed under the Buffs tab.\n\nShows the next time the list opens." },
 	{ key = "buffScroll", label = "Show scrolls", tooltip = "Scrolls are listed under the Buffs tab.\n\nShows the next time the list opens." },
