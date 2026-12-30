@@ -39,9 +39,9 @@ SettingsPanel.KEY_MODES = {
 }
 
 SettingsPanel.AFTER_USE = {
-	{ value = "close", label = "Close the list", tooltip = "Using an item closes the list." },
-	{ value = "buffs", label = "Stay open for buff items", tooltip = "The list stays open after an elixir, flask, scroll or weapon item, so you can use several. Food and drink close it." },
-	{ value = "open", label = "Stay open", tooltip = "The list stays open after any item, so you can eat, drink and buff from one open." },
+	{ value = "close", label = "Close the list" },
+	{ value = "buffs", label = "Stay open for buff items", tooltip = "Food and drink still close it." },
+	{ value = "open", label = "Stay open" },
 }
 
 SettingsPanel.OPEN_AT = {
@@ -172,7 +172,7 @@ function SettingsPanel.Register(db)
 	Checkbox(advanced, "QuickFoodBar_Instant", "instant", "Show instantly",
 		"On: the list shows and hides at once, with no animation. Off: it fades in and out.")
 	Dropdown(advanced, "QuickFoodBar_AfterUse", "afterUse", "After using an item", SettingsPanel.AFTER_USE,
-		"Close the list: using an item closes the list.\n\nStay open for buff items: the list stays open after an elixir, flask, scroll or weapon item; food and drink close it.\n\nStay open: the list stays open after any item.\n\nA list that stays open closes as Key behaviour says. Camp items, and a weapon item with no free weapon to go on, always close it.")
+		"Keep the list open to use several items in a row.\n\nCamp items always close it.")
 	Header(advanced, "Pick an item")
 	local modeRow = Dropdown(advanced, "QuickFoodBar_SelectMode", "selectMode", "Selection", SettingsPanel.SELECT_MODES,
 		"Free cursor: point at a row and click it.\n\nSlide select: move the mouse up or down to highlight an item. Click anywhere on screen to use the highlighted item. Release the key to cancel.")
